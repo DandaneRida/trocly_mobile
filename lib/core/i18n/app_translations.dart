@@ -30,6 +30,110 @@ class LocaleController extends GetxController {
   }
 }
 
+/// Helper pour traduire dynamiquement villes, catégories, états, statuts et contenus
+class ArabicContentHelper {
+  static bool get isArabic {
+    if (Get.locale?.languageCode == 'ar') return true;
+    if (Get.isRegistered<LocaleController>()) {
+      return Get.find<LocaleController>().isArabic.value;
+    }
+    return false;
+  }
+
+  static const Map<String, String> _cityMap = {
+    'Meknès': 'مكناس',
+    'Meknes': 'مكناس',
+    'Fès': 'فاس',
+    'Fes': 'فاس',
+    'Rabat': 'الرباط',
+    'Casablanca': 'الدار البيضاء',
+    'Marrakech': 'مراكش',
+    'Tanger': 'طنجة',
+    'Agadir': 'أكادير',
+    'Oujda': 'وجدة',
+    'Kénitra': 'القنيطرة',
+    'Kenitra': 'القنيطرة',
+    'Tétouan': 'تطوان',
+    'Tetouan': 'تطوان',
+    'Toutes les villes': 'جميع المدن',
+    'Toutes': 'جميع المدن',
+    'Inconnue': 'غير محددة',
+  };
+
+  static const Map<String, String> _catMap = {
+    'Tout': 'الكل',
+    'Tous': 'الكل',
+    'Vêtements': 'ملابس',
+    'Électronique': 'إلكترونيات',
+    'Maison': 'منزل',
+    'Véhicules': 'مركبات',
+    'Sport': 'رياضة',
+    'Livres': 'كتب',
+    'Bricolage': 'أدوات',
+    'Autre': 'أخرى',
+  };
+
+  static String translateCity(String? city) {
+    final c = (city ?? '').trim();
+    if (c.isEmpty) return isArabic ? 'مكناس' : 'Meknès';
+    if (!isArabic) return c;
+    return _cityMap[c] ?? c;
+  }
+
+  static String translateCategory(String? cat) {
+    final c = (cat ?? '').trim();
+    if (c.isEmpty) return '';
+    if (!isArabic) return c;
+    return _catMap[c] ?? c;
+  }
+
+  static String translateCondition(String? raw) {
+    switch ((raw ?? '').toLowerCase()) {
+      case 'neuf':
+        return isArabic ? 'جديد' : 'Neuf';
+      case 'comme_neuf':
+        return isArabic ? 'كالجديد' : 'Comme neuf';
+      case 'tres_bon':
+        return isArabic ? 'حالة ممتازة' : 'Très bon état';
+      case 'bon':
+        return isArabic ? 'حالة جيدة' : 'Bon état';
+      case 'correct':
+        return isArabic ? 'حالة مقبولة' : 'Correct';
+      case 'use':
+        return isArabic ? 'مستعمل' : 'Usé';
+      default:
+        return (raw != null && raw.isNotEmpty)
+            ? raw
+            : (isArabic ? 'حالة جيدة' : 'Bon état');
+    }
+  }
+
+  static String translateStatus(String? status) {
+    switch ((status ?? '').toLowerCase()) {
+      case 'pending_review':
+        return isArabic ? 'قيد مراجعة الإدارة' : 'En attente de validation';
+      case 'active':
+        return isArabic ? 'نشط' : 'Active';
+      case 'rejected':
+        return isArabic ? 'مرفوض' : 'Refusée';
+      case 'archived':
+        return isArabic ? 'مؤرشف' : 'Archivée';
+      case 'exchanged':
+        return isArabic ? 'تم التبادل' : 'Échangée';
+      case 'pending':
+        return isArabic ? 'قيد الانتظار' : 'En attente';
+      case 'countered':
+        return isArabic ? 'عرض مضاد' : 'Contre-offre';
+      case 'accepted':
+        return isArabic ? 'مقبول' : 'Acceptée';
+      case 'cancelled':
+        return isArabic ? 'ملغى' : 'Annulée';
+      default:
+        return status ?? '';
+    }
+  }
+}
+
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
@@ -49,10 +153,43 @@ class AppTranslations extends Translations {
           'loading': 'Chargement…',
           'error': 'Erreur',
           'success': 'Succès',
+          'retry': 'Réessayer',
+          'reset': 'Réinitialiser',
+          'edit': 'Modifier',
+          'delete': 'Supprimer',
           'all_cities': 'Toutes les villes',
           'change_city': 'changer',
+          'choose_city': 'Choisir une ville',
+          'choose_city_sub': 'Affichez les objets disponibles à l\'échange autour de vous.',
+          'barter_badge': 'Troc',
+          // Auth (Email + Password + 1-time WhatsApp)
+          'auth_login_tab': 'Se connecter',
+          'auth_register_tab': 'Créer un compte',
+          'auth_login_title': 'Bon retour sur Trocly',
+          'auth_login_sub': 'Connectez-vous avec votre e-mail et mot de passe — aucun code WhatsApp nécessaire après vérification !',
+          'auth_register_title': 'Créer votre compte',
+          'auth_register_sub': 'Inscrivez-vous par e-mail. Votre WhatsApp est vérifié une seule fois pour sécuriser vos échanges.',
+          'email_label': 'Adresse e-mail',
+          'email_hint': 'exemple@email.com',
+          'password_label': 'Mot de passe',
+          'password_hint': 'Minimum 6 caractères',
+          'fullname_label': 'Nom complet',
+          'fullname_hint': 'Ex : Salma Bennani',
+          'whatsapp_label': 'Numéro WhatsApp (vérifié 1 seule fois)',
+          'city_label': 'Votre ville',
+          'login_submit': 'Se connecter',
+          'register_submit': 'S\'inscrire et vérifier WhatsApp',
+          'otp_step': 'Vérification unique',
+          'otp_title': 'Vérifiez votre WhatsApp',
+          'otp_sent_to': 'Code envoyé au',
+          'otp_once_note': 'Cette vérification n\'est demandée qu\'une seule fois.',
+          'otp_resend_in': 'Renvoyer dans',
+          'otp_resend': 'Renvoyer un nouveau code',
+          'otp_validate': 'Valider et continuer',
+          'alt_whatsapp_login': 'Connexion rapide par code WhatsApp uniquement',
           // Feed & Categories
           'search_hint': 'Vêtements, vélo, console…',
+          'search_full_hint': 'Rechercher un vêtement, un vélo, une console…',
           'hero_title': 'Échangez malin,\nzéro frais !',
           'hero_sub': 'Troc sécurisé par double QR',
           'publish_item': 'Publier un objet',
@@ -63,13 +200,20 @@ class AppTranslations extends Translations {
           'cat_vetements': 'Vêtements',
           'cat_electronique': 'Électronique',
           'cat_maison': 'Maison',
+          'cat_vehicules': 'Véhicules',
           'cat_sport': 'Sport',
           'cat_livres': 'Livres',
           'cat_bricolage': 'Bricolage',
           'cat_autre': 'Autre',
-          // Profile
+          'filter_city': 'Ville',
+          'filter_category': 'Catégorie',
+          'filter_condition': 'État',
+          // Profile & Favorites
           'profile_title': 'Profil',
           'favorites': 'Mes favoris',
+          'no_favorites_title': 'Aucun favori enregistré',
+          'no_favorites_sub': 'Appuyez sur le cœur d\'une annonce pour la retrouver rapidement ici.',
+          'explore_listings': 'Explorer les annonces',
           'manage_listings': 'Gérer toutes mes annonces',
           'admin_panel': 'Administration & Modération',
           'lang_switch': 'العربية (RTL)',
@@ -84,6 +228,17 @@ class AppTranslations extends Translations {
           'login_profile_title': 'Connectez-vous à votre profil',
           'login_profile_sub': 'Consultez vos annonces, votre score de confiance, vos RDV QR et vos avis.',
           'sign_in': 'Se connecter',
+          // My Listings & Moderation
+          'my_listings': 'Mes annonces',
+          'tab_pending_review': 'En attente',
+          'tab_active': 'Actives',
+          'tab_rejected': 'Refusées',
+          'tab_archived': 'Archivées',
+          'tab_exchanged': 'Échangées',
+          'pending_review_banner': 'Annonce envoyée ! Elle sera publiée dès validation par l\'administrateur.',
+          'updated_banner': 'Annonce mise à jour avec succès !',
+          'rejection_reason_prefix': 'Motif :',
+          'no_listing_in_tab': 'Aucune annonce dans cette catégorie',
           // Listing detail
           'details_title': 'Détails',
           'wishes_label': 'RECHERCHE EN ÉCHANGE',
@@ -93,51 +248,67 @@ class AppTranslations extends Translations {
           'report_listing': 'Signaler cette annonce',
           'propose_swap': 'Proposer un troc',
           'edit_listing': 'Modifier l\'annonce',
-          'my_listings': 'Mes annonces',
-          // Chat & Offers
-          'offer_accepted': 'OFFRE ACCEPTÉE',
-          'offer_rejected': 'OFFRE REFUSÉE',
-          'offer_cancelled': 'OFFRE ANNULÉE',
-          'offer_countered': 'CONTRE-PROPOSITION',
+          'owner_member': 'Membre Trocly',
+          // Messages Inbox & Chat & Offers
+          'inbox_all': 'Tous',
+          'inbox_active': 'En cours',
+          'inbox_done': 'Terminés',
+          'inbox_login_title': 'Connectez-vous pour discuter',
+          'inbox_login_sub': 'Vos négociations et échanges en cours apparaîtront ici.',
+          'inbox_empty_title': 'Aucune conversation',
+          'inbox_empty_sub': 'Proposez un échange sur une annonce pour ouvrir une discussion en temps réel.',
           'offer_received': 'PROPOSITION REÇUE',
           'offer_sent': 'PROPOSITION ENVOYÉE',
+          'offer_countered': 'CONTRE-OFFRE',
+          'offer_accepted': 'ÉCHANGE ACCEPTÉ',
+          'offer_rejected': 'PROPOSITION REFUSÉE',
+          'offer_cancelled': 'OFFRE ANNULÉE',
+          'offer_received_badge': 'PROPOSITION REÇUE',
+          'offer_sent_badge': 'PROPOSITION ENVOYÉE',
+          'offer_counter_badge': 'CONTRE-OFFRE',
+          'offer_accepted_badge': 'ÉCHANGE ACCEPTÉ',
+          'offer_rejected_badge': 'PROPOSITION REFUSÉE',
+          'offer_cancelled_badge': 'OFFRE ANNULÉE',
           'soulte_possible': 'Soulte possible',
           'view_offer_details': 'Voir les détails de l\'offre',
-          'offer_details_title': 'Détails de la proposition',
+          'offer_details_title': 'Détails de l\'offre',
           'offered_items': 'Objets proposés',
-          'target_items': 'En échange de',
-          'tap_to_inspect': 'Appuyez sur un objet pour voir sa fiche complète',
+          'target_items': 'Objet demandé',
+          'items_offered': 'Objets proposés',
+          'items_requested': 'Objet demandé',
+          'tap_to_inspect': 'Appuyez sur un objet pour ouvrir sa fiche complète',
           'accept': 'Accepter',
           'reject': 'Refuser',
-          'counter_offer': 'Contre-proposer',
-          'plan_qr_meeting': 'Planifier le rendez-vous QR',
-          'waiting_partner': 'En attente de la réponse…',
-          'online_realtime': 'En ligne · temps réel',
-          'connecting': 'Connexion…',
-          'message_hint': 'Écrire un message…',
-          'inbox_title': 'Messages',
-          // Meetings & Safe zones
-          'safe_zones': 'Lieux publics vérifiés (Safe Zones)',
-          'share_meeting': 'Partager ce RDV à un proche',
+          'accept_offer': 'Accepter',
+          'reject_offer': 'Refuser',
+          'counter_offer': 'Contre-offre',
+          'plan_qr_meeting': 'Planifier un rendez-vous QR',
+          'schedule_meeting': 'Fixer le rendez-vous',
+          'view_meeting_qr': 'Voir le RDV / QR',
+          'write_message': 'Écrivez un message…',
+          'type_message_hint': 'Écrivez un message…',
+          'no_messages_yet': 'Démarrez la discussion pour organiser votre troc.',
           // Reports
           'report_title': 'Signaler',
-          'report_heading': 'Quel est le problème ?',
-          'report_confidential': 'Votre signalement est confidentiel et examiné par la modération.',
-          'report_reason_fraud': 'Suspicion de fraude ou arnaque',
-          'report_reason_spam': 'Annonce trompeuse, doublon ou spam',
-          'report_reason_images': 'Photos ou contenu inapproprié',
-          'report_reason_abusive': 'Comportement abusif ou harcèlement',
-          'report_reason_other': 'Autre raison (ex. absence au RDV)',
-          'report_details_label': 'Précisions (facultatif)',
-          'report_details_hint': 'Décrivez brièvement la situation…',
+          'report_heading': 'Signaler un problème',
+          'report_sub': 'Aidez-nous à garder la communauté Trocly fiable et bienveillante.',
+          'report_reason_label': 'Motif du signalement',
+          'report_details_label': 'Précisions (optionnel)',
+          'report_details_hint': 'Décrivez brièvement ce qui s\'est passé…',
           'report_submit': 'Envoyer le signalement',
-          'report_sent_title': 'Signalement envoyé',
-          'report_sent_body': 'Merci, l\'équipe de modération va l\'examiner.',
+          'report_success': 'Signalement transmis à l\'équipe Trocly. Merci !',
+          'reason_fraud': 'Fausse annonce / Arnaque',
+          'reason_inappropriate': 'Photos inappropriées',
+          'reason_abusive': 'Harcèlement / Comportement abusif',
+          'reason_spam': 'Spam / Contenu répété',
+          'reason_other': 'Autre problème (ex. absent au RDV)',
+          // Splash
+          'splash_tagline': 'Échangez malin, sans payer',
         },
         'ar_MA': {
           // Navigation
           'nav_home': 'الرئيسية',
-          'nav_explore': 'استكشاف',
+          'nav_explore': 'استكشف',
           'nav_publish': 'نشر',
           'nav_messages': 'الرسائل',
           'nav_profile': 'حسابي',
@@ -147,93 +318,160 @@ class AppTranslations extends Translations {
           'cancel': 'إلغاء',
           'confirm': 'تأكيد',
           'save': 'حفظ',
-          'loading': 'جاري التحميل…',
+          'loading': 'جارٍ التحميل…',
           'error': 'خطأ',
           'success': 'تم بنجاح',
-          'all_cities': 'كل المدن',
-          'change_city': 'تغيير المدينة',
+          'retry': 'إعادة المحاولة',
+          'reset': 'إعادة ضبط',
+          'edit': 'تعديل',
+          'delete': 'حذف',
+          'all_cities': 'جميع المدن',
+          'change_city': 'تغيير',
+          'choose_city': 'اختر مدينتك',
+          'choose_city_sub': 'اعرض الأغراض المتاحة للمقايضة بالقرب منك.',
+          'barter_badge': 'مقايضة',
+          // Auth
+          'auth_login_tab': 'تسجيل الدخول',
+          'auth_register_tab': 'حساب جديد',
+          'auth_login_title': 'مرحباً بعودتك إلى تروكلي',
+          'auth_login_sub': 'سجّل الدخول ببريدك الإلكتروني وكلمة المرور — بدون رمز واتساب بعد التوثيق الأول!',
+          'auth_register_title': 'إنشاء حساب جديد',
+          'auth_register_sub': 'سجّل ببريدك الإلكتروني، وسيتم توثيق رقم واتساب مرة واحدة فقط لحماية مبادلاتك.',
+          'email_label': 'البريد الإلكتروني',
+          'email_hint': 'exemple@email.com',
+          'password_label': 'كلمة المرور',
+          'password_hint': '6 أحرف على الأقل',
+          'fullname_label': 'الاسم الكامل',
+          'fullname_hint': 'مثال: سلمى بناني',
+          'whatsapp_label': 'رقم واتساب (يُوثَّق مرة واحدة فقط)',
+          'city_label': 'مدينتك',
+          'login_submit': 'تسجيل الدخول',
+          'register_submit': 'إنشاء الحساب وتوثيق واتساب',
+          'otp_step': 'توثيق لمرة واحدة',
+          'otp_title': 'أكّد رقم واتساب',
+          'otp_sent_to': 'تم إرسال الرمز إلى',
+          'otp_once_note': 'يُطلب هذا التحقق مرة واحدة فقط ولن يتكرر.',
+          'otp_resend_in': 'إعادة الإرسال خلال',
+          'otp_resend': 'إرسال رمز جديد',
+          'otp_validate': 'تأكيد ومتابعة',
+          'alt_whatsapp_login': 'دخول سريع عبر رمز واتساب فقط',
           // Feed & Categories
           'search_hint': 'ملابس، دراجة، إلكترونيات…',
-          'hero_title': 'بادل بذكاء،\nبدون عمولة!',
-          'hero_sub': 'تبادل آمن عبر مسح رمزي QR',
-          'publish_item': 'أضف غرضاً للتبادل',
-          'smart_matches': 'تبادلات متوافقة مع أغراضك',
-          'recent_nearby': 'جديد بالقرب منك',
+          'search_full_hint': 'ابحث عن ملابس، دراجة، إلكترونيات…',
+          'hero_title': 'قايض بذكاء،\nبدون مصاريف!',
+          'hero_sub': 'تبادل آمن برمز QR مزدوج',
+          'publish_item': 'أضف غرضاً',
+          'smart_matches': 'مبادلات مناسبة لك',
+          'recent_nearby': 'الأحدث بالقرب منك',
           'categories': 'الفئات',
           'cat_all': 'الكل',
           'cat_vetements': 'ملابس',
           'cat_electronique': 'إلكترونيات',
-          'cat_maison': 'المنزل',
+          'cat_maison': 'منزل',
+          'cat_vehicules': 'مركبات',
           'cat_sport': 'رياضة',
           'cat_livres': 'كتب',
           'cat_bricolage': 'أدوات',
           'cat_autre': 'أخرى',
-          // Profile
+          'filter_city': 'المدينة',
+          'filter_category': 'الفئة',
+          'filter_condition': 'الحالة',
+          // Profile & Favorites
           'profile_title': 'حسابي',
           'favorites': 'المفضلة',
+          'no_favorites_title': 'لا توجد إعلانات مفضلة',
+          'no_favorites_sub': 'اضغط على القلب في أي إعلان للعودة إليه بسرعة هنا.',
+          'explore_listings': 'استكشف الإعلانات',
           'manage_listings': 'إدارة جميع إعلاناتي',
-          'admin_panel': 'لوحة الإدارة والإشراف',
+          'admin_panel': 'الإدارة والمراقبة',
           'lang_switch': 'Français (LTR)',
           'trust_label': 'الثقة',
-          'exchanges_label': 'التبادلات',
+          'exchanges_label': 'المبادلات',
           'reviews_label': 'تقييمات',
           'tab_listings': 'إعلاناتي',
           'tab_meetings': 'المواعيد',
           'tab_reviews': 'التقييمات',
           'no_listings_title': 'لا توجد إعلانات منشورة',
-          'no_listings_sub': 'أضف غرضاً للبدء في اقتراح التبادلات.',
+          'no_listings_sub': 'أضف غرضاً للبدء في تلقي عروض المقايضة.',
           'login_profile_title': 'سجّل الدخول إلى حسابك',
-          'login_profile_sub': 'تصفح إعلاناتك، نسبة الثقة، مواعيد QR والتقييمات.',
+          'login_profile_sub': 'اطّلع على إعلاناتك، رصيد الثقة، مواعيد QR والتقييمات.',
           'sign_in': 'تسجيل الدخول',
+          // My Listings & Moderation
+          'my_listings': 'إعلاناتي',
+          'tab_pending_review': 'قيد المراجعة',
+          'tab_active': 'النشطة',
+          'tab_rejected': 'المرفوضة',
+          'tab_archived': 'المؤرشفة',
+          'tab_exchanged': 'المُتبادَلة',
+          'pending_review_banner': 'تم إرسال إعلانك بنجاح! سيُعرض للجميع فور موافقة الإدارة.',
+          'updated_banner': 'تم تحديث الإعلان بنجاح!',
+          'rejection_reason_prefix': 'السبب:',
+          'no_listing_in_tab': 'لا توجد إعلانات في هذا القسم',
           // Listing detail
           'details_title': 'التفاصيل',
           'wishes_label': 'يبحث مقابل ذلك عن',
-          'open_swap': 'مفتوح لأي تبادل',
+          'open_swap': 'مفتوح للمقايضة',
           'description_label': 'الوصف',
           'no_description': 'لا يوجد وصف إضافي.',
           'report_listing': 'الإبلاغ عن هذا الإعلان',
-          'propose_swap': 'اقترح تبادلاً',
+          'propose_swap': 'اقترح مقايضة',
           'edit_listing': 'تعديل الإعلان',
-          'my_listings': 'إعلاناتي',
-          // Chat & Offers
-          'offer_accepted': 'تم قبول العرض',
-          'offer_rejected': 'تم رفض العرض',
-          'offer_cancelled': 'تم إلغاء العرض',
+          'owner_member': 'عضو في تروكلي',
+          // Messages Inbox & Chat & Offers
+          'inbox_all': 'الكل',
+          'inbox_active': 'قيد التنفيذ',
+          'inbox_done': 'المنتهية',
+          'inbox_login_title': 'سجّل الدخول للمحادثة',
+          'inbox_login_sub': 'ستظهر مفاوضاتك وعروض التبادل الجارية هنا.',
+          'inbox_empty_title': 'لا توجد محادثات حالياً',
+          'inbox_empty_sub': 'اقترح مقايضة على أي إعلان لبدء محادثة فورية.',
+          'offer_received': 'عرض مستلم',
+          'offer_sent': 'عرض مرسل',
           'offer_countered': 'عرض مضاد',
-          'offer_received': 'عرض وارد',
-          'offer_sent': 'عرض مُرسَل',
-          'soulte_possible': 'فارق مالي ممكن',
-          'view_offer_details': 'عرض تفاصيل الاقتراح',
-          'offer_details_title': 'تفاصيل عرض التبادل',
+          'offer_accepted': 'تم قبول المقايضة',
+          'offer_rejected': 'عرض مرفوض',
+          'offer_cancelled': 'عرض ملغى',
+          'offer_received_badge': 'عرض مستلم',
+          'offer_sent_badge': 'عرض مرسل',
+          'offer_counter_badge': 'عرض مضاد',
+          'offer_accepted_badge': 'تم قبول المقايضة',
+          'offer_rejected_badge': 'عرض مرفوض',
+          'offer_cancelled_badge': 'عرض ملغى',
+          'soulte_possible': 'فرق مالي ممكن',
+          'view_offer_details': 'عرض تفاصيل العرض',
+          'offer_details_title': 'تفاصيل عرض المقايضة',
           'offered_items': 'الأغراض المقترحة',
-          'target_items': 'مقابل الغرض',
-          'tap_to_inspect': 'اضغط على أي غرض لعرض بطاقته الكاملة',
+          'target_items': 'الغرض المطلوب',
+          'items_offered': 'الأغراض المقترحة',
+          'items_requested': 'الغرض المطلوب',
+          'tap_to_inspect': 'اضغط على أي غرض لعرض صفحته الكاملة',
           'accept': 'قبول',
           'reject': 'رفض',
+          'accept_offer': 'قبول',
+          'reject_offer': 'رفض',
           'counter_offer': 'عرض مضاد',
-          'plan_qr_meeting': 'تحديد موعد QR',
-          'waiting_partner': 'في انتظار رد الطرف الآخر…',
-          'online_realtime': 'متصل · مباشر',
-          'connecting': 'جاري الاتصال…',
-          'message_hint': 'اكتب رسالة…',
-          'inbox_title': 'الرسائل',
-          // Meetings & Safe zones
-          'safe_zones': 'أماكن عامة آمنة للقاء',
-          'share_meeting': 'مشاركة تفاصيل الموعد مع قريب',
+          'plan_qr_meeting': 'تحديد موعد اللقاء QR',
+          'schedule_meeting': 'تحديد موعد اللقاء',
+          'view_meeting_qr': 'عرض الموعد / رمز QR',
+          'write_message': 'اكتب رسالة…',
+          'type_message_hint': 'اكتب رسالة…',
+          'no_messages_yet': 'ابدأ المحادثة لتنظيم عملية التبادل.',
           // Reports
           'report_title': 'إبلاغ',
-          'report_heading': 'ما هي المشكلة؟',
-          'report_confidential': 'بلاغك سري وسيتم فحصه من طرف فريق الإشراف.',
-          'report_reason_fraud': 'اشتباه في احتيال أو نصب',
-          'report_reason_spam': 'إعلان مضلل أو مكرر',
-          'report_reason_images': 'صور أو محتوى غير لائق',
-          'report_reason_abusive': 'سلوك مسيء أو تحرش',
-          'report_reason_other': 'سبب آخر (مثل عدم الحضور للموعد)',
+          'report_heading': 'الإبلاغ عن مشكلة',
+          'report_sub': 'ساعدنا في الحفاظ على مجتمع تروكلي آمناً وموثوقاً.',
+          'report_reason_label': 'سبب الإبلاغ',
           'report_details_label': 'تفاصيل إضافية (اختياري)',
-          'report_details_hint': 'اشرح المشكلة بإيجاز…',
+          'report_details_hint': 'اشرح بإيجاز ما حدث…',
           'report_submit': 'إرسال البلاغ',
-          'report_sent_title': 'تم إرسال البلاغ',
-          'report_sent_body': 'شكراً، سيقوم فريق الإشراف بمراجعته قريباً.',
+          'report_success': 'تم إرسال البلاغ إلى فريق تروكلي بنجاح. شكراً لك!',
+          'reason_fraud': 'إعلان مزيف / احتيال',
+          'reason_inappropriate': 'صور غير لائقة',
+          'reason_abusive': 'تحرش / سلوك مسيء',
+          'reason_spam': 'رسائل مزعجة / محتوى مكرر',
+          'reason_other': 'مشكلة أخرى (مثلاً عدم الحضور للموعد)',
+          // Splash
+          'splash_tagline': 'قايض بذكاء، بدون مقابل مادي',
         },
       };
 }

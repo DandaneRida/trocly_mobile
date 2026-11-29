@@ -448,7 +448,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 210),
               child: PrimaryButton(
-                label: 'Publier un objet',
+                label: 'publish_item'.tr,
                 height: 44,
                 onPressed: () => Get.toNamed('/publish'),
               ),
@@ -489,13 +489,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.title,
+                      Text(item.localizedTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.sans(
                               size: 14.5, weight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      Text('${item.condition} · ${item.city}',
+                      Text('${item.localizedCondition} · ${item.localizedCity}',
                           style: AppTypography.sans(
                               size: 12, color: AppColors.textSecondary)),
                     ],
@@ -511,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
-                    item.status == 'active' ? 'Active' : item.status,
+                    ArabicContentHelper.translateStatus(item.status),
                     style: AppTypography.sans(
                       size: 11,
                       weight: FontWeight.w700,

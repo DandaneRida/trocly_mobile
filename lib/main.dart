@@ -47,6 +47,7 @@ class TroclyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localeCtrl = Get.find<LocaleController>();
+    final authCtrl = Get.find<AuthController>();
     return GetMaterialApp(
       title: 'Trocly',
       debugShowCheckedModeBanner: false,
@@ -56,7 +57,9 @@ class TroclyApp extends StatelessWidget {
           ? const Locale('ar', 'MA')
           : const Locale('fr', 'MA'),
       fallbackLocale: const Locale('fr', 'MA'),
-      initialRoute: AppRouter.splash,
+      initialRoute: authCtrl.authToken.value.isNotEmpty
+          ? AppRouter.feed
+          : AppRouter.splash,
       getPages: AppRouter.routes,
     );
   }

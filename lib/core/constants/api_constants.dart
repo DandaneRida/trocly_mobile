@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart'
 
 class ApiConstants {
   static const String liveCloudUrl =
-      'https://teriyaki-functional-whale.abasthan.app';
+      'https://troclyapi-production.up.railway.app';
   static const String _envApiUrl = String.fromEnvironment('API_URL');
 
   static String get baseUrl {

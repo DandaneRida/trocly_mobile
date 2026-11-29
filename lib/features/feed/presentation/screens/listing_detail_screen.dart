@@ -39,23 +39,6 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     super.dispose();
   }
 
-  String _formatCondition(String raw) {
-    switch (raw) {
-      case 'neuf':
-        return 'Neuf';
-      case 'comme_neuf':
-        return 'Comme neuf';
-      case 'tres_bon':
-        return 'Très bon état';
-      case 'bon':
-        return 'Bon état';
-      case 'use':
-        return 'Usé';
-      default:
-        return raw;
-    }
-  }
-
   Future<void> _onProposeTroc() async {
     final ok = await AuthGuardBottomSheet.checkAuthOrShow(
       context,
@@ -230,7 +213,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Troc',
+                                    'barter_badge'.tr,
                                     style: AppTypography.sans(
                                       size: 12,
                                       weight: FontWeight.w700,
@@ -249,7 +232,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                 boxShadow: AppColors.pillShadow,
                               ),
                               child: Text(
-                                _formatCondition(item.condition),
+                                item.localizedCondition,
                                 style: AppTypography.sans(
                                   size: 11.5,
                                   weight: FontWeight.w700,
@@ -289,16 +272,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   const SizedBox(height: 18),
 
                   // Titre & métadonnées en pilules
-                  Text(item.title, style: AppTypography.serif(size: 23)),
+                  Text(item.localizedTitle, style: AppTypography.serif(size: 23)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _infoPill(Icons.category_outlined, item.category),
-                      _infoPill(Icons.location_on_outlined, item.city),
-                      _infoPill(Icons.verified_outlined,
-                          _formatCondition(item.condition)),
+                      _infoPill(Icons.category_outlined, item.localizedCategory),
+                      _infoPill(Icons.location_on_outlined, item.localizedCity),
+                      _infoPill(Icons.verified_outlined, item.localizedCondition),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -338,7 +320,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                item.wishSummary,
+                                item.localizedWishSummary,
                                 style: AppTypography.sans(
                                   size: 14,
                                   weight: FontWeight.w600,
@@ -365,14 +347,14 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Description',
+                        Text('description_label'.tr,
                             style: AppTypography.sans(
                                 size: 15, weight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         Text(
-                          item.description.isNotEmpty
-                              ? item.description
-                              : 'Aucune description supplémentaire.',
+                          item.localizedDescription.isNotEmpty
+                              ? item.localizedDescription
+                              : 'no_description'.tr,
                           style: AppTypography.sans(
                             size: 13.5,
                             color: AppColors.textSecondary,

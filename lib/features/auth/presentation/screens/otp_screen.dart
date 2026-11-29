@@ -75,7 +75,7 @@ class _OtpScreenState extends State<OtpScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
           onPressed: () => Get.back(),
         ),
-        title: const TroclyAppBarTitle(pageTitle: 'Étape 2/3'),
+        title: TroclyAppBarTitle(pageTitle: 'otp_step'.tr),
         centerTitle: false,
       ),
       body: SafeArea(
@@ -93,22 +93,23 @@ class _OtpScreenState extends State<OtpScreen> {
                   valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
                 ),
               ),
-              const SizedBox(height: 32),
-              Text('Vérifiez votre numéro', style: AppTypography.serif(size: 28)),
+              const SizedBox(height: 28),
+              Text('otp_title'.tr, style: AppTypography.serif(size: 27)),
               const SizedBox(height: 8),
               Obx(
                 () => Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'Code envoyé au ${_authController.phone.value}',
-                        style: AppTypography.sans(size: 13.5, color: AppColors.textSecondary),
+                        '${'otp_sent_to'.tr} ${_authController.phone.value}',
+                        style: AppTypography.sans(
+                            size: 13.5, color: AppColors.textSecondary),
                       ),
                     ),
                     GestureDetector(
                       onTap: () => Get.back(),
                       child: Text(
-                        'Modifier',
+                        'edit'.tr,
                         style: AppTypography.sans(
                           size: 13,
                           weight: FontWeight.w600,
@@ -119,37 +120,66 @@ class _OtpScreenState extends State<OtpScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 30),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(6, (index) {
-                  return SizedBox(
-                    width: 46,
-                    height: 54,
-                    child: TextField(
-                      controller: _controllers[index],
-                      focusNode: _focusNodes[index],
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      maxLength: 1,
-                      style: AppTypography.sans(size: 20, weight: FontWeight.w600),
-                      decoration: const InputDecoration(
-                        counterText: '',
-                        contentPadding: EdgeInsets.zero,
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.accentLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user_outlined,
+                        size: 16, color: AppColors.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'otp_once_note'.tr,
+                        style: AppTypography.sans(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: AppColors.accent,
+                        ),
                       ),
-                      onChanged: (val) {
-                        if (val.isNotEmpty && index < 5) {
-                          _focusNodes[index + 1].requestFocus();
-                        } else if (val.isEmpty && index > 0) {
-                          _focusNodes[index - 1].requestFocus();
-                        }
-                        if (_otpCode.length == 6) {
-                          _verify();
-                        }
-                      },
                     ),
-                  );
-                }),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 26),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(6, (index) {
+                    return SizedBox(
+                      width: 46,
+                      height: 54,
+                      child: TextField(
+                        controller: _controllers[index],
+                        focusNode: _focusNodes[index],
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 1,
+                        style:
+                            AppTypography.sans(size: 20, weight: FontWeight.w600),
+                        decoration: const InputDecoration(
+                          counterText: '',
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onChanged: (val) {
+                          if (val.isNotEmpty && index < 5) {
+                            _focusNodes[index + 1].requestFocus();
+                          } else if (val.isEmpty && index > 0) {
+                            _focusNodes[index - 1].requestFocus();
+                          }
+                          if (_otpCode.length == 6) {
+                            _verify();
+                          }
+                        },
+                      ),
+                    );
+                  }),
+                ),
               ),
               const SizedBox(height: 16),
               Obx(() {
@@ -171,8 +201,9 @@ class _OtpScreenState extends State<OtpScreen> {
               Center(
                 child: _countdown > 0
                     ? Text(
-                        'Renvoyer dans 00:${_countdown.toString().padLeft(2, '0')}',
-                        style: AppTypography.sans(size: 12.5, color: AppColors.textHint),
+                        '${'otp_resend_in'.tr} 00:${_countdown.toString().padLeft(2, '0')}',
+                        style: AppTypography.sans(
+                            size: 12.5, color: AppColors.textHint),
                       )
                     : TextButton(
                         onPressed: () {
@@ -180,7 +211,7 @@ class _OtpScreenState extends State<OtpScreen> {
                           _authController.sendOTP(_authController.phone.value);
                         },
                         child: Text(
-                          'Renvoyer un nouveau code',
+                          'otp_resend'.tr,
                           style: AppTypography.sans(
                             size: 13,
                             weight: FontWeight.w600,
@@ -192,7 +223,7 @@ class _OtpScreenState extends State<OtpScreen> {
               const Spacer(),
               Obx(
                 () => PrimaryButton(
-                  label: 'Valider et continuer',
+                  label: 'otp_validate'.tr,
                   isLoading: _authController.isLoading.value,
                   onPressed: _verify,
                 ),

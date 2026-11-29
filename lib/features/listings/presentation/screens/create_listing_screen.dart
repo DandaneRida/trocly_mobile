@@ -265,10 +265,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           'title': _titleController.text.trim(),
         });
         Get.snackbar(
-          _isEditing ? 'Annonce modifiée !' : 'Annonce publiée !',
+          _isEditing ? 'updated_banner'.tr : 'tab_pending_review'.tr,
           _isEditing
-              ? 'Vos modifications sur "${_titleController.text.trim()}" ont été enregistrées.'
-              : 'Votre annonce "${_titleController.text.trim()}" est maintenant visible à $_selectedCity.',
+              ? 'updated_banner'.tr
+              : 'pending_review_banner'.tr,
           backgroundColor: AppColors.success,
           colorText: Colors.white,
           duration: const Duration(seconds: 4),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/listings_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/listing_card.dart';
@@ -92,12 +93,12 @@ class _SearchScreenState extends State<SearchScreen> {
       backgroundColor: AppColors.paper,
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 1),
       appBar: AppBar(
-        title: const TroclyAppBarTitle(pageTitle: 'Explorer'),
+        title: TroclyAppBarTitle(pageTitle: 'nav_explore'.tr),
         actions: [
           TextButton(
             onPressed: _reset,
             child: Text(
-              'Réinitialiser',
+              'reset'.tr,
               style: AppTypography.sans(size: 12.5, color: AppColors.accent, weight: FontWeight.w600),
             ),
           ),
@@ -114,7 +115,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _applyFilters(),
                   decoration: InputDecoration(
-                    hintText: 'Rechercher un vêtement, un vélo, une console…',
+                    hintText: 'search_full_hint'.tr,
                     prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: AppColors.accent),
@@ -148,9 +149,12 @@ class _SearchScreenState extends State<SearchScreen> {
                             cityNames.contains(_selectedCity) ? _selectedCity : null;
                         return _filterDropdown<String>(
                           value: currentVal,
-                          hint: 'Ville',
+                          hint: 'filter_city'.tr,
                           items: cityNames
-                              .map((name) => DropdownMenuItem(value: name, child: Text(name)))
+                              .map((name) => DropdownMenuItem(
+                                    value: name,
+                                    child: Text(ArabicContentHelper.translateCity(name)),
+                                  ))
                               .toList(),
                           onChanged: (v) {
                             setState(() => _selectedCity = v);
@@ -165,9 +169,12 @@ class _SearchScreenState extends State<SearchScreen> {
                       // Catégorie
                       _filterDropdown<String>(
                         value: _selectedCategory,
-                        hint: 'Catégorie',
+                        hint: 'filter_category'.tr,
                         items: _categories
-                            .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                            .map((c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(ArabicContentHelper.translateCategory(c)),
+                                ))
                             .toList(),
                         onChanged: (v) {
                           setState(() => _selectedCategory = v);
@@ -178,9 +185,12 @@ class _SearchScreenState extends State<SearchScreen> {
                       // État
                       _filterDropdown<String>(
                         value: _selectedCondition,
-                        hint: 'État',
+                        hint: 'filter_condition'.tr,
                         items: _conditionLabels.entries
-                            .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                            .map((e) => DropdownMenuItem(
+                                  value: e.key,
+                                  child: Text(ArabicContentHelper.translateCondition(e.key)),
+                                ))
                             .toList(),
                         onChanged: (v) {
                           setState(() => _selectedCondition = v);
@@ -203,7 +213,7 @@ class _SearchScreenState extends State<SearchScreen> {
               if (_listingsController.listings.isEmpty) {
                 return StatePage(
                   type: StatePageType.emptyResults,
-                  actionLabel: 'Réinitialiser les filtres',
+                  actionLabel: 'reset'.tr,
                   onAction: _reset,
                 );
               }

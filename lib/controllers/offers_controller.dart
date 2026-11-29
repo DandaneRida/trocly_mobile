@@ -4,11 +4,14 @@ import 'package:http/http.dart' as http;
 import 'auth_controller.dart';
 import 'listings_controller.dart';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 
 class OfferItemModel {
   final String id;
   final String title;
+  final String? titleAr;
   final String description;
+  final String? descriptionAr;
   final String category;
   final String condition;
   final String city;
@@ -21,7 +24,9 @@ class OfferItemModel {
   OfferItemModel({
     required this.id,
     required this.title,
+    this.titleAr,
     this.description = '',
+    this.descriptionAr,
     required this.category,
     this.condition = 'bon',
     this.city = 'Meknès',
@@ -31,6 +36,26 @@ class OfferItemModel {
     required this.estimatedValue,
     this.listingModel,
   });
+
+  String get localizedTitle {
+    if (ArabicContentHelper.isArabic && titleAr != null && titleAr!.trim().isNotEmpty) {
+      return titleAr!.trim();
+    }
+    return title;
+  }
+
+  String get localizedDescription {
+    if (ArabicContentHelper.isArabic &&
+        descriptionAr != null &&
+        descriptionAr!.trim().isNotEmpty) {
+      return descriptionAr!.trim();
+    }
+    return description;
+  }
+
+  String get localizedCity => ArabicContentHelper.translateCity(city);
+  String get localizedCategory => ArabicContentHelper.translateCategory(category);
+  String get localizedCondition => ArabicContentHelper.translateCondition(condition);
 
   factory OfferItemModel.fromJson(Map<String, dynamic> json) {
     final cityObj = json['city'];
@@ -56,7 +81,9 @@ class OfferItemModel {
     return OfferItemModel(
       id: json['id']?.toString() ?? '',
       title: json['title'] ?? '',
+      titleAr: (json['titleAr'] ?? json['title_ar'])?.toString(),
       description: json['description'] ?? '',
+      descriptionAr: (json['descriptionAr'] ?? json['description_ar'])?.toString(),
       category: json['category'] ?? '',
       condition: json['condition'] ?? 'bon',
       city: cityName,

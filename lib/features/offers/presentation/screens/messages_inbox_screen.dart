@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/state_page.dart';
@@ -37,20 +38,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
   }
 
   String _statusLabel(String status) {
-    switch (status) {
-      case 'pending':
-        return 'En attente';
-      case 'countered':
-        return 'Contre-offre';
-      case 'accepted':
-        return 'Acceptée';
-      case 'rejected':
-        return 'Refusée';
-      case 'cancelled':
-        return 'Annulée';
-      default:
-        return status;
-    }
+    return ArabicContentHelper.translateStatus(status);
   }
 
   @override
@@ -59,7 +47,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
       backgroundColor: AppColors.paper,
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
-        title: const TroclyAppBarTitle(pageTitle: 'Messages'),
+        title: TroclyAppBarTitle(pageTitle: 'nav_messages'.tr),
         automaticallyImplyLeading: false,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(44),
@@ -76,10 +64,10 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
               labelStyle: AppTypography.sans(size: 13.5, weight: FontWeight.w700),
               unselectedLabelStyle: AppTypography.sans(size: 13.5, weight: FontWeight.w500),
               dividerColor: Colors.transparent,
-              tabs: const [
-                Tab(text: 'Tous'),
-                Tab(text: 'En cours'),
-                Tab(text: 'Terminés'),
+              tabs: [
+                Tab(text: 'inbox_all'.tr),
+                Tab(text: 'inbox_active'.tr),
+                Tab(text: 'inbox_done'.tr),
               ],
             ),
           ),
@@ -89,9 +77,9 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
         if (_authController.authToken.value.isEmpty) {
           return StatePage(
             type: StatePageType.emptyResults,
-            customTitle: 'Connectez-vous pour discuter',
-            customMessage: 'Vos négociations et échanges en cours apparaîtront ici.',
-            actionLabel: 'Se connecter',
+            customTitle: 'inbox_login_title'.tr,
+            customMessage: 'inbox_login_sub'.tr,
+            actionLabel: 'sign_in'.tr,
             onAction: () => Get.toNamed('/login'),
           );
         }
@@ -124,10 +112,10 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
 
   Widget _buildList(List<ConversationModel> list) {
     if (list.isEmpty) {
-      return const StatePage(
+      return StatePage(
         type: StatePageType.emptyResults,
-        customTitle: 'Aucune conversation',
-        customMessage: 'Proposez un échange sur une annonce pour ouvrir une discussion en temps réel.',
+        customTitle: 'inbox_empty_title'.tr,
+        customMessage: 'inbox_empty_sub'.tr,
       );
     }
 

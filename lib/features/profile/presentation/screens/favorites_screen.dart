@@ -64,10 +64,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         if (items.isEmpty) {
           return StatePage(
             type: StatePageType.emptyResults,
-            customTitle: 'Aucun favori enregistré',
-            customMessage:
-                'Appuyez sur le cœur d\'une annonce pour la retrouver rapidement ici.',
-            actionLabel: 'Explorer les annonces',
+            customTitle: 'no_favorites_title'.tr,
+            customMessage: 'no_favorites_sub'.tr,
+            actionLabel: 'explore_listings'.tr,
             onAction: () => Get.offAllNamed('/feed'),
           );
         }

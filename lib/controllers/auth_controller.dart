@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
 import '../core/services/fcm_service.dart';
 
@@ -11,10 +12,12 @@ String get apiUrl => ApiConstants.baseUrl;
 class AuthController extends GetxController {
   var isLoading = false.obs;
   var userId = ''.obs;
+  var email = ''.obs;
   var phone = ''.obs;
   var otp = ''.obs;
   var userName = ''.obs;
   var selectedCity = 'Meknès'.obs;
+  var whatsappVerified = false.obs;
   var authToken = ''.obs;
   var refreshToken = ''.obs;
   var errorMessage = ''.obs;
@@ -22,7 +25,96 @@ class AuthController extends GetxController {
   final storage = const FlutterSecureStorage();
   final client = http.Client();
 
-  /// Decode JWT payload to populate userId (sub) without external dependencies
+  static const _kAccess = 'trocly_accessToken';
+  static const _kRefresh = 'trocly_refreshToken';
+  static const _kUserName = 'trocly_userName';
+  static const _kUserEmail = 'trocly_userEmail';
+  static const _kUserPhone = 'trocly_userPhone';
+  static const _kUserId = 'trocly_userId';
+  static const _kUserCity = 'trocly_userCity';
+
+  static const Map<String, int> cityIdMap = {
+    'Meknès': 1,
+    'Fès': 2,
+    'Rabat': 3,
+    'Casablanca': 4,
+    'Marrakech': 5,
+    'Tanger': 6,
+    'Agadir': 7,
+    'Oujda': 8,
+    'Kénitra': 9,
+    'Tétouan': 10,
+  };
+
+  /// Persist session reliably in SharedPreferences (Web + Mobile) and SecureStorage (Mobile)
+  Future<void> _persistSession({
+    required String access,
+    String? refresh,
+    String? id,
+    String? name,
+    String? mail,
+    String? phoneNum,
+    String? city,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (access.isNotEmpty) await prefs.setString(_kAccess, access);
+      if (refresh != null && refresh.isNotEmpty) {
+        await prefs.setString(_kRefresh, refresh);
+      }
+      if (id != null && id.isNotEmpty) await prefs.setString(_kUserId, id);
+      if (name != null && name.isNotEmpty) {
+        await prefs.setString(_kUserName, name);
+      }
+      if (mail != null && mail.isNotEmpty) {
+        await prefs.setString(_kUserEmail, mail);
+      }
+      if (phoneNum != null && phoneNum.isNotEmpty) {
+        await prefs.setString(_kUserPhone, phoneNum);
+      }
+      if (city != null && city.isNotEmpty) {
+        await prefs.setString(_kUserCity, city);
+      }
+    } catch (e) {
+      debugPrint('SharedPreferences persist warning: $e');
+    }
+
+    if (!kIsWeb) {
+      try {
+        if (access.isNotEmpty) {
+          await storage.write(key: 'accessToken', value: access);
+        }
+        if (refresh != null && refresh.isNotEmpty) {
+          await storage.write(key: 'refreshToken', value: refresh);
+        }
+        if (name != null && name.isNotEmpty) {
+          await storage.write(key: 'userName', value: name);
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _clearSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kAccess);
+      await prefs.remove(_kRefresh);
+      await prefs.remove(_kUserName);
+      await prefs.remove(_kUserEmail);
+      await prefs.remove(_kUserPhone);
+      await prefs.remove(_kUserId);
+      await prefs.remove(_kUserCity);
+    } catch (_) {}
+
+    if (!kIsWeb) {
+      try {
+        await storage.delete(key: 'accessToken');
+        await storage.delete(key: 'refreshToken');
+        await storage.delete(key: 'userName');
+      } catch (_) {}
+    }
+  }
+
   void _hydrateFromJwt(String token) {
     try {
       final parts = token.split('.');
@@ -36,13 +128,28 @@ class AuthController extends GetxController {
         if (payload['phone'] != null) {
           phone.value = payload['phone'].toString();
         }
+        if (payload['email'] != null) {
+          email.value = payload['email'].toString();
+        }
       }
     } catch (e) {
       debugPrint('JWT decode warning: $e');
     }
   }
 
-  /// Format phone number to +212 format
+  void _hydrateFromUserMap(Map u) {
+    if (u['id'] != null) userId.value = u['id'].toString();
+    if (u['displayName'] != null) userName.value = u['displayName'].toString();
+    if (u['email'] != null) email.value = u['email'].toString();
+    if (u['whatsappNumber'] != null) phone.value = u['whatsappNumber'].toString();
+    if (u['whatsappVerified'] is bool) {
+      whatsappVerified.value = u['whatsappVerified'] as bool;
+    }
+    if (u['city'] is Map && u['city']['name'] != null) {
+      selectedCity.value = u['city']['name'].toString();
+    }
+  }
+
   String formatPhone(String raw) {
     final cleaned = raw.replaceAll(RegExp(r'\D'), '');
     if (cleaned.startsWith('0')) {
@@ -53,7 +160,129 @@ class AuthController extends GetxController {
     return '+$cleaned';
   }
 
-  /// A2 - Send OTP via WhatsApp
+  // ==================== EMAIL + PASSWORD + 1-TIME WHATSAPP ====================
+
+  /// Register with email + password + Moroccan WhatsApp (verified ONCE via OTP!)
+  Future<void> registerWithEmail({
+    required String emailInput,
+    required String password,
+    required String displayName,
+    required String phoneNumber,
+    required String city,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      final formattedPhone = formatPhone(phoneNumber);
+      final response = await client.post(
+        Uri.parse('$apiUrl/auth/register'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': emailInput.trim().toLowerCase(),
+          'password': password.trim(),
+          'displayName': displayName.trim(),
+          'phoneNumber': formattedPhone,
+          'cityId': cityIdMap[city] ?? 1,
+        }),
+      );
+
+      final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        phone.value = (data['phoneNumber'] ?? formattedPhone).toString();
+        email.value = emailInput.trim().toLowerCase();
+        userName.value = displayName.trim();
+        selectedCity.value = city;
+
+        if (data['requiresWhatsappVerification'] == true) {
+          Get.snackbar(
+            'otp_step'.tr,
+            data['message']?.toString() ?? 'Vérifiez votre WhatsApp une seule fois.',
+          );
+          Get.toNamed('/otp');
+        } else if (data['accessToken'] != null) {
+          await _applyAuthSuccess(data);
+        }
+      } else {
+        errorMessage.value =
+            data['message']?.toString() ?? 'Impossible de créer le compte.';
+        Get.snackbar('error'.tr, errorMessage.value);
+      }
+    } catch (e) {
+      errorMessage.value = 'Erreur réseau : $e';
+      Get.snackbar('error'.tr, errorMessage.value);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Login with Email + Password (ZERO WhatsApp OTP once verified!)
+  Future<void> loginWithEmail(String emailInput, String password) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      final response = await client.post(
+        Uri.parse('$apiUrl/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': emailInput.trim().toLowerCase(),
+          'password': password.trim(),
+        }),
+      );
+
+      final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (data['requiresWhatsappVerification'] == true) {
+          phone.value = (data['phoneNumber'] ?? '').toString();
+          email.value = emailInput.trim().toLowerCase();
+          Get.snackbar(
+            'otp_step'.tr,
+            data['message']?.toString() ??
+                'Vérifiez votre WhatsApp une seule fois.',
+          );
+          Get.toNamed('/otp');
+          return;
+        }
+        await _applyAuthSuccess(data);
+      } else {
+        errorMessage.value =
+            data['message']?.toString() ?? 'E-mail ou mot de passe incorrect.';
+        Get.snackbar('error'.tr, errorMessage.value);
+      }
+    } catch (e) {
+      errorMessage.value = 'Erreur réseau : $e';
+      Get.snackbar('error'.tr, errorMessage.value);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> _applyAuthSuccess(Map data) async {
+    final token = (data['accessToken'] ?? '').toString();
+    final rt = (data['refreshToken'] ?? '').toString();
+    authToken.value = token;
+    if (rt.isNotEmpty) refreshToken.value = rt;
+
+    if (token.isNotEmpty) _hydrateFromJwt(token);
+    if (data['user'] is Map) {
+      _hydrateFromUserMap(data['user'] as Map);
+    }
+
+    await _persistSession(
+      access: authToken.value,
+      refresh: refreshToken.value,
+      id: userId.value,
+      name: userName.value,
+      mail: email.value,
+      phoneNum: phone.value,
+      city: selectedCity.value,
+    );
+
+    FcmService.initAndSyncToken();
+    Get.offAllNamed('/feed');
+  }
+
+  // ==================== OTP ENDPOINTS ====================
+
   Future<void> sendOTP(String phoneNumber) async {
     isLoading.value = true;
     errorMessage.value = '';
@@ -67,22 +296,24 @@ class AuthController extends GetxController {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         phone.value = formattedPhone;
-        Get.snackbar('Code envoyé', 'Vérifiez votre WhatsApp (ou les logs en mode dev).');
-        Get.toNamed('/otp');
+        Get.snackbar('success'.tr, 'Vérifiez votre WhatsApp pour le code à 6 chiffres.');
+        if (Get.currentRoute != '/otp') {
+          Get.toNamed('/otp');
+        }
       } else {
         final error = jsonDecode(response.body);
-        errorMessage.value = error['message']?.toString() ?? 'Échec d\'envoi du code';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value =
+            error['message']?.toString() ?? 'Échec d\'envoi du code';
+        Get.snackbar('error'.tr, errorMessage.value);
       }
     } catch (e) {
       errorMessage.value = 'Erreur réseau : $e';
-      Get.snackbar('Erreur', errorMessage.value);
+      Get.snackbar('error'.tr, errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// A2 & A4 - Verify OTP code and store JWT + refreshToken
   Future<void> verifyOTP(String code) async {
     isLoading.value = true;
     errorMessage.value = '';
@@ -101,70 +332,58 @@ class AuthController extends GetxController {
 
         final token = (data['accessToken'] ?? data['tempToken'] ?? '').toString();
         authToken.value = token;
-        if (token.isNotEmpty) {
-          await storage.write(key: 'accessToken', value: token);
-          _hydrateFromJwt(token);
-        }
+        if (token.isNotEmpty) _hydrateFromJwt(token);
 
         if (data['refreshToken'] != null) {
           refreshToken.value = data['refreshToken'].toString();
-          await storage.write(key: 'refreshToken', value: refreshToken.value);
         }
 
         if (data['user'] is Map) {
-          final u = data['user'] as Map;
-          if (u['id'] != null) userId.value = u['id'].toString();
-          if (u['displayName'] != null) {
-            userName.value = u['displayName'].toString();
-            await storage.write(key: 'userName', value: userName.value);
-          }
+          _hydrateFromUserMap(data['user'] as Map);
         }
+
+        await _persistSession(
+          access: authToken.value,
+          refresh: refreshToken.value,
+          id: userId.value,
+          name: userName.value,
+          mail: email.value,
+          phoneNum: phone.value,
+          city: selectedCity.value,
+        );
 
         if (data['isNewUser'] == true || data['requiresProfile'] == true) {
           Get.toNamed('/complete-profile');
         } else {
+          whatsappVerified.value = true;
           FcmService.initAndSyncToken();
           Get.offAllNamed('/feed');
         }
       } else {
         final error = jsonDecode(response.body);
         errorMessage.value = error['message']?.toString() ?? 'Code invalide';
-        Get.snackbar('Erreur', errorMessage.value);
+        Get.snackbar('error'.tr, errorMessage.value);
       }
     } catch (e) {
       errorMessage.value = 'Erreur réseau : $e';
-      Get.snackbar('Erreur', errorMessage.value);
+      Get.snackbar('error'.tr, errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// A3 - Complete profile for new users
   Future<void> completeProfile() async {
     isLoading.value = true;
     errorMessage.value = '';
 
     if (userName.value.trim().isEmpty) {
       errorMessage.value = 'Veuillez entrer votre nom d\'affichage';
-      Get.snackbar('Attention', errorMessage.value);
+      Get.snackbar('error'.tr, errorMessage.value);
       isLoading.value = false;
       return;
     }
 
     try {
-      const cityMap = {
-        'Meknès': 1,
-        'Fès': 2,
-        'Rabat': 3,
-        'Casablanca': 4,
-        'Marrakech': 5,
-        'Tanger': 6,
-        'Agadir': 7,
-        'Oujda': 8,
-        'Kénitra': 9,
-        'Tétouan': 10,
-      };
-
       final response = await client.post(
         Uri.parse('$apiUrl/auth/complete-profile'),
         headers: {
@@ -173,43 +392,27 @@ class AuthController extends GetxController {
         },
         body: jsonEncode({
           'displayName': userName.value.trim(),
-          'cityId': cityMap[selectedCity.value] ?? 1,
+          'cityId': cityIdMap[selectedCity.value] ?? 1,
         }),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         final data = jsonDecode(response.body);
-
-        authToken.value = data['accessToken'].toString();
-        await storage.write(key: 'accessToken', value: authToken.value);
-        await storage.write(key: 'userName', value: userName.value.trim());
-        _hydrateFromJwt(authToken.value);
-
-        if (data['refreshToken'] != null) {
-          refreshToken.value = data['refreshToken'].toString();
-          await storage.write(key: 'refreshToken', value: refreshToken.value);
-        }
-        if (data['user'] is Map && data['user']['id'] != null) {
-          userId.value = data['user']['id'].toString();
-        }
-
-        FcmService.initAndSyncToken();
-        Get.snackbar('Bienvenue', 'Votre profil est prêt.');
-        Get.offAllNamed('/feed');
+        await _applyAuthSuccess(data);
       } else {
         final error = jsonDecode(response.body);
-        errorMessage.value = error['message']?.toString() ?? 'Impossible de finaliser le profil';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = error['message']?.toString() ??
+            'Impossible de finaliser le profil';
+        Get.snackbar('error'.tr, errorMessage.value);
       }
     } catch (e) {
       errorMessage.value = 'Erreur réseau : $e';
-      Get.snackbar('Erreur', errorMessage.value);
+      Get.snackbar('error'.tr, errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  /// A5 - Logout (revoke refresh token on server + clear local secure storage)
   Future<void> logout() async {
     final rt = refreshToken.value;
     if (rt.isNotEmpty) {
@@ -226,13 +429,13 @@ class AuthController extends GetxController {
     refreshToken.value = '';
     userId.value = '';
     userName.value = '';
-    await storage.delete(key: 'accessToken');
-    await storage.delete(key: 'refreshToken');
-    await storage.delete(key: 'userName');
+    email.value = '';
+    phone.value = '';
+    whatsappVerified.value = false;
+    await _clearSession();
     Get.offAllNamed('/feed');
   }
 
-  /// Phase 3.1 — Refresh short-lived JWT automatically via rotating Refresh Token
   Future<bool> refreshAccessToken() async {
     final rt = refreshToken.value;
     if (rt.isEmpty) return false;
@@ -246,13 +449,23 @@ class AuthController extends GetxController {
         final data = jsonDecode(resp.body);
         if (data['accessToken'] != null) {
           authToken.value = data['accessToken'].toString();
-          await storage.write(key: 'accessToken', value: authToken.value);
           _hydrateFromJwt(authToken.value);
         }
         if (data['refreshToken'] != null) {
           refreshToken.value = data['refreshToken'].toString();
-          await storage.write(key: 'refreshToken', value: refreshToken.value);
         }
+        if (data['user'] is Map) {
+          _hydrateFromUserMap(data['user'] as Map);
+        }
+        await _persistSession(
+          access: authToken.value,
+          refresh: refreshToken.value,
+          id: userId.value,
+          name: userName.value,
+          mail: email.value,
+          phoneNum: phone.value,
+          city: selectedCity.value,
+        );
         return true;
       }
     } catch (e) {
@@ -265,8 +478,8 @@ class AuthController extends GetxController {
     try {
       final parts = token.split('.');
       if (parts.length != 3) return false;
-      final payload =
-          jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final payload = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
       if (payload is Map && payload['exp'] is int) {
         final expMs = (payload['exp'] as int) * 1000;
         return DateTime.now().millisecondsSinceEpoch > (expMs - 90000);
@@ -275,18 +488,47 @@ class AuthController extends GetxController {
     return false;
   }
 
-  /// Load stored token on app start (with automatic rotation if expiring)
+  /// Restore persistent session on app start (Web + Android + iOS) without ever asking for OTP again!
   Future<void> loadStoredToken() async {
     try {
-      final token = await storage.read(key: 'accessToken');
-      final rt = await storage.read(key: 'refreshToken');
-      final savedName = await storage.read(key: 'userName');
-      if (rt != null && rt.isNotEmpty) {
-        refreshToken.value = rt;
+      String? token;
+      String? rt;
+      String? savedName;
+      String? savedEmail;
+      String? savedPhone;
+      String? savedId;
+      String? savedCity;
+
+      // 1. Primary: SharedPreferences (reliable on Flutter Web + Mobile)
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString(_kAccess);
+        rt = prefs.getString(_kRefresh);
+        savedName = prefs.getString(_kUserName);
+        savedEmail = prefs.getString(_kUserEmail);
+        savedPhone = prefs.getString(_kUserPhone);
+        savedId = prefs.getString(_kUserId);
+        savedCity = prefs.getString(_kUserCity);
+      } catch (_) {}
+
+      // 2. Fallback: FlutterSecureStorage (for users upgrading from previous build on mobile)
+      if ((token == null || token.isEmpty) && !kIsWeb) {
+        try {
+          token = await storage.read(key: 'accessToken');
+          rt ??= await storage.read(key: 'refreshToken');
+          savedName ??= await storage.read(key: 'userName');
+        } catch (_) {}
       }
-      if (savedName != null && savedName.isNotEmpty) {
-        userName.value = savedName;
+
+      if (rt != null && rt.isNotEmpty) refreshToken.value = rt;
+      if (savedName != null && savedName.isNotEmpty) userName.value = savedName;
+      if (savedEmail != null && savedEmail.isNotEmpty) email.value = savedEmail;
+      if (savedPhone != null && savedPhone.isNotEmpty) phone.value = savedPhone;
+      if (savedId != null && savedId.isNotEmpty) userId.value = savedId;
+      if (savedCity != null && savedCity.isNotEmpty) {
+        selectedCity.value = savedCity;
       }
+
       if (token != null && token.isNotEmpty) {
         authToken.value = token;
         _hydrateFromJwt(token);

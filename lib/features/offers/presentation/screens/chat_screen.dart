@@ -82,23 +82,6 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  String _formatCond(String raw) {
-    switch (raw) {
-      case 'neuf':
-        return 'Neuf';
-      case 'comme_neuf':
-        return 'Comme neuf';
-      case 'tres_bon':
-        return 'Très bon';
-      case 'bon':
-        return 'Bon état';
-      case 'use':
-        return 'Usé';
-      default:
-        return raw;
-    }
-  }
-
   void _showOfferDetailsSheet() {
     final offer = _offerDetails;
     if (offer == null) {
@@ -304,7 +287,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.title,
+                    item.localizedTitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.sans(
@@ -312,14 +295,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${item.category} · ${_formatCond(item.condition)} · ${item.city}',
+                    '${item.localizedCategory} · ${item.localizedCondition} · ${item.localizedCity}',
                     style: AppTypography.sans(
                         size: 11.5, color: AppColors.textSecondary),
                   ),
-                  if (item.description.trim().isNotEmpty) ...[
+                  if (item.localizedDescription.trim().isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      item.description.trim(),
+                      item.localizedDescription.trim(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.sans(

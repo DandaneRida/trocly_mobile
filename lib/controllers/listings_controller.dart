@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'auth_controller.dart';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 
 String get apiUrl => ApiConstants.baseUrl;
 
@@ -15,6 +16,8 @@ class CityModel {
   final String name;
 
   CityModel({required this.id, required this.name});
+
+  String get localizedName => ArabicContentHelper.translateCity(name);
 
   factory CityModel.fromJson(Map<String, dynamic> json) {
     return CityModel(
@@ -28,7 +31,10 @@ class CityModel {
 class ListingModel {
   String id;
   String title;
+  String? titleAr;
   String description;
+  String? descriptionAr;
+  List<String> wishesAr;
   String category;
   String condition;
   double estimatedValue;
@@ -36,6 +42,7 @@ class ListingModel {
   int? cityId;
   List<String> photos;
   String status;
+  String? rejectionReason;
   String userId;
   String? userName;
   Map<String, dynamic> attributes;
@@ -45,7 +52,10 @@ class ListingModel {
   ListingModel({
     required this.id,
     required this.title,
+    this.titleAr,
     required this.description,
+    this.descriptionAr,
+    this.wishesAr = const [],
     required this.category,
     required this.condition,
     required this.estimatedValue,
@@ -53,6 +63,7 @@ class ListingModel {
     this.cityId,
     required this.photos,
     required this.status,
+    this.rejectionReason,
     required this.userId,
     this.userName,
     this.attributes = const {},
@@ -68,7 +79,42 @@ class ListingModel {
     return const [];
   }
 
+  String get localizedTitle {
+    if (ArabicContentHelper.isArabic &&
+        titleAr != null &&
+        titleAr!.trim().isNotEmpty) {
+      return titleAr!.trim();
+    }
+    return title;
+  }
+
+  String get localizedDescription {
+    if (ArabicContentHelper.isArabic &&
+        descriptionAr != null &&
+        descriptionAr!.trim().isNotEmpty) {
+      return descriptionAr!.trim();
+    }
+    return description;
+  }
+
+  List<String> get localizedWishes {
+    if (ArabicContentHelper.isArabic && wishesAr.isNotEmpty) {
+      return wishesAr;
+    }
+    return wishes;
+  }
+
   String get wishSummary => wishes.isNotEmpty ? wishes.join(', ') : 'Ouvert aux propositions';
+
+  String get localizedWishSummary {
+    final list = localizedWishes;
+    if (list.isNotEmpty) return list.join('، ');
+    return ArabicContentHelper.isArabic ? 'مفتوح للمقايضة' : 'Ouvert aux propositions';
+  }
+
+  String get localizedCity => ArabicContentHelper.translateCity(city);
+  String get localizedCategory => ArabicContentHelper.translateCategory(category);
+  String get localizedCondition => ArabicContentHelper.translateCondition(condition);
 
   factory ListingModel.fromJson(Map<String, dynamic> json) {
     final rawPhotos = List<String>.from(json['photos'] ?? []);
@@ -84,10 +130,18 @@ class ListingModel {
         ? Map<String, dynamic>.from(rawAttrs)
         : <String, dynamic>{};
 
+    final rawWishesAr = json['wishesAr'] ?? json['wishes_ar'];
+    final parsedWishesAr = rawWishesAr is List
+        ? rawWishesAr.map((e) => e.toString()).where((s) => s.trim().isNotEmpty).toList()
+        : <String>[];
+
     return ListingModel(
       id: json['id']?.toString() ?? '',
       title: json['title'] ?? '',
+      titleAr: (json['titleAr'] ?? json['title_ar'])?.toString(),
       description: json['description'] ?? '',
+      descriptionAr: (json['descriptionAr'] ?? json['description_ar'])?.toString(),
+      wishesAr: parsedWishesAr,
       category: json['category'] ?? '',
       condition: json['condition'] ?? '',
       estimatedValue: json['estimatedValue'] != null
@@ -97,6 +151,7 @@ class ListingModel {
       cityId: json['city']?['id'] is int ? json['city']['id'] : null,
       photos: fullPhotos,
       status: json['status'] ?? 'active',
+      rejectionReason: (json['rejectionReason'] ?? json['rejection_reason'])?.toString(),
       userId: json['user']?['id']?.toString() ?? '',
       userName: json['user']?['displayName'],
       attributes: parsedAttrs,

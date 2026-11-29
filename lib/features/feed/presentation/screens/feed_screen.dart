@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../controllers/notifications_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/listing_card.dart';
@@ -36,24 +37,7 @@ class _FeedScreenState extends State<FeedScreen> {
   ];
 
   String _translateCategory(String cat) {
-    switch (cat) {
-      case 'Tout':
-        return 'cat_all'.tr;
-      case 'Vêtements':
-        return 'cat_vetements'.tr;
-      case 'Électronique':
-        return 'cat_electronique'.tr;
-      case 'Maison':
-        return 'cat_maison'.tr;
-      case 'Sport':
-        return 'cat_sport'.tr;
-      case 'Livres':
-        return 'cat_livres'.tr;
-      case 'Bricolage':
-        return 'cat_bricolage'.tr;
-      default:
-        return cat;
-    }
+    return ArabicContentHelper.translateCategory(cat);
   }
 
   @override
@@ -95,10 +79,10 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('Choisir une ville', style: AppTypography.serif(size: 21)),
+                  Text('choose_city'.tr, style: AppTypography.serif(size: 21)),
                   const SizedBox(height: 4),
                   Text(
-                    'Affichez les objets disponibles à l\'échange autour de vous.',
+                    'choose_city_sub'.tr,
                     style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 14),
@@ -155,7 +139,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    city.name,
+                                    city.localizedName,
                                     style: AppTypography.sans(
                                       size: 14.5,
                                       weight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -335,7 +319,8 @@ class _FeedScreenState extends State<FeedScreen> {
                                   size: 15, color: AppColors.accent),
                               const SizedBox(width: 5),
                               Obx(() => Text(
-                                    _listingsController.selectedCity.value,
+                                    ArabicContentHelper.translateCity(
+                                        _listingsController.selectedCity.value),
                                     style: AppTypography.sans(
                                       size: 12.5,
                                       weight: FontWeight.w700,
@@ -343,7 +328,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                     ),
                                   )),
                               Text(
-                                ' · changer',
+                                ' · ${'change_city'.tr}',
                                 style: AppTypography.sans(
                                   size: 12,
                                   color: AppColors.textSecondary,
@@ -589,7 +574,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                           ),
                                           const SizedBox(height: 6),
                                           Text(
-                                            m.title,
+                                            m.localizedTitle,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTypography.sans(
@@ -598,7 +583,9 @@ class _FeedScreenState extends State<FeedScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            m.matchReason ?? m.city,
+                                            ArabicContentHelper.isArabic
+                                                ? m.localizedCity
+                                                : (m.matchReason ?? m.localizedCity),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTypography.sans(
@@ -642,7 +629,9 @@ class _FeedScreenState extends State<FeedScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
-                            '$n annonce${n > 1 ? 's' : ''}',
+                            ArabicContentHelper.isArabic
+                                ? '$n إعلان'
+                                : '$n annonce${n > 1 ? 's' : ''}',
                             style: AppTypography.sans(
                               size: 11.5,
                               weight: FontWeight.w600,

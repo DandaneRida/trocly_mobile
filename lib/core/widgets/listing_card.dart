@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/favorites_controller.dart';
 import '../../controllers/listings_controller.dart';
+import '../i18n/app_translations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -33,31 +34,27 @@ class ListingCard extends StatelessWidget {
   }) : super(key: key);
 
   String _formatCondition(String? raw) {
-    switch (raw) {
-      case 'neuf':
-        return 'Neuf';
-      case 'comme_neuf':
-        return 'Comme neuf';
-      case 'tres_bon':
-        return 'Très bon';
-      case 'bon':
-        return 'Bon état';
-      case 'use':
-        return 'Usé';
-      default:
-        return raw ?? 'Bon état';
-    }
+    return ArabicContentHelper.translateCondition(raw);
   }
 
   @override
   Widget build(BuildContext context) {
     final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
-    final wish = (wishLabel != null && wishLabel!.trim().isNotEmpty)
-        ? wishLabel!.trim()
-        : 'Ouvert au troc';
-    final isSpecificWish = wishLabel != null &&
-        wishLabel!.trim().isNotEmpty &&
-        wishLabel!.toLowerCase() != 'échange ouvert';
+    final displayTitle = listingModel?.localizedTitle ?? title;
+    final displayCity = listingModel != null
+        ? listingModel!.localizedCity
+        : ArabicContentHelper.translateCity(cityName ?? 'Meknès');
+    final displayWish = listingModel != null
+        ? listingModel!.localizedWishSummary
+        : (wishLabel != null && wishLabel!.trim().isNotEmpty
+            ? wishLabel!.trim()
+            : 'open_swap'.tr);
+    final isSpecificWish = listingModel != null
+        ? listingModel!.localizedWishes.isNotEmpty
+        : (wishLabel != null &&
+            wishLabel!.trim().isNotEmpty &&
+            wishLabel!.toLowerCase() != 'échange ouvert' &&
+            wishLabel!.toLowerCase() != 'ouvert aux propositions');
     final favCtrl = Get.isRegistered<FavoritesController>()
         ? Get.find<FavoritesController>()
         : null;
@@ -112,7 +109,7 @@ class ListingCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 2),
                         Text(
-                          cityName ?? 'Meknès',
+                          displayCity,
                           style: AppTypography.sans(
                             size: 10.5,
                             weight: FontWeight.w600,
@@ -223,7 +220,7 @@ class ListingCard extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           Text(
-            title,
+            displayTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.sans(
@@ -244,7 +241,7 @@ class ListingCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  wish,
+                  displayWish,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.sans(
