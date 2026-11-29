@@ -243,7 +243,24 @@ class ListingsController extends GetxController {
         }
       } else {
         debugPrint('Upload failed with status: ${response.statusCode}, body: ${response.body}');
-        errorMessage.value = 'Erreur serveur (${response.statusCode}) : ${response.body}';
+        String readable = 'Erreur serveur (${response.statusCode})';
+        try {
+          final err = jsonDecode(response.body);
+          if (err is Map) {
+            final isAr = ArabicContentHelper.isArabic;
+            readable = (isAr && err['messageAr'] != null && err['messageAr'].toString().isNotEmpty)
+                ? err['messageAr'].toString()
+                : (err['message']?.toString() ?? readable);
+          }
+        } catch (_) {}
+        errorMessage.value = readable;
+        Get.snackbar(
+          ArabicContentHelper.isArabic ? 'تم رفض الصورة' : 'Image refusée (Modération IA)',
+          readable,
+          backgroundColor: Colors.red.shade700,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 5),
+        );
       }
     } catch (e) {
       debugPrint('Error uploadImage: $e');
@@ -465,14 +482,25 @@ class ListingsController extends GetxController {
             'Annonce similaire détectée : vous possédez déjà une annonce active identique.';
         return false;
       } else {
-        final err = jsonDecode(response.body);
-        errorMessage.value =
-            err['message']?.toString() ?? 'Impossible de publier l\'annonce';
+        String readable = ArabicContentHelper.isArabic
+            ? 'تعذّر نشر الإعلان'
+            : 'Impossible de publier l\'annonce';
+        try {
+          final err = jsonDecode(response.body);
+          if (err is Map) {
+            final isAr = ArabicContentHelper.isArabic;
+            readable = (isAr && err['messageAr'] != null && err['messageAr'].toString().isNotEmpty)
+                ? err['messageAr'].toString()
+                : (err['message']?.toString() ?? readable);
+          }
+        } catch (_) {}
+        errorMessage.value = readable;
         Get.snackbar(
-          'Erreur',
+          ArabicContentHelper.isArabic ? 'تم حظر الإعلان' : 'Publication bloquée',
           errorMessage.value,
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.red.shade700,
           colorText: Colors.white,
+          duration: const Duration(seconds: 5),
         );
         return false;
       }
