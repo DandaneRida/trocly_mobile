@@ -274,6 +274,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   );
                 }),
               _menuCardTile(
+                icon: Icons.auto_awesome_outlined,
+                title: ArabicContentHelper.isArabic
+                    ? 'قائمة رغباتي والتوصيات المخصصة'
+                    : 'Ma Wishlist & Recommandations IA',
+                onTap: () => Get.toNamed('/wishlist'),
+              ),
+              const SizedBox(height: 10),
+              _menuCardTile(
                 icon: Icons.add_box_outlined,
                 title: 'publish_item'.tr,
                 onTap: () => Get.toNamed('/publish'),

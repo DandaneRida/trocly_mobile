@@ -274,6 +274,28 @@ class MeetingController extends GetxController {
     }
   }
 
+  /// Feature 2 - Fetch Optimal, Equidistant & Safe Meeting Point suggestions
+  Future<Map<String, dynamic>?> fetchOptimalMeetingPoint({
+    String? offerId,
+    String? partnerId,
+  }) async {
+    if (_auth.authToken.value.isEmpty) return null;
+    try {
+      final qs = <String, String>{};
+      if (offerId != null && offerId.isNotEmpty) qs['offerId'] = offerId;
+      if (partnerId != null && partnerId.isNotEmpty) qs['partnerId'] = partnerId;
+      final uri = Uri.parse('$_apiUrl/meetings/optimal-point')
+          .replace(queryParameters: qs.isEmpty ? null : qs);
+      final resp = await http.get(uri, headers: _headers());
+      if (resp.statusCode == 200) {
+        return Map<String, dynamic>.from(jsonDecode(resp.body));
+      }
+    } catch (e) {
+      debugPrint('fetchOptimalMeetingPoint warning: $e');
+    }
+    return null;
+  }
+
   /// D3 - Submit scanned partner QR payload
   Future<MeetingModel?> validateQRScan({required String scannedData}) async {
     isLoading.value = true;

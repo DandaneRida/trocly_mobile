@@ -110,6 +110,7 @@ class ChatController extends GetxController {
   final isMessagesLoading = false.obs;
   final isConnected = false.obs;
   final unreadCount = 0.obs;
+  final externalChatProvider = 'firebase-cloud-firestore'.obs;
 
   io.Socket? _socket;
   String? _activeOfferId;
@@ -170,6 +171,18 @@ class ChatController extends GetxController {
     if (_auth.authToken.value.isEmpty) return;
     isMessagesLoading.value = true;
     try {
+      // Discover active external real-time chat provider (Firebase / Supabase / Pusher)
+      http
+          .get(Uri.parse('$_apiUrl/messages/config'), headers: _getAuthHeaders())
+          .then((cfgResp) {
+        if (cfgResp.statusCode == 200) {
+          final cfg = jsonDecode(cfgResp.body);
+          if (cfg is Map && cfg['provider'] != null) {
+            externalChatProvider.value = cfg['provider'].toString();
+          }
+        }
+      }).catchError((_) {});
+
       final resp = await http.get(
         Uri.parse('$_apiUrl/messages/offer/$offerId?page=1&limit=50'),
         headers: _getAuthHeaders(),

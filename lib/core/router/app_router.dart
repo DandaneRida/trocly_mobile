@@ -19,6 +19,7 @@ import '../../features/meeting/presentation/screens/review_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/report_screen.dart';
 import '../../features/profile/presentation/screens/favorites_screen.dart';
+import '../../features/profile/presentation/screens/wishlist_screen.dart';
 import '../../features/profile/presentation/screens/admin_moderation_screen.dart';
 
 class AppRouter {
@@ -47,6 +48,7 @@ class AppRouter {
   static const String profile = '/profile';
   static const String report = '/report';
   static const String favorites = '/favorites';
+  static const String wishlist = '/wishlist';
   static const String admin = '/admin';
 
   static final List<GetPage> routes = [
@@ -75,6 +77,7 @@ class AppRouter {
     GetPage(name: profile, page: () => const ProfileScreen()),
     GetPage(name: report, page: () => const ReportScreen()),
     GetPage(name: favorites, page: () => const FavoritesScreen()),
+    GetPage(name: wishlist, page: () => const WishlistScreen()),
     GetPage(name: admin, page: () => const AdminModerationScreen()),
   ];
 }

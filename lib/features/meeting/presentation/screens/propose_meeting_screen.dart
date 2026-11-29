@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../controllers/meeting_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -11,17 +12,27 @@ import '../../../../core/widgets/trocly_brand_header.dart';
 
 class _SafeZoneSpot {
   final String name;
+  final String nameAr;
   final String city;
   final LatLng coords;
+  final double? distA;
+  final double? distB;
+  final int? equidistance;
 
   const _SafeZoneSpot({
     required this.name,
+    this.nameAr = '',
     required this.city,
     required this.coords,
+    this.distA,
+    this.distB,
+    this.equidistance,
   });
+
+  String get displayName =>
+      ArabicContentHelper.isArabic && nameAr.isNotEmpty ? nameAr : name;
 }
 
-/// Phase 2.2 — Proposer un rendez-vous avec carte interactive OpenStreetMap 100 % gratuite (Safe Zones)
 class ProposeMeetingScreen extends StatefulWidget {
   const ProposeMeetingScreen({Key? key}) : super(key: key);
 
@@ -38,38 +49,50 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
   String? _responderId;
   String _selectedPlace = 'Place El Hedim, Meknès';
   LatLng _selectedCoords = const LatLng(33.8935, -5.5656);
+  LatLng? _userACoords;
+  LatLng? _userBCoords;
+  String _userACity = '';
+  String _userBCity = '';
+  bool _loadingOptimal = false;
+
   int _selectedHour = 15;
   int _selectedMinute = 0;
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
 
-  final List<_SafeZoneSpot> _safeZones = const [
+  List<_SafeZoneSpot> _safeZones = const [
     _SafeZoneSpot(
       name: 'Place El Hedim, Meknès',
+      nameAr: 'ساحة الهديم، مكناس',
       city: 'Meknès',
       coords: LatLng(33.8935, -5.5656),
     ),
     _SafeZoneSpot(
       name: 'Gare Al Amir Abdelkader, Meknès',
+      nameAr: 'محطة الأمير عبد القادر، مكناس',
       city: 'Meknès',
       coords: LatLng(33.8979, -5.5319),
     ),
     _SafeZoneSpot(
       name: 'Campus ENSAM Meknès (Marjane)',
+      nameAr: 'مرجان وقرب ENSAM مكناس',
       city: 'Meknès',
       coords: LatLng(33.8581, -5.5702),
     ),
     _SafeZoneSpot(
       name: 'Bab Boujloud, Fès',
+      nameAr: 'باب بوجلود، فاس',
       city: 'Fès',
       coords: LatLng(34.0617, -4.9846),
     ),
     _SafeZoneSpot(
       name: 'Gare Rabat Agdal',
+      nameAr: 'محطة الرباط أكدال',
       city: 'Rabat',
       coords: LatLng(34.0018, -6.8562),
     ),
     _SafeZoneSpot(
       name: 'Gare Casa Voyageurs',
+      nameAr: 'محطة الدار البيضاء المسافرين',
       city: 'Casablanca',
       coords: LatLng(33.5898, -7.5908),
     ),
@@ -92,6 +115,70 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
       final args = Map<String, dynamic>.from(Get.arguments);
       _offerId ??= args['offerId']?.toString();
       _responderId = args['responderId']?.toString();
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadOptimalSuggestions();
+    });
+  }
+
+  Future<void> _loadOptimalSuggestions() async {
+    setState(() => _loadingOptimal = true);
+    final res = await _meetingController.fetchOptimalMeetingPoint(
+      offerId: _offerId,
+      partnerId: _responderId,
+    );
+    if (!mounted) return;
+    setState(() => _loadingOptimal = false);
+    if (res == null) return;
+
+    final uA = res['userA'];
+    final uB = res['userB'];
+    final recs = res['recommendations'];
+
+    if (recs is List && recs.isNotEmpty) {
+      final parsed = recs.map((r) {
+        return _SafeZoneSpot(
+          name: r['name']?.toString() ?? '',
+          nameAr: r['nameAr']?.toString() ?? '',
+          city: r['city']?.toString() ?? '',
+          coords: LatLng(
+            (r['lat'] as num?)?.toDouble() ?? 33.8935,
+            (r['lng'] as num?)?.toDouble() ?? -5.5656,
+          ),
+          distA: (r['distanceUserAKm'] as num?)?.toDouble(),
+          distB: (r['distanceUserBKm'] as num?)?.toDouble(),
+          equidistance: (r['equidistancePercent'] as num?)?.toInt(),
+        );
+      }).toList();
+
+      setState(() {
+        _safeZones = parsed;
+        _selectedPlace = parsed.first.name;
+        _selectedCoords = parsed.first.coords;
+        if (uA is Map && uA['lat'] != null) {
+          _userACoords = LatLng(
+            (uA['lat'] as num).toDouble(),
+            (uA['lng'] as num).toDouble(),
+          );
+          _userACity = uA['city']?.toString() ?? '';
+        }
+        if (uB is Map && uB['lat'] != null) {
+          _userBCoords = LatLng(
+            (uB['lat'] as num).toDouble(),
+            (uB['lng'] as num).toDouble(),
+          );
+          _userBCity = uB['city']?.toString() ?? '';
+        }
+      });
+
+      try {
+        final zoom = (_userACity.isNotEmpty &&
+                _userBCity.isNotEmpty &&
+                _userACity.toLowerCase() != _userBCity.toLowerCase())
+            ? 9.2
+            : 13.6;
+        _mapController.move(parsed.first.coords, zoom);
+      } catch (_) {}
     }
   }
 
@@ -119,13 +206,13 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
       _customPlaceController.clear();
     });
     try {
-      _mapController.move(spot.coords, 14.5);
+      _mapController.move(spot.coords, 13.8);
     } catch (_) {}
   }
 
   Future<void> _submit() async {
     if (_offerId == null || _offerId!.isEmpty) {
-      Get.snackbar('Erreur', 'Identifiant d\'offre manquant.');
+      Get.snackbar('error'.tr, 'Identifiant d\'offre manquant.');
       return;
     }
     final place = _customPlaceController.text.trim().isNotEmpty
@@ -145,7 +232,10 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAr = ArabicContentHelper.isArabic;
     final expires = _scheduledDateTime.add(const Duration(hours: 2));
+    final activeSpot =
+        _safeZones.firstWhereOrNull((s) => s.name == _selectedPlace);
 
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -155,7 +245,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
           onPressed: () => Get.back(),
         ),
-        title: const TroclyAppBarTitle(pageTitle: 'Rendez-vous'),
+        title: TroclyAppBarTitle(
+          pageTitle: isAr ? 'نقطة اللقاء المثلى' : 'Point de RDV Optimal',
+        ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
@@ -169,22 +261,99 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Choisissez une Safe Zone',
-                      style: AppTypography.serif(size: 23)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAr
+                              ? 'نقطة التقاء متساوية المسافة وآمنة'
+                              : 'Point équidistant & Safe Zone',
+                          style: AppTypography.serif(size: 22),
+                        ),
+                      ),
+                      if (_loadingOptimal)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.accent,
+                          ),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 5),
                   Text(
-                    'Privilégiez un lieu public fréquenté. Touchez un repère sur la carte OpenStreetMap ou une pastille ci-dessous.',
+                    isAr
+                        ? 'تم حساب أفضل مكان عام آمن في منتصف المسافة بينكما لتقليل التنقل.'
+                        : 'Calculé automatiquement à mi-chemin entre vous et votre partenaire dans un lieu public sécurisé.',
                     style: AppTypography.sans(
-                      size: 13,
+                      size: 12.5,
                       color: AppColors.textSecondary,
                       height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
-                  // Carte interactive OpenStreetMap 100 % gratuite
+                  // Optimal Equidistant Telemetry Banner
+                  if (activeSpot != null && activeSpot.distA != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentLight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.my_location_rounded,
+                                size: 17, color: Colors.white),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  activeSpot.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.sans(
+                                    size: 12.5,
+                                    weight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isAr
+                                      ? 'مسافتك: ${activeSpot.distA} كلم · الطرف الآخر: ${activeSpot.distB} كلم · توازن ${activeSpot.equidistance ?? 95}%'
+                                      : 'Vous : ${activeSpot.distA} km · Partenaire : ${activeSpot.distB} km · Équité ${activeSpot.equidistance ?? 95}%',
+                                  style: AppTypography.sans(
+                                    size: 11.5,
+                                    weight: FontWeight.w600,
+                                    color: AppColors.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // Interactive OpenStreetMap with Geodesic Polyline + Safe Zone Markers
                   Container(
-                    height: 185,
+                    height: 195,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
                       boxShadow: AppColors.cardShadow,
@@ -195,7 +364,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                         mapController: _mapController,
                         options: MapOptions(
                           initialCenter: _selectedCoords,
-                          initialZoom: 13.8,
+                          initialZoom: 13.5,
                         ),
                         children: [
                           TileLayer(
@@ -203,38 +372,88 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                                 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'com.ensam.trocly',
                           ),
+                          if (_userACoords != null && _userBCoords != null)
+                            PolylineLayer(
+                              polylines: [
+                                Polyline(
+                                  points: [
+                                    _userACoords!,
+                                    _selectedCoords,
+                                    _userBCoords!,
+                                  ],
+                                  strokeWidth: 3,
+                                  color: AppColors.accent.withValues(alpha: 0.75),
+                                ),
+                              ],
+                            ),
                           MarkerLayer(
-                            markers: _safeZones.map((spot) {
-                              final selected = spot.name == _selectedPlace;
-                              return Marker(
-                                point: spot.coords,
-                                width: selected ? 44 : 36,
-                                height: selected ? 44 : 36,
-                                child: GestureDetector(
-                                  onTap: () => _selectSafeZone(spot),
+                            markers: [
+                              if (_userACoords != null)
+                                Marker(
+                                  point: _userACoords!,
+                                  width: 30,
+                                  height: 30,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: selected
-                                          ? AppColors.accent
-                                          : AppColors.surface,
+                                      color: AppColors.ink,
                                       shape: BoxShape.circle,
-                                      boxShadow: AppColors.pillShadow,
                                       border: Border.all(
-                                        color: AppColors.accent,
-                                        width: 2,
-                                      ),
+                                          color: Colors.white, width: 2),
                                     ),
-                                    child: Icon(
-                                      Icons.shield_outlined,
-                                      size: selected ? 22 : 18,
-                                      color: selected
-                                          ? Colors.white
-                                          : AppColors.accent,
-                                    ),
+                                    child: const Icon(Icons.person_rounded,
+                                        size: 15, color: Colors.white),
                                   ),
                                 ),
-                              );
-                            }).toList(),
+                              if (_userBCoords != null)
+                                Marker(
+                                  point: _userBCoords!,
+                                  width: 30,
+                                  height: 30,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.indigo,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                          color: Colors.white, width: 2),
+                                    ),
+                                    child: const Icon(Icons.person_outline_rounded,
+                                        size: 15, color: Colors.white),
+                                  ),
+                                ),
+                              ..._safeZones.map((spot) {
+                                final selected = spot.name == _selectedPlace;
+                                return Marker(
+                                  point: spot.coords,
+                                  width: selected ? 44 : 35,
+                                  height: selected ? 44 : 35,
+                                  child: GestureDetector(
+                                    onTap: () => _selectSafeZone(spot),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? AppColors.accent
+                                            : AppColors.surface,
+                                        shape: BoxShape.circle,
+                                        boxShadow: AppColors.pillShadow,
+                                        border: Border.all(
+                                          color: AppColors.accent,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        selected
+                                            ? Icons.star_rounded
+                                            : Icons.shield_outlined,
+                                        size: selected ? 22 : 17,
+                                        color: selected
+                                            ? Colors.white
+                                            : AppColors.accent,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
                           ),
                         ],
                       ),
@@ -242,12 +461,19 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  Text('SAFE ZONES VÉRIFIÉES', style: AppTypography.eyebrow()),
+                  Text(
+                    isAr
+                        ? 'نقاط آمنة مقترحة (مرتبة حسب تساوي المسافة)'
+                        : 'SAFE ZONES ÉQUIDISTANTES RECOMMANDÉES',
+                    style: AppTypography.eyebrow(),
+                  ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _safeZones.map((spot) {
+                    children: _safeZones.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final spot = entry.value;
                       final active = _selectedPlace == spot.name &&
                           _customPlaceController.text.trim().isEmpty;
                       return GestureDetector(
@@ -266,17 +492,21 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.verified_user_outlined,
+                                idx == 0
+                                    ? Icons.auto_awesome_rounded
+                                    : Icons.verified_user_outlined,
                                 size: 14,
                                 color: active ? Colors.white : AppColors.accent,
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                spot.name,
-                                style: AppTypography.sans(
-                                  size: 12,
-                                  weight: FontWeight.w600,
-                                  color: active ? Colors.white : AppColors.ink,
+                              Flexible(
+                                child: Text(
+                                  spot.displayName,
+                                  style: AppTypography.sans(
+                                    size: 12,
+                                    weight: FontWeight.w600,
+                                    color: active ? Colors.white : AppColors.ink,
+                                  ),
                                 ),
                               ),
                             ],
@@ -289,15 +519,20 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                   TextField(
                     controller: _customPlaceController,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'Ou précisez un autre lieu public (café, gare…)',
-                      prefixIcon: Icon(Icons.edit_location_alt_outlined,
+                    decoration: InputDecoration(
+                      hintText: isAr
+                          ? 'أو حدد مكاناً عاماً آخر (مقهى، محطة...)'
+                          : 'Ou précisez un autre lieu public (café, gare…)',
+                      prefixIcon: const Icon(Icons.edit_location_alt_outlined,
                           size: 19, color: AppColors.textSecondary),
                     ),
                   ),
                   const SizedBox(height: 22),
 
-                  Text('DATE DU RENDEZ-VOUS', style: AppTypography.eyebrow()),
+                  Text(
+                    isAr ? 'تاريخ الموعد' : 'DATE DU RENDEZ-VOUS',
+                    style: AppTypography.eyebrow(),
+                  ),
                   const SizedBox(height: 10),
                   InkWell(
                     onTap: () async {
@@ -336,7 +571,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                             ],
                           ),
                           Text(
-                            'Modifier',
+                            'edit'.tr,
                             style: AppTypography.sans(
                               size: 12.5,
                               weight: FontWeight.w700,
@@ -349,7 +584,10 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  Text('CRÉNEAU HORAIRE', style: AppTypography.eyebrow()),
+                  Text(
+                    isAr ? 'التوقيت' : 'CRÉNEAU HORAIRE',
+                    style: AppTypography.eyebrow(),
+                  ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -401,7 +639,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Expiration automatique à ${_formatSlot(expires.hour, expires.minute)} (+2h après le créneau).',
+                            isAr
+                                ? 'تنتهي صلاحية الموعد تلقائياً على الساعة ${_formatSlot(expires.hour, expires.minute)} (+ ساعتان).'
+                                : 'Expiration automatique à ${_formatSlot(expires.hour, expires.minute)} (+2h après le créneau).',
                             style: AppTypography.sans(
                               size: 12.5,
                               weight: FontWeight.w600,
@@ -424,7 +664,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Obx(
               () => PrimaryButton(
-                label: 'Envoyer l\'invitation de RDV',
+                label: isAr
+                    ? 'إرسال دعوة اللقاء الآمن'
+                    : 'Envoyer l\'invitation de RDV',
                 icon: Icons.send_rounded,
                 isLoading: _meetingController.isLoading.value,
                 onPressed: _submit,
