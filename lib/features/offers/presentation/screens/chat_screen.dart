@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/listings_controller.dart';
+import '../../../../controllers/meeting_controller.dart';
 import '../../../../controllers/offers_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -21,6 +22,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final AuthController _authController = Get.find<AuthController>();
   final ChatController _chatController = Get.find<ChatController>();
   final OffersController _offersController = Get.find<OffersController>();
+  final MeetingController? _meetingController =
+      Get.isRegistered<MeetingController>() ? Get.find<MeetingController>() : null;
   final _textController = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -46,6 +49,14 @@ class _ChatScreenState extends State<ChatScreen> {
       _otherUserId = _conversation!.otherUserId;
       _itemSummary = _conversation!.itemSummary;
       _soulte = _conversation!.soulte;
+    } else if (Get.arguments is Map) {
+      final args = Map<String, dynamic>.from(Get.arguments as Map);
+      if (args['otherUserName'] != null) {
+        _otherUserName = args['otherUserName'].toString();
+      }
+      if (args['otherUserId'] != null) {
+        _otherUserId = args['otherUserId'].toString();
+      }
     }
     if (_offerId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -54,6 +65,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _chatController.loadMessages(_offerId!);
         _chatController.connectWebSocket(_offerId!);
         _refreshOfferDetails();
+        _meetingController?.fetchOfferMeeting(_offerId!);
       });
     }
   }
@@ -554,19 +566,35 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         actions: [
           if (canPlanMeeting)
-            IconButton(
-              icon: const Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.accent),
-              tooltip: 'Proposer un rendez-vous',
-              onPressed: () {
-                if (_offerId != null) {
-                  Get.toNamed('/plan-meeting/$_offerId', arguments: {
-                    'offerId': _offerId,
-                    'responderId': _otherUserId,
-                    'otherUserName': otherName,
-                  });
-                }
-              },
-            ),
+            Obx(() {
+              final activeMeeting = _offerId != null
+                  ? _meetingController?.activeMeetingForOffer(_offerId!)
+                  : null;
+              return IconButton(
+                icon: Icon(
+                  activeMeeting != null
+                      ? Icons.qr_code_2_rounded
+                      : Icons.calendar_today_outlined,
+                  size: 20,
+                  color: AppColors.accent,
+                ),
+                tooltip: activeMeeting != null
+                    ? 'Voir le rendez-vous QR'
+                    : 'Proposer un rendez-vous',
+                onPressed: () {
+                  if (_offerId == null) return;
+                  if (activeMeeting != null) {
+                    Get.toNamed('/my-qr/${activeMeeting.id}');
+                  } else {
+                    Get.toNamed('/plan-meeting/$_offerId', arguments: {
+                      'offerId': _offerId,
+                      'responderId': _otherUserId,
+                      'otherUserName': otherName,
+                    });
+                  }
+                },
+              );
+            }),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -678,21 +706,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
                 const SizedBox(height: 11),
                 if (status == 'accepted')
-                  SizedBox(
-                    height: 40,
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Get.toNamed('/plan-meeting/$_offerId', arguments: {
-                          'offerId': _offerId,
-                          'responderId': _otherUserId,
-                          'otherUserName': otherName,
-                        });
-                      },
-                      icon: const Icon(Icons.calendar_today_outlined, size: 15),
-                      label: Text('plan_qr_meeting'.tr),
-                    ),
-                  )
+                  _buildMeetingBanner(otherName)
                 else if (status == 'rejected' || status == 'cancelled')
                   Container(
                     width: double.infinity,
@@ -975,6 +989,245 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
+  }
+
+  String _fmtMeetingSlot(DateTime dt) {
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')} · $hh:$mm';
+  }
+
+  Widget _buildMeetingBanner(String otherName) {
+    final mc = _meetingController;
+    final oid = _offerId ?? '';
+    if (mc == null || oid.isEmpty) {
+      return SizedBox(
+        height: 40,
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: () {
+            Get.toNamed('/plan-meeting/$_offerId', arguments: {
+              'offerId': _offerId,
+              'responderId': _otherUserId,
+              'otherUserName': otherName,
+            });
+          },
+          icon: const Icon(Icons.calendar_today_outlined, size: 15),
+          label: Text('plan_qr_meeting'.tr),
+        ),
+      );
+    }
+
+    return Obx(() {
+      final active = mc.activeMeetingForOffer(oid);
+      final uid = _authController.userId.value;
+
+      // 1. Aucun rendez-vous actif (NULL, CANCELLED, EXPIRED)
+      if (active == null) {
+        return SizedBox(
+          height: 40,
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              Get.toNamed('/plan-meeting/$oid', arguments: {
+                'offerId': oid,
+                'responderId': _otherUserId,
+                'otherUserName': otherName,
+              });
+            },
+            icon: const Icon(Icons.calendar_today_outlined, size: 15),
+            label: Text('plan_qr_meeting'.tr),
+          ),
+        );
+      }
+
+      // 2. Statut ACCEPTED (Confirmé) -> Voir mon QR Code / Rendez-vous
+      if (active.status == 'accepted') {
+        return SizedBox(
+          height: 42,
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Get.toNamed('/my-qr/${active.id}'),
+            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+            label: Text(
+              ArabicContentHelper.isArabic
+                  ? 'عرض رمز QR / الموعد'
+                  : 'Voir mon QR Code / Rendez-vous',
+            ),
+          ),
+        );
+      }
+
+      // 3. Statut PENDING ('proposed')
+      final isCreator = active.isInitiator(uid);
+      final slotText =
+          '${active.proposedLocation} · ${_fmtMeetingSlot(active.scheduledAt)}';
+
+      if (isCreator) {
+        // Pour le créateur (A): "En attente de confirmation..." + Voir détails + Annuler
+        return Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: AppColors.accentLight,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.hourglass_top_rounded,
+                      size: 16, color: AppColors.accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      ArabicContentHelper.isArabic
+                          ? 'في انتظار التأكيد...'
+                          : 'En attente de confirmation...',
+                      style: AppTypography.sans(
+                        size: 12.5,
+                        weight: FontWeight.w700,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                slotText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.sans(
+                  size: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Expanded(
+                    child: _compactBtn(
+                      label: ArabicContentHelper.isArabic
+                          ? 'التفاصيل'
+                          : 'Voir détails',
+                      borderColor: AppColors.accent.withValues(alpha: 0.4),
+                      fg: AppColors.accent,
+                      onTap: () => Get.toNamed('/my-qr/${active.id}'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _compactBtn(
+                      label: ArabicContentHelper.isArabic ? 'إلغاء' : 'Annuler',
+                      borderColor: AppColors.error.withValues(alpha: 0.35),
+                      fg: AppColors.error,
+                      onTap: () async {
+                        await mc.cancelMeeting(
+                          active.id,
+                          reason: 'Annulé par le proposant',
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }
+
+      // Pour le destinataire (B): Accepter ou Refuser / Proposer un autre créneau
+      return Container(
+        padding: const EdgeInsets.all(11),
+        decoration: BoxDecoration(
+          color: AppColors.accentLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.event_available_rounded,
+                    size: 16, color: AppColors.accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    ArabicContentHelper.isArabic
+                        ? 'مقترح موعد QR جديد'
+                        : 'Proposition de rendez-vous QR reçue',
+                    style: AppTypography.sans(
+                      size: 12.5,
+                      weight: FontWeight.w700,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              slotText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.sans(
+                size: 12,
+                weight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                Expanded(
+                  child: _compactBtn(
+                    label: ArabicContentHelper.isArabic
+                        ? 'وقت آخر / رفض'
+                        : 'Autre créneau',
+                    borderColor: AppColors.line,
+                    fg: AppColors.textSecondary,
+                    onTap: () async {
+                      final cancelled = await mc.cancelMeeting(
+                        active.id,
+                        reason: 'Autre créneau souhaité',
+                      );
+                      if (cancelled != null) {
+                        Get.toNamed('/plan-meeting/$oid', arguments: {
+                          'offerId': oid,
+                          'responderId': _otherUserId,
+                          'otherUserName': otherName,
+                        });
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _compactBtn(
+                    label: ArabicContentHelper.isArabic ? 'قبول' : 'Accepter',
+                    bg: AppColors.accent,
+                    fg: Colors.white,
+                    onTap: () async {
+                      final accepted = await mc.acceptMeeting(active.id);
+                      if (accepted != null) {
+                        Get.toNamed('/my-qr/${accepted.id}');
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _compactBtn({

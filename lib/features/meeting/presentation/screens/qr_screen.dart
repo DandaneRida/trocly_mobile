@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../controllers/auth_controller.dart';
+import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/meeting_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -34,11 +35,14 @@ class _QrScreenState extends State<QrScreen> {
   void initState() {
     super.initState();
     _meetingId = Get.parameters['meetingId'];
-    if (_meetingId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.isRegistered<ChatController>()) {
+        Get.find<ChatController>().ensureGlobalSocket();
+      }
+      if (_meetingId != null) {
         _meetingController.fetchMeeting(_meetingId!);
-      });
-    }
+      }
+    });
   }
 
   String _hhmm(DateTime d) =>
@@ -195,14 +199,6 @@ class _QrScreenState extends State<QrScreen> {
         ),
         title: const TroclyAppBarTitle(pageTitle: 'Rendez-vous'),
         centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            onPressed: () {
-              if (_meetingId != null) _meetingController.fetchMeeting(_meetingId!);
-            },
-          ),
-        ],
       ),
       body: Obx(() {
         if (_meetingController.isLoading.value &&
@@ -467,14 +463,37 @@ class _QrScreenState extends State<QrScreen> {
                                               height: 1.45,
                                             ),
                                           ),
-                                          const SizedBox(height: 16),
-                                          PrimaryButton(
-                                            label: 'Actualiser le statut',
-                                            icon: Icons.refresh_rounded,
-                                            isOutlined: true,
-                                            isLoading: _meetingController.isLoading.value,
-                                            onPressed: () =>
-                                                _meetingController.fetchMeeting(meeting.id),
+                                          const SizedBox(height: 14),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 7),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.successLight,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Container(
+                                                  width: 7,
+                                                  height: 7,
+                                                  decoration: const BoxDecoration(
+                                                    color: AppColors.success,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 7),
+                                                Text(
+                                                  'Mise à jour automatique en direct',
+                                                  style: AppTypography.sans(
+                                                    size: 11.5,
+                                                    weight: FontWeight.w600,
+                                                    color: AppColors.success,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       )

@@ -111,9 +111,73 @@ class MeetingController extends GetxController {
   final isLoading = false.obs;
   final currentMeeting = Rxn<MeetingModel>();
   final myMeetings = <MeetingModel>[].obs;
+  final offerMeetings = <String, MeetingModel>{}.obs;
   final qrCodeData = ''.obs;
   final validationSuccess = false.obs;
   final errorMessage = ''.obs;
+
+  /// Returns the unique active meeting (proposed or accepted) for an offer/chat, or null.
+  MeetingModel? activeMeetingForOffer(String offerId) {
+    final m = offerMeetings[offerId];
+    if (m == null) return null;
+    if (m.status == 'proposed' || m.status == 'accepted') {
+      return m;
+    }
+    return null;
+  }
+
+  /// Fetch latest meeting for a specific offer/chat and update reactive map.
+  Future<MeetingModel?> fetchOfferMeeting(String offerId) async {
+    if (_auth.authToken.value.isEmpty || offerId.isEmpty) return null;
+    try {
+      final resp = await http.get(
+        Uri.parse('$_apiUrl/meetings/offer/$offerId'),
+        headers: _headers(),
+      );
+      if (resp.statusCode == 200) {
+        final List data = jsonDecode(resp.body);
+        if (data.isEmpty) {
+          offerMeetings.remove(offerId);
+          return null;
+        }
+        final list = data
+            .map((e) => MeetingModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+        final active = list.firstWhereOrNull(
+          (m) => m.status == 'proposed' || m.status == 'accepted',
+        );
+        final chosen = active ?? list.first;
+        offerMeetings[offerId] = chosen;
+        offerMeetings.refresh();
+        return chosen;
+      }
+    } catch (e) {
+      debugPrint('Error fetchOfferMeeting: $e');
+    }
+    return null;
+  }
+
+  /// Apply a real-time WebSocket meeting update immediately across ChatScreen & QrScreen.
+  void handleRealtimeMeetingUpdate(MeetingModel meeting) {
+    if (meeting.offerId.isNotEmpty) {
+      offerMeetings[meeting.offerId] = meeting;
+      offerMeetings.refresh();
+    }
+    final cur = currentMeeting.value;
+    if (cur != null &&
+        (cur.id == meeting.id ||
+            (meeting.offerId.isNotEmpty && cur.offerId == meeting.offerId))) {
+      currentMeeting.value = meeting;
+      currentMeeting.refresh();
+    }
+    final idx = myMeetings.indexWhere((m) => m.id == meeting.id);
+    if (idx != -1) {
+      myMeetings[idx] = meeting;
+      myMeetings.refresh();
+    } else {
+      myMeetings.insert(0, meeting);
+    }
+  }
 
   String get _apiUrl => ApiConstants.baseUrl;
   AuthController get _auth => Get.find<AuthController>();
@@ -150,6 +214,10 @@ class MeetingController extends GetxController {
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final meeting = MeetingModel.fromJson(jsonDecode(resp.body));
         currentMeeting.value = meeting;
+        if (meeting.offerId.isNotEmpty) {
+          offerMeetings[meeting.offerId] = meeting;
+          offerMeetings.refresh();
+        }
         Get.snackbar('Rendez-vous proposé', 'Votre partenaire a été notifié.');
         return meeting;
       } else {
@@ -198,6 +266,7 @@ class MeetingController extends GetxController {
         final meeting = MeetingModel.fromJson(jsonDecode(resp.body));
         currentMeeting.value = meeting;
         qrCodeData.value = meeting.myQrPayload(_auth.userId.value) ?? '';
+        handleRealtimeMeetingUpdate(meeting);
         return meeting;
       }
       return null;
@@ -222,6 +291,7 @@ class MeetingController extends GetxController {
         final meeting = MeetingModel.fromJson(jsonDecode(resp.body));
         currentMeeting.value = meeting;
         qrCodeData.value = meeting.myQrPayload(_auth.userId.value) ?? '';
+        handleRealtimeMeetingUpdate(meeting);
         Get.snackbar('Rendez-vous accepté', 'Les codes QR sont prêts.');
         return meeting;
       } else {
@@ -254,6 +324,7 @@ class MeetingController extends GetxController {
         final meeting = MeetingModel.fromJson(jsonDecode(resp.body));
         currentMeeting.value = meeting;
         qrCodeData.value = '';
+        handleRealtimeMeetingUpdate(meeting);
         await fetchMyMeetings();
         Get.snackbar(
           'Rendez-vous annulé',

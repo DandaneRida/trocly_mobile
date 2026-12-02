@@ -165,24 +165,43 @@ class _PillNavItem extends StatelessWidget {
                   size: 21,
                   color: isActive ? Colors.white : AppColors.textSecondary,
                 ),
-                if (badgeCount > 0 && !isActive)
+                if (badgeCount > 0)
                   Positioned(
-                    top: -4,
-                    right: -7,
+                    top: -5,
+                    right: -8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 4.5, vertical: 1),
+                          horizontal: 5, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
+                        color: const Color(0xFFE53935),
                         borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        badgeCount > 9 ? '9+' : '$badgeCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
+                        border: Border.all(
+                          color: isActive ? AppColors.accent : AppColors.surface,
+                          width: 1.4,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 5,
+                            height: 5,
+                            margin: const EdgeInsets.only(right: 3),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

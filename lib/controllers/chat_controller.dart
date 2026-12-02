@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'auth_controller.dart';
+import 'meeting_controller.dart';
 import '../core/constants/api_constants.dart';
+import '../core/theme/app_colors.dart';
+import '../core/widgets/in_app_toast.dart';
 
 class ConversationModel {
   final String offerId;
@@ -114,7 +117,32 @@ class ChatController extends GetxController {
 
   io.Socket? _socket;
   String? _activeOfferId;
+  String? _socketToken;
   Timer? _typingTimer;
+  Worker? _authWorker;
+
+  String? get activeOfferId => _activeOfferId;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.isRegistered<AuthController>()) {
+      _authWorker = ever<String>(_auth.authToken, (token) {
+        if (token.isNotEmpty) {
+          ensureGlobalSocket();
+          fetchUnreadCount();
+        } else {
+          disconnectGlobalSocket();
+          unreadCount.value = 0;
+          conversations.clear();
+        }
+      });
+      if (_auth.authToken.value.isNotEmpty) {
+        ensureGlobalSocket();
+        fetchUnreadCount();
+      }
+    }
+  }
 
   String get _apiUrl => ApiConstants.baseUrl;
 
@@ -208,16 +236,43 @@ class ChatController extends GetxController {
         Uri.parse('$_apiUrl/messages/offer/$offerId/read'),
         headers: _getAuthHeaders(),
       );
+      // Immediately clear unread count on that conversation locally for snappy UI
+      final idx = conversations.indexWhere((c) => c.offerId == offerId);
+      if (idx != -1 && conversations[idx].unreadCount > 0) {
+        final old = conversations[idx];
+        conversations[idx] = ConversationModel(
+          offerId: old.offerId,
+          otherUserId: old.otherUserId,
+          otherUserName: old.otherUserName,
+          lastMessage: old.lastMessage,
+          offerStatus: old.offerStatus,
+          soulte: old.soulte,
+          isResponder: old.isResponder,
+          itemSummary: old.itemSummary,
+          lastMessageAt: old.lastMessageAt,
+          unreadCount: 0,
+        );
+        conversations.refresh();
+      }
       await fetchUnreadCount();
     } catch (_) {}
   }
 
-  void connectWebSocket(String offerId) {
+  /// Maintains ONE persistent real-time Socket.IO connection for the logged-in user.
+  /// Receives live messages, unread badge increments, meeting status updates, and top toast alerts.
+  void ensureGlobalSocket() {
+    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
     final token = _auth.authToken.value;
     if (token.isEmpty) return;
+    if (_socket != null && _socketToken == token) {
+      if (!_socket!.connected) {
+        _socket!.connect();
+      }
+      return;
+    }
 
-    disconnectWebSocket();
-    _activeOfferId = offerId;
+    disconnectGlobalSocket();
+    _socketToken = token;
 
     try {
       final socket = io.io(
@@ -225,14 +280,17 @@ class ChatController extends GetxController {
         io.OptionBuilder()
             .setTransports(['websocket', 'polling'])
             .setAuth({'token': token})
+            .enableReconnection()
             .disableAutoConnect()
             .build(),
       );
 
       socket.onConnect((_) {
         isConnected.value = true;
-        socket.emit('join-offer', {'offerId': offerId});
-        socket.emit('mark-read', {'offerId': offerId});
+        if (_activeOfferId != null && _activeOfferId!.isNotEmpty) {
+          socket.emit('join-offer', {'offerId': _activeOfferId});
+          socket.emit('mark-read', {'offerId': _activeOfferId});
+        }
       });
 
       socket.onDisconnect((_) {
@@ -250,14 +308,102 @@ class ChatController extends GetxController {
 
       socket.on('message', (data) {
         if (data is Map) {
-          final msg = ChatMessage.fromJson(
-              Map<String, dynamic>.from(data), _currentUserId);
-          if (!messages.any((m) => m.id == msg.id && msg.id.isNotEmpty)) {
-            messages.add(msg);
+          final map = Map<String, dynamic>.from(data);
+          final offerId = map['offerId']?.toString() ?? '';
+          if (_activeOfferId != null && offerId == _activeOfferId) {
+            final msg = ChatMessage.fromJson(map, _currentUserId);
+            if (!messages.any((m) => m.id == msg.id && msg.id.isNotEmpty)) {
+              messages.add(msg);
+            }
+            if (!msg.isOwn) {
+              socket.emit('mark-read', {'offerId': offerId});
+              markOfferRead(offerId);
+            }
           }
-          if (!msg.isOwn) {
-            socket.emit('mark-read', {'offerId': offerId});
-          }
+        }
+      });
+
+      socket.on('new-message-alert', (data) {
+        if (data is! Map) return;
+        final map = Map<String, dynamic>.from(data);
+        final offerId = map['offerId']?.toString() ?? '';
+        final senderId = map['senderId']?.toString() ?? '';
+        final senderName = map['senderName']?.toString() ?? 'Nouveau message';
+        final content = map['content']?.toString() ?? '';
+
+        // Never notify the user who sent the message
+        if (senderId.isNotEmpty && senderId == _currentUserId) return;
+
+        // If user is NOT currently viewing this exact chat -> increment unread badge + show 4s top toast!
+        if (_activeOfferId != offerId) {
+          unreadCount.value = unreadCount.value + 1;
+          fetchConversations();
+          InAppToast.show(
+            title: senderName,
+            body: content,
+            icon: Icons.chat_bubble_rounded,
+            accentColor: AppColors.accent,
+            onTap: () {
+              if (offerId.isNotEmpty) {
+                Get.toNamed('/chat/$offerId', arguments: {
+                  'offerId': offerId,
+                  'otherUserName': senderName,
+                });
+              }
+            },
+          );
+        }
+      });
+
+      socket.on('meeting-updated', (data) {
+        if (data is! Map) return;
+        final map = Map<String, dynamic>.from(data);
+        final action = map['action']?.toString() ?? '';
+        final actorId = map['actorId']?.toString() ?? '';
+        final offerId = map['offerId']?.toString() ?? '';
+        final rawMeeting = map['meeting'];
+        if (rawMeeting is! Map) return;
+
+        final meeting =
+            MeetingModel.fromJson(Map<String, dynamic>.from(rawMeeting));
+
+        if (Get.isRegistered<MeetingController>()) {
+          Get.find<MeetingController>().handleRealtimeMeetingUpdate(meeting);
+        }
+
+        // Never trigger toast for the user who performed the action
+        if (actorId.isNotEmpty && actorId == _currentUserId) return;
+
+        if (action == 'proposed') {
+          InAppToast.show(
+            title: 'Nouvelle proposition de rendez-vous',
+            body: 'Lieu : ${meeting.proposedLocation}',
+            icon: Icons.event_available_rounded,
+            accentColor: AppColors.accent,
+            onTap: () => Get.toNamed('/my-qr/${meeting.id}'),
+          );
+        } else if (action == 'accepted') {
+          InAppToast.show(
+            title: 'Rendez-vous confirmé !',
+            body: 'Vos codes QR pour ${meeting.proposedLocation} sont prêts.',
+            icon: Icons.qr_code_2_rounded,
+            accentColor: AppColors.success,
+            onTap: () => Get.toNamed('/my-qr/${meeting.id}'),
+          );
+        } else if (action == 'cancelled') {
+          InAppToast.show(
+            title: 'Rendez-vous annulé',
+            body: meeting.cancelReason?.isNotEmpty == true
+                ? meeting.cancelReason!
+                : 'Le rendez-vous à ${meeting.proposedLocation} a été annulé.',
+            icon: Icons.event_busy_rounded,
+            accentColor: AppColors.error,
+            onTap: () {
+              if (offerId.isNotEmpty) {
+                Get.toNamed('/chat/$offerId', arguments: {'offerId': offerId});
+              }
+            },
+          );
         }
       });
 
@@ -273,6 +419,21 @@ class ChatController extends GetxController {
       _socket = socket;
     } catch (e) {
       debugPrint('Socket connect error: $e');
+    }
+  }
+
+  void connectWebSocket(String offerId) {
+    final token = _auth.authToken.value;
+    if (token.isEmpty) return;
+
+    if (_activeOfferId != null && _activeOfferId != offerId && _socket != null) {
+      _socket!.emit('leave-offer', {'offerId': _activeOfferId});
+    }
+    _activeOfferId = offerId;
+    ensureGlobalSocket();
+    if (_socket != null && isConnected.value) {
+      _socket!.emit('join-offer', {'offerId': offerId});
+      _socket!.emit('mark-read', {'offerId': offerId});
     }
   }
 
@@ -318,6 +479,17 @@ class ChatController extends GetxController {
 
   void disconnectWebSocket({bool silent = false}) {
     _typingTimer?.cancel();
+    if (_socket != null && _activeOfferId != null) {
+      _socket!.emit('leave-offer', {'offerId': _activeOfferId});
+    }
+    _activeOfferId = null;
+    if (!silent) {
+      typingUsers.clear();
+    }
+  }
+
+  void disconnectGlobalSocket() {
+    _typingTimer?.cancel();
     if (_socket != null) {
       if (_activeOfferId != null) {
         _socket!.emit('leave-offer', {'offerId': _activeOfferId});
@@ -325,16 +497,16 @@ class ChatController extends GetxController {
       _socket!.dispose();
       _socket = null;
     }
+    _socketToken = null;
     _activeOfferId = null;
-    if (!silent) {
-      isConnected.value = false;
-      typingUsers.clear();
-    }
+    isConnected.value = false;
+    typingUsers.clear();
   }
 
   @override
   void onClose() {
-    disconnectWebSocket();
+    _authWorker?.dispose();
+    disconnectGlobalSocket();
     super.onClose();
   }
 }
