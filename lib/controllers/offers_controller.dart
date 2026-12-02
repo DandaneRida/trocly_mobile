@@ -70,7 +70,14 @@ class OfferItemModel {
         ? (userObj['displayName']?.toString() ?? '')
         : '';
     final rawPhotos = json['photos'] is List
-        ? List<String>.from((json['photos'] as List).map((e) => e.toString()))
+        ? (json['photos'] as List).map((e) {
+            final url = e.toString().trim();
+            if (url.isEmpty) return '';
+            if (url.startsWith('http://') || url.startsWith('https://')) {
+              return url;
+            }
+            return '${ApiConstants.baseUrl}${url.startsWith('/') ? url : '/$url'}';
+          }).where((u) => u.isNotEmpty).toList()
         : <String>[];
 
     ListingModel? fullModel;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/listings_controller.dart';
@@ -261,10 +262,10 @@ class _ChatScreenState extends State<ChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               child: Container(
-                width: 68,
-                height: 68,
+                width: 82,
+                height: 82,
                 color: AppColors.imagePlaceholder,
                 child: photo != null && photo.isNotEmpty
                     ? Image.network(
@@ -533,8 +534,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   Text(otherName, style: AppTypography.sans(size: 14.5, weight: FontWeight.w600)),
                   Obx(() => Text(
                         _chatController.isConnected.value
-                            ? 'online_realtime'.tr
-                            : 'connecting'.tr,
+                            ? (ArabicContentHelper.isArabic
+                                ? 'متصل · مباشر'
+                                : 'En ligne · Temps réel')
+                            : (ArabicContentHelper.isArabic
+                                ? 'جاري الاتصال...'
+                                : 'Connexion...'),
                         style: AppTypography.sans(
                           size: 11,
                           color: _chatController.isConnected.value
