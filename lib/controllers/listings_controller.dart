@@ -627,6 +627,25 @@ class ListingsController extends GetxController {
     }
   }
 
+  /// Récupérer une annonce par son ID (deep link / retour après connexion)
+  Future<ListingModel?> fetchListingById(String listingId) async {
+    try {
+      final response = await client.get(
+        Uri.parse('$apiUrl/listings/$listingId'),
+        headers: _getAuthHeaders(),
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic>) {
+          return ListingModel.fromJson(data);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetchListingById: $e');
+    }
+    return null;
+  }
+
   /// Story B3 - Supprimer une annonce
   Future<bool> deleteListing(String listingId) async {
     try {

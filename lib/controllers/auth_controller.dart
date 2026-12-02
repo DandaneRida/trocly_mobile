@@ -22,6 +22,38 @@ class AuthController extends GetxController {
   var refreshToken = ''.obs;
   var errorMessage = ''.obs;
 
+  /// Route & arguments to restore immediately after login/registration/OTP
+  /// (e.g. returning to the exact listing the guest clicked in the feed).
+  String? _pendingRedirectRoute;
+  dynamic _pendingRedirectArguments;
+
+  void setPendingRedirect(String route, {dynamic arguments}) {
+    if (route.isEmpty || route == '/feed' || route == '/login' || route == '/otp') {
+      _pendingRedirectRoute = null;
+      _pendingRedirectArguments = null;
+      return;
+    }
+    _pendingRedirectRoute = route;
+    _pendingRedirectArguments = arguments;
+  }
+
+  void clearPendingRedirect() {
+    _pendingRedirectRoute = null;
+    _pendingRedirectArguments = null;
+  }
+
+  Future<void> _navigateAfterAuth() async {
+    final targetRoute = _pendingRedirectRoute;
+    final targetArgs = _pendingRedirectArguments;
+    clearPendingRedirect();
+
+    Get.offAllNamed('/feed');
+    if (targetRoute != null && targetRoute.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      Get.toNamed(targetRoute, arguments: targetArgs);
+    }
+  }
+
   final storage = const FlutterSecureStorage();
   final client = http.Client();
 
@@ -278,7 +310,7 @@ class AuthController extends GetxController {
     );
 
     FcmService.initAndSyncToken();
-    Get.offAllNamed('/feed');
+    await _navigateAfterAuth();
   }
 
   // ==================== OTP ENDPOINTS ====================
@@ -357,7 +389,7 @@ class AuthController extends GetxController {
         } else {
           whatsappVerified.value = true;
           FcmService.initAndSyncToken();
-          Get.offAllNamed('/feed');
+          await _navigateAfterAuth();
         }
       } else {
         final error = jsonDecode(response.body);
@@ -432,6 +464,7 @@ class AuthController extends GetxController {
     email.value = '';
     phone.value = '';
     whatsappVerified.value = false;
+    clearPendingRedirect();
     await _clearSession();
     Get.offAllNamed('/feed');
   }

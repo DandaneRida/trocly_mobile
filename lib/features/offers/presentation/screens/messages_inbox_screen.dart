@@ -80,7 +80,10 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
             customTitle: 'inbox_login_title'.tr,
             customMessage: 'inbox_login_sub'.tr,
             actionLabel: 'sign_in'.tr,
-            onAction: () => Get.toNamed('/login'),
+            onAction: () {
+              _authController.setPendingRedirect('/messages');
+              Get.toNamed('/login');
+            },
           );
         }
 

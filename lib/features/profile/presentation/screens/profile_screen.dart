@@ -123,7 +123,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             customMessage:
                 'Consultez vos propres annonces, votre score de confiance, vos rendez-vous QR et vos avis.',
             actionLabel: 'Se connecter',
-            onAction: () => Get.toNamed('/login'),
+            onAction: () {
+              _auth.setPendingRedirect('/profile');
+              Get.toNamed('/login');
+            },
           );
         }
 

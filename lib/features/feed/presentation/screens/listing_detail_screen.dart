@@ -22,6 +22,7 @@ class ListingDetailScreen extends StatefulWidget {
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   final AuthController _authController = Get.find<AuthController>();
   ListingModel? _listing;
+  bool _isLoadingListing = false;
   int _currentPhotoIndex = 0;
   final PageController _pageController = PageController();
 
@@ -30,6 +31,30 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     super.initState();
     if (Get.arguments is ListingModel) {
       _listing = Get.arguments as ListingModel;
+    } else {
+      final paramId = Get.parameters['id'];
+      if (paramId != null && paramId.isNotEmpty) {
+        _loadListingById(paramId);
+      }
+    }
+  }
+
+  Future<void> _loadListingById(String id) async {
+    if (!Get.isRegistered<ListingsController>()) return;
+    final ctrl = Get.find<ListingsController>();
+    final cached = ctrl.listings.firstWhereOrNull((l) => l.id == id) ??
+        ctrl.myListings.firstWhereOrNull((l) => l.id == id);
+    if (cached != null) {
+      if (mounted) setState(() => _listing = cached);
+      return;
+    }
+    setState(() => _isLoadingListing = true);
+    final fetched = await ctrl.fetchListingById(id);
+    if (mounted) {
+      setState(() {
+        _listing = fetched;
+        _isLoadingListing = false;
+      });
     }
   }
 
@@ -43,6 +68,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     final ok = await AuthGuardBottomSheet.checkAuthOrShow(
       context,
       isLoggedIn: _authController.authToken.value.isNotEmpty,
+      redirectRoute: _listing != null ? '/listing/${_listing!.id}' : null,
+      redirectArguments: _listing,
     );
     if (!ok) return;
     if (_listing != null) {
@@ -52,6 +79,16 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingListing) {
+      return Scaffold(
+        backgroundColor: AppColors.paper,
+        bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
+        appBar: AppBar(title: const TroclyAppBarTitle(pageTitle: 'Détails')),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.accent),
+        ),
+      );
+    }
     if (_listing == null) {
       return Scaffold(
         backgroundColor: AppColors.paper,
@@ -124,7 +161,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   final shareText =
                       '🔄 Découvre « ${item.title} » à échanger sur Trocly (${item.city}) !\n'
                       'Souhait en échange : ${item.wishSummary}\n'
-                      '👉 https://teriyaki-functional-whale.abasthan.app/listings/${item.id}';
+                      '👉 https://troclyapi-production.up.railway.app/listings/${item.id}';
                   Share.share(shareText, subject: 'Trocly — ${item.title}');
                 },
               ),

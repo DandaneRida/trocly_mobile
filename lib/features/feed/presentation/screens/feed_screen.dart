@@ -212,7 +212,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   GestureDetector(
-                                    onTap: () => Get.toNamed('/login'),
+                                    onTap: () {
+                                      _authController.clearPendingRedirect();
+                                      Get.toNamed('/login');
+                                    },
                                     child: Container(
                                       height: 40,
                                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -391,6 +394,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                       GestureDetector(
                                         onTap: () {
                                           if (_authController.authToken.value.isEmpty) {
+                                            _authController.setPendingRedirect('/publish');
                                             Get.toNamed('/login');
                                           } else {
                                             Get.toNamed('/publish');

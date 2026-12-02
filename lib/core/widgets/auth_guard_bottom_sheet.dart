@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../controllers/auth_controller.dart';
+import '../i18n/app_translations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'primary_button.dart';
@@ -7,27 +9,44 @@ import 'primary_button.dart';
 class AuthGuardBottomSheet extends StatelessWidget {
   final String? customTitle;
   final String? customSubtitle;
+  final String? redirectRoute;
+  final dynamic redirectArguments;
 
   const AuthGuardBottomSheet({
     Key? key,
     this.customTitle,
     this.customSubtitle,
+    this.redirectRoute,
+    this.redirectArguments,
   }) : super(key: key);
 
-  static Future<bool> checkAuthOrShow(BuildContext context, {required bool isLoggedIn}) async {
+  static Future<bool> checkAuthOrShow(
+    BuildContext context, {
+    required bool isLoggedIn,
+    String? redirectRoute,
+    dynamic redirectArguments,
+    String? customTitle,
+    String? customSubtitle,
+  }) async {
     if (isLoggedIn) return true;
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.paper,
-      builder: (ctx) => const AuthGuardBottomSheet(),
+      builder: (ctx) => AuthGuardBottomSheet(
+        customTitle: customTitle,
+        customSubtitle: customSubtitle,
+        redirectRoute: redirectRoute,
+        redirectArguments: redirectArguments,
+      ),
     );
     return false;
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAr = ArabicContentHelper.isArabic;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -58,14 +77,19 @@ class AuthGuardBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              customTitle ?? 'Connectez-vous pour échanger',
+              customTitle ??
+                  (isAr
+                      ? 'سجّل الدخول للمقايضة'
+                      : 'Connectez-vous pour échanger'),
               textAlign: TextAlign.center,
               style: AppTypography.serif(size: 22),
             ),
             const SizedBox(height: 8),
             Text(
               customSubtitle ??
-                  'Vérifiez votre numéro WhatsApp (+212) pour publier, proposer un échange et discuter en direct.',
+                  (isAr
+                      ? 'سجّل الدخول بالبريد الإلكتروني أو واتساب وسنعيدك مباشرة إلى هذا الإعلان.'
+                      : 'Connectez-vous par e-mail ou WhatsApp : vous serez redirigé directement vers cette annonce.'),
               textAlign: TextAlign.center,
               style: AppTypography.sans(
                 size: 13,
@@ -75,9 +99,25 @@ class AuthGuardBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-              label: 'Continuer avec WhatsApp',
-              icon: Icons.phone_outlined,
+              label: isAr ? 'تسجيل الدخول / إنشاء حساب' : 'Se connecter / S\'inscrire',
+              icon: Icons.login_rounded,
               onPressed: () {
+                if (Get.isRegistered<AuthController>()) {
+                  final auth = Get.find<AuthController>();
+                  if (redirectRoute != null && redirectRoute!.isNotEmpty) {
+                    auth.setPendingRedirect(
+                      redirectRoute!,
+                      arguments: redirectArguments,
+                    );
+                  } else if (Get.currentRoute.isNotEmpty &&
+                      Get.currentRoute != '/feed' &&
+                      Get.currentRoute != '/login') {
+                    auth.setPendingRedirect(
+                      Get.currentRoute,
+                      arguments: Get.arguments,
+                    );
+                  }
+                }
                 Navigator.pop(context);
                 Get.toNamed('/login');
               },
@@ -86,7 +126,7 @@ class AuthGuardBottomSheet extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(
-                'Plus tard',
+                isAr ? 'لاحقاً' : 'Plus tard',
                 style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
               ),
             ),

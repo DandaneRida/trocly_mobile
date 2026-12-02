@@ -29,6 +29,7 @@ class TroclyBottomNav extends StatelessWidget {
         break;
       case 2:
         if (!isLoggedIn) {
+          auth?.setPendingRedirect('/publish');
           Get.toNamed('/login');
         } else {
           Get.toNamed('/publish');
