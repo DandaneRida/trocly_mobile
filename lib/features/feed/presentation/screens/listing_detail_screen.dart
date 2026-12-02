@@ -411,8 +411,14 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Carte vendeur blanche moderne
-                  Container(
+                  // Carte vendeur blanche moderne (cliquable -> profil public)
+                  GestureDetector(
+                    onTap: () {
+                      if (item.userId.isNotEmpty) {
+                        Get.toNamed('/user/${item.userId}');
+                      }
+                    },
+                    child: Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
@@ -466,8 +472,11 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                             ],
                           ),
                         ),
+                        const Icon(Icons.chevron_right_rounded,
+                            size: 20, color: AppColors.textHint),
                       ],
                     ),
+                  ),
                   ),
                   const SizedBox(height: 14),
 

@@ -646,6 +646,35 @@ class ListingsController extends GetxController {
     return null;
   }
 
+  /// AI Photo Autofill (Gemini Vision): returns suggested title/category/condition/description or null
+  Future<Map<String, dynamic>?> aiAutofillFromPhoto(
+    List<int> bytes, {
+    String mimeType = 'image/jpeg',
+  }) async {
+    errorMessage.value = '';
+    try {
+      final resp = await client.post(
+        Uri.parse('$apiUrl/listings/ai-autofill'),
+        headers: _getAuthHeaders(),
+        body: jsonEncode({
+          'imageBase64': base64Encode(bytes),
+          'mimeType': mimeType,
+        }),
+      );
+      final data = resp.body.isNotEmpty ? jsonDecode(resp.body) : {};
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        return Map<String, dynamic>.from(data);
+      }
+      final isAr = ArabicContentHelper.isArabic;
+      errorMessage.value = (isAr && data['messageAr'] != null)
+          ? data['messageAr'].toString()
+          : (data['message']?.toString() ?? 'Analyse IA impossible');
+    } catch (e) {
+      errorMessage.value = 'Erreur réseau: $e';
+    }
+    return null;
+  }
+
   /// Story B3 - Supprimer une annonce
   Future<bool> deleteListing(String listingId) async {
     try {

@@ -34,6 +34,56 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final List<String> _uploadedPhotoUrls = [];
   final List<Uint8List?> _previewBytes = [];
   bool _isUploadingPhoto = false;
+  bool _isAnalyzing = false;
+
+  Future<void> _runAiAutofill() async {
+    Uint8List? bytes;
+    for (final b in _previewBytes) {
+      if (b != null) {
+        bytes = b;
+        break;
+      }
+    }
+    if (bytes == null) {
+      Get.snackbar('Photo requise', 'Ajoutez d\'abord une photo depuis votre appareil.');
+      return;
+    }
+    setState(() => _isAnalyzing = true);
+    final res = await _listingsController.aiAutofillFromPhoto(bytes);
+    if (!mounted) return;
+    setState(() => _isAnalyzing = false);
+    if (res == null) {
+      Get.snackbar(
+        'Assistant IA',
+        _listingsController.errorMessage.value,
+        backgroundColor: Colors.red.shade700,
+        colorText: Colors.white,
+      );
+      return;
+    }
+    setState(() {
+      final title = (res['title'] ?? '').toString();
+      if (title.isNotEmpty) _titleController.text = title;
+      final desc = (res['description'] ?? '').toString();
+      if (desc.isNotEmpty) _descController.text = desc;
+      final cat = (res['category'] ?? '').toString();
+      if (_categories.contains(cat)) _selectedCategory = cat;
+      final cond = (res['condition'] ?? '').toString();
+      if (_conditionOptions.any((c) => c['key'] == cond)) _selectedCondition = cond;
+      final brand = (res['brand'] ?? '').toString();
+      if (brand.isNotEmpty) _brandController.text = brand;
+      if (_wishController.text.trim().isEmpty && res['suggestedWishes'] is List) {
+        _wishController.text =
+            (res['suggestedWishes'] as List).map((e) => e.toString()).join(', ');
+      }
+    });
+    Get.snackbar(
+      'Annonce pré-remplie ✨',
+      'Vérifiez le titre, la catégorie et l\'état à l\'étape suivante.',
+      backgroundColor: Colors.green.shade700,
+      colorText: Colors.white,
+    );
+  }
 
   // Form controllers
   final _titleController = TextEditingController();
@@ -461,7 +511,35 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
+        if (_previewBytes.any((b) => b != null))
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _isAnalyzing ? null : _runAiAutofill,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.accent, width: 1.3),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
+              ),
+              icon: _isAnalyzing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.accent),
+              label: Text(
+                _isAnalyzing ? 'Analyse de la photo…' : 'Remplir avec l\'IA ✨',
+                style: AppTypography.sans(
+                  size: 13.5,
+                  weight: FontWeight.w700,
+                  color: AppColors.accent,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

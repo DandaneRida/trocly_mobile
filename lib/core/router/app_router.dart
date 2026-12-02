@@ -18,6 +18,7 @@ import '../../features/meeting/presentation/screens/qr_screen.dart';
 import '../../features/meeting/presentation/screens/scan_qr_screen.dart';
 import '../../features/meeting/presentation/screens/review_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/profile/presentation/screens/public_profile_screen.dart';
 import '../../features/profile/presentation/screens/report_screen.dart';
 import '../../features/profile/presentation/screens/favorites_screen.dart';
 import '../../features/profile/presentation/screens/wishlist_screen.dart';
@@ -49,6 +50,7 @@ class AppRouter {
   static const String review = '/review/:meetingId';
 
   static const String profile = '/profile';
+  static const String publicProfile = '/user/:id';
   static const String report = '/report';
   static const String favorites = '/favorites';
   static const String wishlist = '/wishlist';
@@ -80,6 +82,7 @@ class AppRouter {
     GetPage(name: review, page: () => const ReviewScreen()),
 
     GetPage(name: profile, page: () => const ProfileScreen()),
+    GetPage(name: publicProfile, page: () => const PublicProfileScreen()),
     GetPage(name: report, page: () => const ReportScreen()),
     GetPage(name: favorites, page: () => const FavoritesScreen()),
     GetPage(name: wishlist, page: () => const WishlistScreen()),
