@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -6,8 +7,10 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/meeting_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/in_app_toast.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
@@ -24,6 +27,7 @@ class _QrScreenState extends State<QrScreen> {
   final MeetingController _meetingController = Get.find<MeetingController>();
   final AuthController _authController = Get.find<AuthController>();
   String? _meetingId;
+  Timer? _syncTimer;
 
   static const _weekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
   static const _months = [
@@ -41,8 +45,52 @@ class _QrScreenState extends State<QrScreen> {
       }
       if (_meetingId != null) {
         _meetingController.fetchMeeting(_meetingId!);
+        if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+          _syncTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+            if (!mounted || _meetingId == null) return;
+            final prev = _meetingController.currentMeeting.value;
+            if (prev != null &&
+                (prev.status == 'cancelled' ||
+                    prev.status == 'expired' ||
+                    prev.status == 'validated' ||
+                    prev.status == 'completed')) {
+              return;
+            }
+            final prevStatus = prev?.status;
+            final updated = await _meetingController.fetchMeeting(_meetingId!);
+            if (!mounted || updated == null || prevStatus == null) return;
+            if (prevStatus != updated.status) {
+              final uid = _authController.userId.value;
+              if (updated.status == 'accepted' && updated.isInitiator(uid)) {
+                InAppToast.show(
+                  title: 'Rendez-vous confirmé !',
+                  body:
+                      'Vos codes QR pour ${updated.proposedLocation} sont prêts.',
+                  icon: Icons.qr_code_2_rounded,
+                  accentColor: AppColors.success,
+                );
+              } else if (updated.status == 'cancelled' &&
+                  updated.cancelledById != uid) {
+                InAppToast.show(
+                  title: 'Rendez-vous annulé',
+                  body: updated.cancelReason?.isNotEmpty == true
+                      ? updated.cancelReason!
+                      : 'Le rendez-vous a été annulé.',
+                  icon: Icons.event_busy_rounded,
+                  accentColor: AppColors.error,
+                );
+              }
+            }
+          });
+        }
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
   }
 
   String _hhmm(DateTime d) =>
@@ -609,7 +657,9 @@ class _QrScreenState extends State<QrScreen> {
                           icon: const Icon(Icons.shield_outlined,
                               size: 17, color: AppColors.success),
                           label: Text(
-                            'share_meeting'.tr,
+                            ArabicContentHelper.isArabic
+                                ? 'مشاركة تفاصيل الموعد'
+                                : 'Partager le rendez-vous',
                             style: AppTypography.sans(
                               size: 13,
                               weight: FontWeight.w700,

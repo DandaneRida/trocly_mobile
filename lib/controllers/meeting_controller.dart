@@ -218,7 +218,6 @@ class MeetingController extends GetxController {
           offerMeetings[meeting.offerId] = meeting;
           offerMeetings.refresh();
         }
-        Get.snackbar('Rendez-vous proposé', 'Votre partenaire a été notifié.');
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
@@ -292,7 +291,6 @@ class MeetingController extends GetxController {
         currentMeeting.value = meeting;
         qrCodeData.value = meeting.myQrPayload(_auth.userId.value) ?? '';
         handleRealtimeMeetingUpdate(meeting);
-        Get.snackbar('Rendez-vous accepté', 'Les codes QR sont prêts.');
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
@@ -326,10 +324,6 @@ class MeetingController extends GetxController {
         qrCodeData.value = '';
         handleRealtimeMeetingUpdate(meeting);
         await fetchMyMeetings();
-        Get.snackbar(
-          'Rendez-vous annulé',
-          'Votre partenaire a reçu une notification d\'annulation.',
-        );
         return meeting;
       } else {
         final err = jsonDecode(resp.body);

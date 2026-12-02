@@ -20,7 +20,10 @@ class InAppToast {
   }) {
     dismiss();
 
-    final overlay = Get.key.currentState?.overlay;
+    OverlayState? overlay = Get.key.currentState?.overlay;
+    if (overlay == null && Get.overlayContext != null) {
+      overlay = Overlay.maybeOf(Get.overlayContext!, rootOverlay: true);
+    }
     if (overlay == null) return;
 
     late OverlayEntry entry;
