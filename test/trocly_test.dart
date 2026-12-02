@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,7 @@ import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/widgets/skeleton_loader.dart';
 import 'package:trocly_mobile/core/widgets/state_page.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/listing_detail_screen.dart';
+import 'package:trocly_mobile/features/feed/presentation/screens/search_screen.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/splash_screen.dart';
 import 'package:trocly_mobile/features/listings/presentation/screens/create_listing_screen.dart';
 import 'package:trocly_mobile/features/profile/presentation/screens/profile_screen.dart';
@@ -423,6 +425,152 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Langue : العربية (RTL)'), findsOneWidget);
+    });
+
+    test('ChatController.formatPreviewText and FR/AR report translations work cleanly', () {
+      expect(
+        ChatController.formatPreviewText('[PHOTO:https://cdn.trocly.ma/a.jpg]'),
+        '📷 Photo',
+      );
+      expect(
+        ChatController.formatPreviewText('[LIEU:Gare Casa-Voyageurs]'),
+        '📍 Gare Casa-Voyageurs',
+      );
+      expect(ChatController.formatPreviewText('Salam, disponible ?'), 'Salam, disponible ?');
+
+      final keys = AppTranslations().keys;
+      expect(keys['fr_MA']?['report_confidential'], isNotEmpty);
+      expect(keys['ar_MA']?['report_confidential'], isNotEmpty);
+      expect(keys['ar_MA']?['report_reason_fraud'], isNotEmpty);
+    });
+
+    testWidgets('QrScreen shows verified swap certificate when status is validated',
+        (WidgetTester tester) async {
+      final auth = Get.put(AuthController());
+      auth.userId.value = 'user-1';
+      auth.userName.value = 'Lhassan';
+      final meetings = Get.put(MeetingController());
+      meetings.currentMeeting.value = MeetingModel.fromJson({
+        'id': 'm-valid-cert-1234',
+        'offerId': 'o-1',
+        'initiator': {'id': 'user-1', 'displayName': 'Lhassan'},
+        'responder': {'id': 'user-2', 'displayName': 'Salma'},
+        'proposedLocation': 'Place El Hedim, Meknès',
+        'scheduledAt': '2026-12-03T15:00:00Z',
+        'expiresAt': '2026-12-03T17:00:00Z',
+        'status': 'validated',
+        'qrPayloadInitiator': 'qr-a',
+        'qrPayloadResponder': 'qr-b',
+        'initiatorScannedAt': '2026-12-03T15:05:00Z',
+        'responderScannedAt': '2026-12-03T15:06:00Z',
+      });
+
+      await tester.pumpWidget(const GetMaterialApp(home: QrScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Certificat d\'échange vérifié ✓'), findsOneWidget);
+      expect(find.text('Partager le certificat'), findsOneWidget);
+    });
+
+    testWidgets('ProposeOfferScreen updates Fairness Meter without displaying prices',
+        (WidgetTester tester) async {
+      final auth = Get.put(AuthController());
+      auth.userId.value = 'user-me';
+      final listings = Get.put(ListingsController());
+      Get.put(OffersController());
+
+      final target = ListingModel(
+        id: 'other-cam',
+        title: 'Appareil Photo',
+        description: '',
+        category: 'Électronique',
+        condition: 'tres_bon',
+        estimatedValue: 500,
+        city: 'Fès',
+        photos: const [],
+        status: 'active',
+        userId: 'user-other',
+      );
+
+      await tester.pumpWidget(GetMaterialApp(
+        home: const SizedBox.shrink(),
+        getPages: [
+          GetPage(name: '/propose', page: () => const ProposeOfferScreen()),
+        ],
+      ));
+      Get.toNamed('/propose', arguments: target);
+      await tester.pumpAndSettle();
+
+      // Injecter mes annonces après le fetchMyListings asynchrone de initState
+      listings.myListings.value = [
+        ListingModel(
+          id: 'my-bike',
+          title: 'Vélo Décathlon',
+          description: '',
+          category: 'Sport',
+          condition: 'tres_bon',
+          estimatedValue: 500,
+          city: 'Meknès',
+          photos: const [],
+          status: 'active',
+          userId: 'user-me',
+        ),
+      ];
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('indice d\'équité (sans prix affiché)'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.text('Vélo Décathlon'));
+      await tester.tap(find.text('Vélo Décathlon'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Échange très équilibré ✓'), findsOneWidget);
+      expect(find.textContaining('500'), findsNothing);
+      expect(find.textContaining('DH'), findsNothing);
+    });
+
+    testWidgets('SearchScreen toggles between List and Interactive FlutterMap mode',
+        (WidgetTester tester) async {
+      Get.put(AuthController());
+      Get.put(ChatController());
+      Get.put(OffersController());
+      Get.put(FavoritesController());
+      final listings = Get.put(ListingsController());
+      listings.listings.value = [
+        ListingModel(
+          id: 'l-map-1',
+          title: 'Guitare Acoustique',
+          description: '',
+          category: 'Livres',
+          condition: 'bon',
+          estimatedValue: 0,
+          city: 'Meknès',
+          photos: const [],
+          status: 'active',
+          userId: 'u-9',
+        ),
+      ];
+
+      await tester.pumpWidget(GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('fr', 'MA'),
+        home: const SearchScreen(),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FlutterMap), findsNothing);
+      expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.map_outlined));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+      expect(find.textContaining('annonce(s) sur la carte'), findsOneWidget);
     });
   });
 }
