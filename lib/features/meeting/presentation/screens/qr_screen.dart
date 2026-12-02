@@ -236,6 +236,7 @@ class _QrScreenState extends State<QrScreen> {
   @override
   Widget build(BuildContext context) {
     final uid = _authController.userId.value;
+    final isAr = ArabicContentHelper.isArabic;
 
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -245,7 +246,9 @@ class _QrScreenState extends State<QrScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
           onPressed: () => Get.back(),
         ),
-        title: const TroclyAppBarTitle(pageTitle: 'Rendez-vous'),
+        title: TroclyAppBarTitle(
+          pageTitle: isAr ? 'الموعد ورمز QR' : 'Rendez-vous',
+        ),
         centerTitle: false,
       ),
       body: Obx(() {
@@ -627,6 +630,85 @@ class _QrScreenState extends State<QrScreen> {
 
                     const SizedBox(height: 22),
 
+                    // Digital Swap Certificate when both QR codes are validated
+                    if (isValidated) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF6EE),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.verified_rounded,
+                                    size: 22, color: AppColors.success),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    isAr
+                                        ? 'شهادة مقايضة موثّقة ✓'
+                                        : 'Certificat d\'échange vérifié ✓',
+                                    style: AppTypography.serif(
+                                      size: 18,
+                                      color: AppColors.success,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              isAr
+                                  ? 'المرجع: ${_shortRef(meeting.id)}\nالمكان: ${meeting.proposedLocation}\nالشريك: $partnerName\nالتاريخ: ${dt.day}/${dt.month}/${dt.year} · ${_hhmm(dt)}'
+                                  : 'Réf : ${_shortRef(meeting.id)}\nLieu : ${meeting.proposedLocation}\nPartenaire : $partnerName\nDate : ${dt.day}/${dt.month}/${dt.year} à ${_hhmm(dt)}',
+                              style: AppTypography.sans(
+                                size: 12.5,
+                                color: AppColors.ink,
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    final certText =
+                                        'TROCLY · CERTIFICAT D\'ÉCHANGE VÉRIFIÉ\n'
+                                        'Référence : ${_shortRef(meeting.id)}\n'
+                                        'Partenaires : ${_authController.userName.value} ⇄ $partnerName\n'
+                                        'Lieu : ${meeting.proposedLocation}\n'
+                                        'Date : ${dt.day}/${dt.month}/${dt.year} ${_hhmm(dt)}';
+                                    Share.share(certText, subject: 'Certificat Trocly ${_shortRef(meeting.id)}');
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: AppColors.success),
+                                    foregroundColor: AppColors.success,
+                                  ),
+                                  icon: const Icon(Icons.ios_share_rounded, size: 16),
+                                  label: Text(
+                                    isAr ? 'مشاركة الشهادة' : 'Partager le certificat',
+                                    style: AppTypography.sans(
+                                      size: 12,
+                                      weight: FontWeight.w700,
+                                      color: AppColors.success,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     // Double-scan checklist (D3)
                     if (meeting.status != 'proposed' && !isCancelled) ...[
                       _checkRow(
@@ -701,13 +783,15 @@ class _QrScreenState extends State<QrScreen> {
                   top: false,
                   child: isValidated
                       ? PrimaryButton(
-                          label: 'Laisser un avis à $partnerName',
+                          label: isAr
+                              ? 'تقييم الشريك $partnerName'
+                              : 'Laisser un avis à $partnerName',
                           icon: Icons.star_outline_rounded,
                           backgroundColor: AppColors.success,
                           onPressed: () => Get.toNamed('/review/${meeting.id}', arguments: meeting),
                         )
                       : PrimaryButton(
-                          label: 'Scanner son code',
+                          label: isAr ? 'مسح رمز الشريك' : 'Scanner son code',
                           icon: Icons.qr_code_scanner_rounded,
                           onPressed: () async {
                             await Get.toNamed('/scan-qr/${meeting.id}');

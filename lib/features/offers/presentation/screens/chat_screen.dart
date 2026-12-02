@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/constants/api_constants.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
@@ -347,6 +349,73 @@ class _ChatScreenState extends State<ChatScreen> {
     _chatController.sendMessage(_offerId!, text);
     _chatController.setTyping(_offerId!, false);
     _textController.clear();
+  }
+
+  Future<void> _sendQuickPhoto() async {
+    if (_offerId == null) return;
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1000,
+      imageQuality: 82,
+    );
+    if (picked == null) return;
+    final listingsCtrl = Get.isRegistered<ListingsController>()
+        ? Get.find<ListingsController>()
+        : Get.put(ListingsController());
+    final url = await listingsCtrl.uploadImage(picked);
+    if (url != null && url.isNotEmpty) {
+      await _chatController.sendMessage(_offerId!, '[PHOTO:$url]');
+    }
+  }
+
+  void _sendSafeSpotMenu() {
+    if (_offerId == null) return;
+    final isAr = ArabicContentHelper.isArabic;
+    final spots = [
+      'Gare ONCF Meknès Al Amir',
+      'Campus ENSAM Meknès — Marjane',
+      'Borj Fez Mall',
+      'Gare TGV Casa-Voyageurs',
+      'Gare Rabat-Agdal',
+      'Gare ONCF Marrakech — Guéliz',
+    ];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isAr ? 'اقتراح نقطة التقاء آمنة' : 'Partager un lieu sûr',
+                style: AppTypography.serif(size: 19),
+              ),
+              const SizedBox(height: 10),
+              ...spots.map(
+                (s) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.location_on_outlined,
+                      color: AppColors.accent),
+                  title: Text(s,
+                      style: AppTypography.sans(
+                          size: 13.5, weight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _chatController.sendMessage(_offerId!, '[LIEU:$s]');
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   /// Phase 1.2 — Contre-proposition directe depuis le chat (Écran 14)
@@ -872,14 +941,62 @@ class _ChatScreenState extends State<ChatScreen> {
                         crossAxisAlignment:
                             isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            msg.content,
-                            style: AppTypography.sans(
-                              size: 13.5,
-                              color: isMe ? Colors.white : AppColors.ink,
-                              height: 1.35,
+                          if (msg.content.startsWith('[PHOTO:') &&
+                              msg.content.endsWith(']')) ...[
+                            Builder(builder: (_) {
+                              final raw = msg.content.substring(7, msg.content.length - 1);
+                              final full = raw.startsWith('http')
+                                  ? raw
+                                  : '${ApiConstants.baseUrl}${raw.startsWith('/') ? raw : '/$raw'}';
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  full,
+                                  width: 195,
+                                  height: 165,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Text(
+                                    '📷 Photo',
+                                    style: AppTypography.sans(
+                                      size: 13,
+                                      color: isMe ? Colors.white : AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ] else if (msg.content.startsWith('[LIEU:') &&
+                              msg.content.endsWith(']')) ...[
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 16,
+                                  color: isMe ? Colors.white : AppColors.accent,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    msg.content.substring(6, msg.content.length - 1),
+                                    style: AppTypography.sans(
+                                      size: 13,
+                                      weight: FontWeight.w700,
+                                      color: isMe ? Colors.white : AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
+                          ] else
+                            Text(
+                              msg.content,
+                              style: AppTypography.sans(
+                                size: 13.5,
+                                color: isMe ? Colors.white : AppColors.ink,
+                                height: 1.35,
+                              ),
+                            ),
                           const SizedBox(height: 3),
                           Row(
                             mainAxisSize: MainAxisSize.min,
@@ -938,6 +1055,18 @@ class _ChatScreenState extends State<ChatScreen> {
                         }
                       },
                     ),
+                  IconButton(
+                    icon: const Icon(Icons.photo_camera_outlined,
+                        size: 20, color: AppColors.textSecondary),
+                    tooltip: ArabicContentHelper.isArabic ? 'إرسال صورة' : 'Envoyer une photo',
+                    onPressed: _sendQuickPhoto,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.location_on_outlined,
+                        size: 20, color: AppColors.textSecondary),
+                    tooltip: ArabicContentHelper.isArabic ? 'نقطة آمنة' : 'Partager un lieu sûr',
+                    onPressed: _sendSafeSpotMenu,
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _textController,

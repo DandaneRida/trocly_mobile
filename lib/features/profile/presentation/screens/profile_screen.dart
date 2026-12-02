@@ -1,10 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/favorites_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../controllers/meeting_controller.dart';
 import '../../../../controllers/reviews_controller.dart';
+import '../../../../core/constants/api_constants.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -29,6 +33,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final MeetingController _meetings = Get.find<MeetingController>();
 
   int _selectedTab = 0;
+  double _co2SavedKg = 0;
+  double _wasteAvoidedKg = 0;
+  List<Map<String, dynamic>> _badges = [];
 
   @override
   void initState() {
@@ -45,24 +52,247 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _meetings.fetchMyMeetings(),
       if (_auth.userId.value.isNotEmpty)
         _reviews.fetchUserStats(_auth.userId.value),
+      _fetchEcoAndBadges(),
     ]);
   }
 
+  Future<void> _fetchEcoAndBadges() async {
+    final uid = _auth.userId.value;
+    if (uid.isEmpty) return;
+    try {
+      final resp = await http.get(
+        Uri.parse('${ApiConstants.baseUrl}/users/$uid/public-profile'),
+      );
+      if (resp.statusCode == 200 && mounted) {
+        final d = jsonDecode(resp.body);
+        if (d is Map) {
+          final eco = d['eco'] is Map ? d['eco'] as Map : {};
+          final rawBadges = d['badges'] is List ? d['badges'] as List : [];
+          setState(() {
+            _co2SavedKg = (eco['co2SavedKg'] as num?)?.toDouble() ?? 0;
+            _wasteAvoidedKg = (eco['wasteAvoidedKg'] as num?)?.toDouble() ?? 0;
+            _badges = rawBadges
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openEditProfileSheet() async {
+    final isAr = ArabicContentHelper.isArabic;
+    final nameCtrl = TextEditingController(text: _auth.userName.value);
+    String chosenCity = _auth.selectedCity.value.isNotEmpty
+        ? _auth.selectedCity.value
+        : 'Meknès';
+    String uploadedPhoto = _auth.userPhoto.value;
+    bool uploading = false;
+    bool saving = false;
+
+    final cityList = AuthController.cityIdMap.keys.toList();
+    if (!cityList.contains(chosenCity)) chosenCity = cityList.first;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final avatarFull = uploadedPhoto.isNotEmpty
+              ? (uploadedPhoto.startsWith('http')
+                  ? uploadedPhoto
+                  : '${ApiConstants.baseUrl}$uploadedPhoto')
+              : '';
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              22,
+              16,
+              22,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderStrong,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    isAr ? 'تعديل الملف الشخصي' : 'Modifier mon profil',
+                    style: AppTypography.serif(size: 21),
+                  ),
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: AppColors.accentLight,
+                          backgroundImage: avatarFull.isNotEmpty
+                              ? NetworkImage(avatarFull)
+                              : null,
+                          child: avatarFull.isEmpty
+                              ? const Icon(Icons.person_rounded,
+                                  size: 36, color: AppColors.accent)
+                              : null,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: InkWell(
+                            onTap: uploading
+                                ? null
+                                : () async {
+                                    final picked = await ImagePicker().pickImage(
+                                      source: ImageSource.gallery,
+                                      maxWidth: 600,
+                                      imageQuality: 85,
+                                    );
+                                    if (picked == null) return;
+                                    setModalState(() => uploading = true);
+                                    final url =
+                                        await _listings.uploadImage(picked);
+                                    if (ctx.mounted) {
+                                      setModalState(() {
+                                        uploading = false;
+                                        if (url != null) uploadedPhoto = url;
+                                      });
+                                    }
+                                  },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                color: AppColors.accent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: uploading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.camera_alt_rounded,
+                                      size: 14, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('fullname_label'.tr,
+                      style: AppTypography.sans(
+                          size: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(hintText: 'fullname_hint'.tr),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('city_label'.tr,
+                      style: AppTypography.sans(
+                          size: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: chosenCity,
+                        isExpanded: true,
+                        items: cityList
+                            .map((c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(ArabicContentHelper.translateCity(c)),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => chosenCity = v);
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  PrimaryButton(
+                    label: 'save'.tr,
+                    isLoading: saving,
+                    onPressed: () async {
+                      if (nameCtrl.text.trim().length < 2) return;
+                      setModalState(() => saving = true);
+                      final ok = await _auth.updateOwnProfile(
+                        displayName: nameCtrl.text,
+                        city: chosenCity,
+                        photoUrl: uploadedPhoto,
+                      );
+                      if (ctx.mounted) {
+                        setModalState(() => saving = false);
+                        if (ok) {
+                          Navigator.pop(ctx);
+                          _listings.changeCity(chosenCity);
+                          Get.snackbar(
+                            'success'.tr,
+                            isAr
+                                ? 'تم تحديث ملفك الشخصي'
+                                : 'Profil mis à jour !',
+                            backgroundColor: AppColors.success,
+                            colorText: Colors.white,
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    nameCtrl.dispose();
+  }
+
   void _confirmLogout() {
+    final isAr = ArabicContentHelper.isArabic;
     Get.dialog(
       AlertDialog(
         backgroundColor: AppColors.paper,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Se déconnecter ?', style: AppTypography.serif(size: 20)),
+        title: Text(
+          isAr ? 'تسجيل الخروج؟' : 'Se déconnecter ?',
+          style: AppTypography.serif(size: 20),
+        ),
         content: Text(
-          'Vous reviendrez en mode invité. Vous pourrez vous reconnecter à tout moment avec votre numéro WhatsApp.',
+          isAr
+              ? 'ستعود إلى وضع الضيف. يمكنك تسجيل الدخول في أي وقت.'
+              : 'Vous reviendrez en mode invité. Vous pourrez vous reconnecter à tout moment.',
           style: AppTypography.sans(
               size: 13, color: AppColors.textSecondary, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
-            child: Text('Annuler',
+            child: Text('cancel'.tr,
                 style: AppTypography.sans(
                     color: AppColors.textSecondary, weight: FontWeight.w600)),
           ),
@@ -72,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _auth.logout();
             },
             child: Text(
-              'Se déconnecter',
+              'logout'.tr,
               style: AppTypography.sans(
                   color: AppColors.error, weight: FontWeight.w700),
             ),
@@ -119,10 +349,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (_auth.authToken.value.isEmpty) {
           return StatePage(
             type: StatePageType.emptyResults,
-            customTitle: 'Connectez-vous à votre profil',
-            customMessage:
-                'Consultez vos propres annonces, votre score de confiance, vos rendez-vous QR et vos avis.',
-            actionLabel: 'Se connecter',
+            customTitle: 'login_profile_title'.tr,
+            customMessage: 'login_profile_sub'.tr,
+            actionLabel: 'sign_in'.tr,
             onAction: () {
               _auth.setPendingRedirect('/profile');
               Get.toNamed('/login');
@@ -167,15 +396,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             border: Border.all(
                                 color: AppColors.surface, width: 4),
                             boxShadow: AppColors.cardShadow,
+                            image: _auth.userPhoto.value.isNotEmpty
+                                ? DecorationImage(
+                                    image: NetworkImage(
+                                      _auth.userPhoto.value.startsWith('http')
+                                          ? _auth.userPhoto.value
+                                          : '${ApiConstants.baseUrl}${_auth.userPhoto.value}',
+                                    ),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
                           ),
                           alignment: Alignment.center,
-                          child: Text(
-                            initials.isEmpty ? 'T' : initials,
-                            style: AppTypography.serif(
-                              size: 28,
-                              color: AppColors.ink,
-                            ),
-                          ),
+                          child: _auth.userPhoto.value.isEmpty
+                              ? Text(
+                                  initials.isEmpty ? 'T' : initials,
+                                  style: AppTypography.serif(
+                                    size: 28,
+                                    color: AppColors.ink,
+                                  ),
+                                )
+                              : null,
                         ),
                         Positioned(
                           bottom: 0,
@@ -199,17 +440,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Text(displayName, style: AppTypography.serif(size: 22)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(displayName, style: AppTypography.serif(size: 22)),
+                        const SizedBox(width: 6),
+                        InkWell(
+                          onTap: _openEditProfileSheet,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: AppColors.accentLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.edit_outlined,
+                              size: 15,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      '${_auth.selectedCity.value}${_auth.phone.value.isNotEmpty ? ' · ${_auth.phone.value}' : ''}',
+                      '${ArabicContentHelper.translateCity(_auth.selectedCity.value)}${_auth.phone.value.isNotEmpty && !_auth.phone.value.startsWith('google:') ? ' · ${_auth.phone.value}' : (_auth.email.value.isNotEmpty ? ' · ${_auth.email.value}' : '')}',
                       style: AppTypography.sans(
                           size: 12.5, color: AppColors.textSecondary),
+                    ),
+                    if (_badges.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: _badges.map((b) {
+                          final isAr = ArabicContentHelper.isArabic;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentLight,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              (isAr ? b['labelAr'] : b['labelFr']).toString(),
+                              style: AppTypography.sans(
+                                size: 11,
+                                weight: FontWeight.w700,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Carte Impact Écologique CO2 (Feature 4)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF6EE),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.28)),
+                ),
+                child: Row(
+                  children: [
+                    const Text('🌱', style: TextStyle(fontSize: 26)),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ArabicContentHelper.isArabic
+                                ? 'أثرك البيئي الشخصي'
+                                : 'Votre impact écologique',
+                            style: AppTypography.sans(
+                              size: 13,
+                              weight: FontWeight.w800,
+                              color: AppColors.success,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            ArabicContentHelper.isArabic
+                                ? '$_co2SavedKg كغ CO₂ موفرة · $_wasteAvoidedKg كغ نفايات أقل'
+                                : '$_co2SavedKg kg CO₂ évités · $_wasteAvoidedKg kg de déchets évités',
+                            style: AppTypography.sans(
+                              size: 12,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
               // Carte blanche stats de confiance (3 colonnes)
               Container(
@@ -446,11 +781,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Column(
           children: [
-            Text('Aucune annonce publiée',
-                style: AppTypography.serif(size: 17)),
+            Text('no_listings_title'.tr, style: AppTypography.serif(size: 17)),
             const SizedBox(height: 6),
             Text(
-              'Ajoutez un objet pour commencer à proposer des échanges.',
+              'no_listings_sub'.tr,
               textAlign: TextAlign.center,
               style:
                   AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
@@ -552,7 +886,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Center(
           child: Text(
-            'Aucun rendez-vous enregistré pour le moment.',
+            ArabicContentHelper.isArabic
+                ? 'لا توجد مواعيد مسجلة حالياً.'
+                : 'Aucun rendez-vous enregistré pour le moment.',
             style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
           ),
         ),
@@ -686,7 +1022,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Center(
           child: Text(
-            'Aucun avis reçu pour le moment.',
+            ArabicContentHelper.isArabic
+                ? 'لا توجد تقييمات مستلمة حتى الآن.'
+                : 'Aucun avis reçu pour le moment.',
             style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
           ),
         ),

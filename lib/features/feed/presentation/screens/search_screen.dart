@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -23,6 +25,20 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _selectedCategory;
   String? _selectedCondition;
   String? _selectedCity;
+  bool _mapMode = false;
+
+  static const Map<String, LatLng> _cityCoords = {
+    'Meknès': LatLng(33.8935, -5.5473),
+    'Fès': LatLng(34.0331, -5.0003),
+    'Rabat': LatLng(34.0209, -6.8416),
+    'Casablanca': LatLng(33.5731, -7.5898),
+    'Marrakech': LatLng(31.6295, -7.9811),
+    'Tanger': LatLng(35.7595, -5.8340),
+    'Agadir': LatLng(30.4278, -9.5981),
+    'Oujda': LatLng(34.6814, -1.9086),
+    'Kénitra': LatLng(34.2610, -6.5802),
+    'Tétouan': LatLng(35.5785, -5.3684),
+  };
 
   final List<String> _categories = const [
     'Tous',
@@ -95,6 +111,16 @@ class _SearchScreenState extends State<SearchScreen> {
       appBar: AppBar(
         title: TroclyAppBarTitle(pageTitle: 'nav_explore'.tr),
         actions: [
+          IconButton(
+            tooltip: _mapMode
+                ? (ArabicContentHelper.isArabic ? 'عرض القائمة' : 'Vue Liste')
+                : (ArabicContentHelper.isArabic ? 'خريطة تفاعلية' : 'Vue Carte'),
+            icon: Icon(
+              _mapMode ? Icons.grid_view_rounded : Icons.map_outlined,
+              color: AppColors.accent,
+            ),
+            onPressed: () => setState(() => _mapMode = !_mapMode),
+          ),
           TextButton(
             onPressed: _reset,
             child: Text(
@@ -217,6 +243,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   onAction: _reset,
                 );
               }
+              if (_mapMode) {
+                return _buildInteractiveMap(_listingsController.listings);
+              }
               return GridView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -242,6 +271,155 @@ class _SearchScreenState extends State<SearchScreen> {
             }),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInteractiveMap(List<ListingModel> items) {
+    final isAr = ArabicContentHelper.isArabic;
+    final center = (_selectedCity != null && _cityCoords.containsKey(_selectedCity))
+        ? _cityCoords[_selectedCity!]!
+        : const LatLng(33.8935, -5.5473);
+
+    final markers = <Marker>[];
+    for (int i = 0; i < items.length && i < 40; i++) {
+      final item = items[i];
+      final base = _cityCoords[item.city] ?? const LatLng(33.8935, -5.5473);
+      // Slight deterministic spiral offset so multiple listings in the same city stay clickable
+      final latOff = ((i % 5) - 2) * 0.008;
+      final lngOff = (((i ~/ 5) % 5) - 2) * 0.010;
+      markers.add(
+        Marker(
+          point: LatLng(base.latitude + latOff, base.longitude + lngOff),
+          width: 44,
+          height: 44,
+          child: GestureDetector(
+            onTap: () => _showMapListingSheet(item),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: AppColors.coralShadow,
+              ),
+              child: const Icon(
+                Icons.swap_horiz_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: center,
+            initialZoom: _selectedCity != null && _selectedCity != 'Toutes' ? 11.5 : 6.2,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.ensam.trocly',
+            ),
+            MarkerLayer(markers: markers),
+          ],
+        ),
+        Positioned(
+          top: 12,
+          left: 16,
+          right: 16,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: AppColors.cardShadow,
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.location_on_rounded, size: 17, color: AppColors.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isAr
+                        ? '${items.length} إعلان على الخريطة · اضغط على أي رمز'
+                        : '${items.length} annonce(s) sur la carte · Appuyez sur un repère',
+                    style: AppTypography.sans(size: 12, weight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showMapListingSheet(ListingModel item) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: 78,
+                  height: 78,
+                  color: AppColors.imagePlaceholder,
+                  child: item.photos.isNotEmpty
+                      ? Image.network(item.photos.first, fit: BoxFit.cover)
+                      : const Icon(Icons.inventory_2_outlined,
+                          color: AppColors.textSecondary),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.localizedTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.sans(size: 15, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${item.localizedCategory} · ${item.localizedCity}',
+                      style: AppTypography.sans(size: 12, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        Get.toNamed('/listing/${item.id}', arguments: item);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: Text(
+                        ArabicContentHelper.isArabic ? 'عرض الإعلان' : 'Voir l\'annonce',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

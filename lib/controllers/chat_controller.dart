@@ -230,6 +230,40 @@ class ChatController extends GetxController {
     }
   }
 
+  static String formatPreviewText(String raw) {
+    if (raw.startsWith('[PHOTO:')) return '📷 Photo';
+    if (raw.startsWith('[LIEU:')) {
+      return '📍 ${raw.substring(6, raw.endsWith(']') ? raw.length - 1 : raw.length)}';
+    }
+    return raw;
+  }
+
+  void _updateConversationPreview(
+    String offerId,
+    String lastMsg, {
+    bool incrementUnread = false,
+  }) {
+    final idx = conversations.indexWhere((c) => c.offerId == offerId);
+    if (idx != -1) {
+      final old = conversations[idx];
+      final updated = ConversationModel(
+        offerId: old.offerId,
+        otherUserId: old.otherUserId,
+        otherUserName: old.otherUserName,
+        lastMessage: formatPreviewText(lastMsg),
+        offerStatus: old.offerStatus,
+        soulte: old.soulte,
+        isResponder: old.isResponder,
+        itemSummary: old.itemSummary,
+        lastMessageAt: DateTime.now(),
+        unreadCount: incrementUnread ? old.unreadCount + 1 : 0,
+      );
+      conversations.removeAt(idx);
+      conversations.insert(0, updated);
+      conversations.refresh();
+    }
+  }
+
   Future<void> markOfferRead(String offerId) async {
     if (_auth.authToken.value.isEmpty) return;
     try {
@@ -311,8 +345,13 @@ class ChatController extends GetxController {
         if (data is Map) {
           final map = Map<String, dynamic>.from(data);
           final offerId = map['offerId']?.toString() ?? '';
+          final msg = ChatMessage.fromJson(map, _currentUserId);
+          _updateConversationPreview(
+            offerId,
+            msg.content,
+            incrementUnread: !msg.isOwn && _activeOfferId != offerId,
+          );
           if (_activeOfferId != null && offerId == _activeOfferId) {
-            final msg = ChatMessage.fromJson(map, _currentUserId);
             if (!messages.any((m) => m.id == msg.id && msg.id.isNotEmpty)) {
               messages.add(msg);
             }
@@ -338,10 +377,11 @@ class ChatController extends GetxController {
         // If user is NOT currently viewing this exact chat -> increment unread badge + show 4s top toast!
         if (_activeOfferId != offerId) {
           unreadCount.value = unreadCount.value + 1;
+          _updateConversationPreview(offerId, content, incrementUnread: true);
           fetchConversations();
           InAppToast.show(
             title: senderName,
-            body: content,
+            body: formatPreviewText(content),
             icon: Icons.chat_bubble_rounded,
             accentColor: AppColors.accent,
             onTap: () {

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../controllers/offers_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -58,6 +59,123 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
     return _targetListing != null &&
         uid.isNotEmpty &&
         _targetListing!.userId == uid;
+  }
+
+  Widget _buildFairnessMeter(List<ListingModel> myItems) {
+    final isAr = ArabicContentHelper.isArabic;
+    if (_selectedIds.isEmpty || _targetListing == null) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.paper,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.balance_rounded, size: 18, color: AppColors.textSecondary),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                isAr
+                    ? 'اختر غرضاً واحداً على الأقل لحساب مؤشر توازن المقايضة'
+                    : 'Sélectionnez un objet pour calculer l\'indice d\'équité (sans prix affiché).',
+                style: AppTypography.sans(size: 12, color: AppColors.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final offeredSum = myItems
+        .where((i) => _selectedIds.contains(i.id))
+        .fold<double>(0, (s, i) => s + (i.estimatedValue > 0 ? i.estimatedValue : 300));
+    final targetVal =
+        _targetListing!.estimatedValue > 0 ? _targetListing!.estimatedValue : 300.0;
+    final ratio = (offeredSum / targetVal).clamp(0.15, 2.0);
+    final int score = (100 - ((ratio - 1.0).abs() * 70)).round().clamp(30, 99);
+
+    late String badge;
+    late String hint;
+    late Color color;
+    late Color bg;
+
+    if (ratio >= 0.8 && ratio <= 1.25) {
+      badge = isAr ? 'تبادل متوازن جداً ✓' : 'Échange très équilibré ✓';
+      hint = isAr
+          ? 'القيمة التقديرية للأغراض متقاربة جداً.'
+          : 'Les objets proposés ont une équivalence idéale.';
+      color = AppColors.success;
+      bg = AppColors.successLight;
+    } else if (ratio < 0.8) {
+      badge = isAr ? 'فرق بسيط — يُنصح بـ Soulte' : 'Léger écart · Soulte conseillée';
+      hint = isAr
+          ? 'أضف غرضاً ثانياً أو فعّل خيار «فرق مالي ممكن» أدناه.'
+          : 'Ajoutez un 2ᵉ objet ou activez « Soulte possible » ci-dessous.';
+      color = AppColors.accent;
+      bg = AppColors.accentLight;
+    } else {
+      badge = isAr ? 'عرض سخي منك ⭐' : 'Offre généreuse ⭐';
+      hint = isAr
+          ? 'قيمة أغراضك تفوق المطلوب — يمكنك طلب فرق مالي.'
+          : 'Votre proposition a une forte valeur d\'échange.';
+      color = const Color(0xFF1E88E5);
+      bg = const Color(0xFFE8F2FC);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.balance_rounded, size: 17, color: color),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  badge,
+                  style: AppTypography.sans(
+                    size: 13,
+                    weight: FontWeight.w800,
+                    color: color,
+                  ),
+                ),
+              ),
+              Text(
+                '$score%',
+                style: AppTypography.sans(
+                  size: 12.5,
+                  weight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: score / 100.0,
+              minHeight: 6,
+              backgroundColor: Colors.white.withValues(alpha: 0.7),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hint,
+            style: AppTypography.sans(size: 11.5, color: AppColors.ink),
+          ),
+        ],
+      ),
+    );
   }
 
   String get _summaryLine {
@@ -342,7 +460,12 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                       );
                     }),
 
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
+
+                    // Jauge d'équité IA sans prix (Feature 2)
+                    Obx(() => _buildFairnessMeter(_eligibleMyListings)),
+
+                    const SizedBox(height: 14),
 
                     // Interrupteur « Soulte possible » (Wireframe Écran 13 — aucun prix affiché ni stocké)
                     Container(

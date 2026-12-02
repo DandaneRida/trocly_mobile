@@ -16,6 +16,7 @@ class AuthController extends GetxController {
   var phone = ''.obs;
   var otp = ''.obs;
   var userName = ''.obs;
+  var userPhoto = ''.obs;
   var selectedCity = 'Meknès'.obs;
   var whatsappVerified = false.obs;
   var authToken = ''.obs;
@@ -172,6 +173,7 @@ class AuthController extends GetxController {
   void _hydrateFromUserMap(Map u) {
     if (u['id'] != null) userId.value = u['id'].toString();
     if (u['displayName'] != null) userName.value = u['displayName'].toString();
+    if (u['photo'] != null) userPhoto.value = u['photo'].toString();
     if (u['email'] != null) email.value = u['email'].toString();
     if (u['whatsappNumber'] != null) phone.value = u['whatsappNumber'].toString();
     if (u['whatsappVerified'] is bool) {
@@ -311,6 +313,55 @@ class AuthController extends GetxController {
 
     FcmService.initAndSyncToken();
     await _navigateAfterAuth();
+  }
+
+  /// Update own displayName, city or avatar photo via PATCH /users/me
+  Future<bool> updateOwnProfile({
+    required String displayName,
+    required String city,
+    String? photoUrl,
+  }) async {
+    if (authToken.value.isEmpty) return false;
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      final resp = await client.patch(
+        Uri.parse('$apiUrl/users/me'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${authToken.value}',
+        },
+        body: jsonEncode({
+          'displayName': displayName.trim(),
+          'cityId': cityIdMap[city] ?? 1,
+          if (photoUrl != null && photoUrl.trim().isNotEmpty)
+            'photo': photoUrl.trim(),
+        }),
+      );
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if (data is Map) {
+          _hydrateFromUserMap(data);
+          await _persistSession(
+            access: authToken.value,
+            refresh: refreshToken.value,
+            id: userId.value,
+            name: userName.value,
+            mail: email.value,
+            phoneNum: phone.value,
+            city: selectedCity.value,
+          );
+        }
+        return true;
+      }
+      final err = resp.body.isNotEmpty ? jsonDecode(resp.body) : {};
+      errorMessage.value = err['message']?.toString() ?? 'Mise à jour impossible.';
+    } catch (e) {
+      errorMessage.value = 'Erreur réseau : $e';
+    } finally {
+      isLoading.value = false;
+    }
+    return false;
   }
 
   /// 1-Click Google Sign-In (zero password, zero OTP, honors pending redirect!)
