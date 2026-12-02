@@ -49,6 +49,43 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
       appBar: AppBar(
         title: TroclyAppBarTitle(pageTitle: 'nav_messages'.tr),
         automaticallyImplyLeading: false,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Center(
+              child: GestureDetector(
+                onTap: () => Get.toNamed('/cycles'),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentLight,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.hub_rounded,
+                          size: 15, color: AppColors.accent),
+                      const SizedBox(width: 5),
+                      Text(
+                        ArabicContentHelper.isArabic ? 'مقايضة 3' : 'Troc à 3',
+                        style: AppTypography.sans(
+                          size: 12,
+                          weight: FontWeight.w700,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(44),
           child: Container(

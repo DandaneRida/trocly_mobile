@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'auth_controller.dart';
+import 'cycles_controller.dart';
 import 'meeting_controller.dart';
 import '../core/constants/api_constants.dart';
 import '../core/theme/app_colors.dart';
@@ -412,6 +413,56 @@ class ChatController extends GetxController {
           typingUsers.value = List<String>.from(data['typingUsers'])
               .where((u) => u != _currentUserId)
               .toList();
+        }
+      });
+
+      socket.on('cycle-updated', (data) {
+        if (data is! Map) return;
+        final map = Map<String, dynamic>.from(data);
+        final action = map['action']?.toString() ?? '';
+        final actorId = map['actorId']?.toString() ?? '';
+        final actorName = map['actorName']?.toString() ?? 'Membre';
+        final rawCycle = map['cycle'];
+        if (rawCycle is! Map) return;
+
+        final parsed =
+            CycleModel.fromJson(Map<String, dynamic>.from(rawCycle));
+        if (Get.isRegistered<CyclesController>()) {
+          Get.find<CyclesController>().handleRealtimeCycleUpdate(parsed);
+        }
+
+        if (actorId.isNotEmpty && actorId == _currentUserId) return;
+
+        if (action == 'proposed') {
+          InAppToast.show(
+            title: 'Échange à 3 proposé ! 🔄',
+            body: '$actorName vous invite dans un cycle triangulaire.',
+            icon: Icons.hub_rounded,
+            accentColor: AppColors.accent,
+            onTap: () => Get.toNamed('/cycle/${parsed.id}'),
+          );
+        } else if (action == 'accepted') {
+          InAppToast.show(
+            title: parsed.status == 'accepted'
+                ? 'Cycle à 3 confirmé (3/3) ! ✅'
+                : 'Validation reçue (${parsed.acceptedCount}/3)',
+            body: '$actorName a accepté sa part de l\'échange à 3.',
+            icon: Icons.verified_rounded,
+            accentColor: AppColors.success,
+            onTap: () => Get.toNamed('/cycle/${parsed.id}'),
+          );
+        } else if (action == 'message') {
+          if (Get.currentRoute != '/cycle/${parsed.id}') {
+            InAppToast.show(
+              title: 'Salon à 3 · $actorName',
+              body: parsed.messages.isNotEmpty
+                  ? (parsed.messages.last['content'] ?? '').toString()
+                  : 'Nouveau message',
+              icon: Icons.forum_rounded,
+              accentColor: AppColors.accent,
+              onTap: () => Get.toNamed('/cycle/${parsed.id}'),
+            );
+          }
         }
       });
 

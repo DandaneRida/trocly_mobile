@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
+import '../../../../controllers/cycles_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../controllers/notifications_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
@@ -48,6 +49,9 @@ class _FeedScreenState extends State<FeedScreen> {
       _listingsController.fetchListings();
       _listingsController.fetchSmartMatches();
       _notifController.fetchUnreadCount();
+      if (Get.isRegistered<CyclesController>()) {
+        Get.find<CyclesController>().refreshAll();
+      }
     });
   }
 
@@ -611,6 +615,125 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 );
               }),
+
+              // 3-Way Triangular Barter Cycle Discovery Banner (A -> B -> C -> A)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  child: Obx(() {
+                    final loggedIn = _authController.authToken.value.isNotEmpty;
+                    final cyclesCtrl = Get.isRegistered<CyclesController>()
+                        ? Get.find<CyclesController>()
+                        : null;
+                    final count = cyclesCtrl != null
+                        ? cyclesCtrl.discoveredCycles.length
+                        : 0;
+                    final isAr = ArabicContentHelper.isArabic;
+
+                    return GestureDetector(
+                      onTap: () {
+                        if (!loggedIn) {
+                          _authController.setPendingRedirect('/cycles');
+                          Get.toNamed('/login');
+                        } else {
+                          Get.toNamed('/cycles');
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.28),
+                          ),
+                          boxShadow: AppColors.cardShadow,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AppColors.accentLight,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.hub_rounded,
+                                size: 20,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          isAr
+                                              ? 'مقايضة ثلاثية ذكية (A ⇄ B ⇄ C)'
+                                              : 'Échange à 3 · Cycles A ⇄ B ⇄ C',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.sans(
+                                            size: 13,
+                                            weight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      if (count > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.accent,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            '$count',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isAr
+                                        ? 'اكتشف دورات التبادل بين 3 أعضاء عندما لا يكفي التبادل الثنائي'
+                                        : 'Quand A veut B, B veut C et C veut A — échangez à trois !',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.sans(
+                                      size: 11.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 19,
+                              color: AppColors.accent,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
 
               // Titre de section
               SliverToBoxAdapter(

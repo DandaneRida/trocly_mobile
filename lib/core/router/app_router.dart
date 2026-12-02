@@ -12,6 +12,7 @@ import '../../features/listings/presentation/screens/my_listings_screen.dart';
 import '../../features/offers/presentation/screens/propose_offer_screen.dart';
 import '../../features/offers/presentation/screens/messages_inbox_screen.dart';
 import '../../features/offers/presentation/screens/chat_screen.dart';
+import '../../features/offers/presentation/screens/cycles_screen.dart';
 import '../../features/meeting/presentation/screens/propose_meeting_screen.dart';
 import '../../features/meeting/presentation/screens/qr_screen.dart';
 import '../../features/meeting/presentation/screens/scan_qr_screen.dart';
@@ -39,6 +40,8 @@ class AppRouter {
   static const String proposeOffer = '/propose-offer/:id';
   static const String messages = '/messages';
   static const String chat = '/chat/:offerId';
+  static const String cycles = '/cycles';
+  static const String cycleDetail = '/cycle/:id';
 
   static const String planMeeting = '/plan-meeting/:id';
   static const String myQr = '/my-qr/:meetingId';
@@ -68,6 +71,8 @@ class AppRouter {
     GetPage(name: proposeOffer, page: () => const ProposeOfferScreen()),
     GetPage(name: messages, page: () => const MessagesInboxScreen()),
     GetPage(name: chat, page: () => const ChatScreen()),
+    GetPage(name: cycles, page: () => const CyclesHubScreen()),
+    GetPage(name: cycleDetail, page: () => const CycleDetailScreen()),
 
     GetPage(name: planMeeting, page: () => const ProposeMeetingScreen()),
     GetPage(name: myQr, page: () => const QrScreen()),

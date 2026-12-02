@@ -4,6 +4,7 @@ import '../../controllers/auth_controller.dart';
 import '../i18n/app_translations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'google_sign_in_sheet.dart';
 import 'primary_button.dart';
 
 class AuthGuardBottomSheet extends StatelessWidget {
@@ -97,7 +98,29 @@ class AuthGuardBottomSheet extends StatelessWidget {
                 height: 1.45,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
+            GoogleSignInButton(
+              onBeforeSignIn: () {
+                if (Get.isRegistered<AuthController>()) {
+                  final auth = Get.find<AuthController>();
+                  if (redirectRoute != null && redirectRoute!.isNotEmpty) {
+                    auth.setPendingRedirect(
+                      redirectRoute!,
+                      arguments: redirectArguments,
+                    );
+                  } else if (Get.currentRoute.isNotEmpty &&
+                      Get.currentRoute != '/feed' &&
+                      Get.currentRoute != '/login') {
+                    auth.setPendingRedirect(
+                      Get.currentRoute,
+                      arguments: Get.arguments,
+                    );
+                  }
+                }
+                Navigator.pop(context);
+              },
+            ),
+            const SizedBox(height: 10),
             PrimaryButton(
               label: isAr ? 'تسجيل الدخول / إنشاء حساب' : 'Se connecter / S\'inscrire',
               icon: Icons.login_rounded,

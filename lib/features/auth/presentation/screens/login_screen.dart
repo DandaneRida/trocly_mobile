@@ -4,6 +4,7 @@ import '../../../../controllers/auth_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/google_sign_in_sheet.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
@@ -224,6 +225,28 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 22),
+
+              // 1-Click Google Sign-In (zero password required)
+              const GoogleSignInButton(),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: AppColors.line)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      ArabicContentHelper.isArabic ? 'أو' : 'OU',
+                      style: AppTypography.sans(
+                        size: 11.5,
+                        weight: FontWeight.w700,
+                        color: AppColors.textHint,
+                      ),
+                    ),
+                  ),
+                  const Expanded(child: Divider(color: AppColors.line)),
+                ],
+              ),
+              const SizedBox(height: 16),
 
               // Registration-only fields: Full Name
               if (_mode == 1) ...[

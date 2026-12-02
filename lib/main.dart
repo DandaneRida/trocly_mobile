@@ -7,6 +7,7 @@ import 'core/services/fcm_service.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/listings_controller.dart';
 import 'controllers/offers_controller.dart';
+import 'controllers/cycles_controller.dart';
 import 'controllers/chat_controller.dart';
 import 'controllers/meeting_controller.dart';
 import 'controllers/reviews_controller.dart';
@@ -26,6 +27,7 @@ void main() async {
 
   Get.put<ListingsController>(ListingsController(), permanent: true);
   Get.put<OffersController>(OffersController(), permanent: true);
+  Get.put<CyclesController>(CyclesController(), permanent: true);
   Get.put<ChatController>(ChatController(), permanent: true);
   Get.put<MeetingController>(MeetingController(), permanent: true);
   Get.put<ReviewsController>(ReviewsController(), permanent: true);

@@ -313,6 +313,48 @@ class AuthController extends GetxController {
     await _navigateAfterAuth();
   }
 
+  /// 1-Click Google Sign-In (zero password, zero OTP, honors pending redirect!)
+  Future<bool> signInWithGoogle({
+    required String emailInput,
+    String? displayName,
+    String? idToken,
+    String? accessToken,
+    String? photoUrl,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      final response = await client.post(
+        Uri.parse('$apiUrl/auth/google'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': emailInput.trim().toLowerCase(),
+          if (displayName != null && displayName.trim().isNotEmpty)
+            'displayName': displayName.trim(),
+          if (idToken != null && idToken.isNotEmpty) 'idToken': idToken,
+          if (accessToken != null && accessToken.isNotEmpty)
+            'accessToken': accessToken,
+          if (photoUrl != null && photoUrl.isNotEmpty) 'photoUrl': photoUrl,
+          'cityId': cityIdMap[selectedCity.value] ?? 1,
+        }),
+      );
+
+      final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        await _applyAuthSuccess(data);
+        return true;
+      }
+      errorMessage.value =
+          data['message']?.toString() ?? 'Échec de connexion avec Google.';
+      return false;
+    } catch (e) {
+      errorMessage.value = 'Erreur réseau : $e';
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   /// Step 1 of Forgotten Password: request a 6-digit reset OTP sent via WhatsApp
   Future<Map<String, dynamic>> forgotPassword(String emailInput) async {
     final cleanEmail = emailInput.trim().toLowerCase();
