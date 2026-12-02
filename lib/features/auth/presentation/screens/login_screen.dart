@@ -277,6 +277,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
+                if (_mode == 0)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: _showForgotPasswordSheet,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        ArabicContentHelper.isArabic
+                            ? 'نسيت كلمة المرور؟'
+                            : 'Mot de passe oublié ?',
+                        style: AppTypography.sans(
+                          size: 12.5,
+                          weight: FontWeight.w600,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 14),
               ],
 
@@ -394,6 +416,225 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showForgotPasswordSheet() async {
+    final isAr = ArabicContentHelper.isArabic;
+    final resetEmailCtrl = TextEditingController(text: _emailController.text.trim());
+    final resetCodeCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    int step = 0; // 0 = enter email, 1 = enter OTP + new password
+    bool loading = false;
+    bool obscureNew = true;
+    String? sheetError;
+    String? infoMsg;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                16,
+                24,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.borderStrong,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      isAr ? 'إعادة تعيين كلمة المرور' : 'Réinitialiser le mot de passe',
+                      style: AppTypography.serif(size: 22),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      step == 0
+                          ? (isAr
+                              ? 'أدخل بريدك الإلكتروني وسنرسل رمز تحقق عبر واتساب.'
+                              : 'Entrez votre adresse e-mail : nous vous enverrons un code à 6 chiffres sur votre WhatsApp.')
+                          : (infoMsg ??
+                              (isAr
+                                  ? 'أدخل الرمز الذي وصلك عبر واتساب وكلمة المرور الجديدة.'
+                                  : 'Saisissez le code reçu sur WhatsApp et votre nouveau mot de passe.')),
+                      style: AppTypography.sans(
+                        size: 13,
+                        color: AppColors.textSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    if (step == 0) ...[
+                      _fieldLabel('email_label'.tr),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: resetEmailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          hintText: 'email_hint'.tr,
+                          prefixIcon: const Icon(Icons.mail_outline_rounded, size: 19),
+                        ),
+                      ),
+                    ] else ...[
+                      _fieldLabel(isAr ? 'رمز واتساب (6 أرقام)' : 'Code WhatsApp (6 chiffres)'),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: resetCodeCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: InputDecoration(
+                          hintText: '123456',
+                          counterText: '',
+                          prefixIcon: const Icon(Icons.pin_outlined, size: 19),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _fieldLabel(isAr ? 'كلمة المرور الجديدة' : 'Nouveau mot de passe'),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: newPassCtrl,
+                        obscureText: obscureNew,
+                        decoration: InputDecoration(
+                          hintText: isAr ? '6 أحرف على الأقل' : '6 caractères minimum',
+                          prefixIcon: const Icon(Icons.lock_reset_rounded, size: 19),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              obscureNew
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 19,
+                            ),
+                            onPressed: () => setModalState(() => obscureNew = !obscureNew),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (sheetError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        sheetError!,
+                        style: AppTypography.sans(
+                          size: 12.5,
+                          color: AppColors.error,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    PrimaryButton(
+                      label: step == 0
+                          ? (isAr ? 'إرسال رمز واتساب' : 'Envoyer le code WhatsApp')
+                          : (isAr ? 'حفظ كلمة المرور الجديدة' : 'Enregistrer le nouveau mot de passe'),
+                      isLoading: loading,
+                      onPressed: () async {
+                        if (step == 0) {
+                          final mail = resetEmailCtrl.text.trim();
+                          if (mail.isEmpty || !mail.contains('@')) {
+                            setModalState(() {
+                              sheetError = isAr
+                                  ? 'يرجى إدخال بريد إلكتروني صحيح.'
+                                  : 'Veuillez entrer une adresse e-mail valide.';
+                            });
+                            return;
+                          }
+                          setModalState(() {
+                            loading = true;
+                            sheetError = null;
+                          });
+                          final res = await _authController.forgotPassword(mail);
+                          setModalState(() {
+                            loading = false;
+                            if (res['ok'] == true) {
+                              step = 1;
+                              infoMsg = isAr
+                                  ? (res['messageAr']?.toString() ?? res['message']?.toString())
+                                  : res['message']?.toString();
+                            } else {
+                              sheetError = res['message']?.toString();
+                            }
+                          });
+                        } else {
+                          final code = resetCodeCtrl.text.trim();
+                          final pass = newPassCtrl.text.trim();
+                          if (code.length < 4) {
+                            setModalState(() {
+                              sheetError = isAr
+                                  ? 'يرجى إدخال الرمز المكون من 6 أرقام.'
+                                  : 'Veuillez entrer le code à 6 chiffres.';
+                            });
+                            return;
+                          }
+                          if (pass.length < 6) {
+                            setModalState(() {
+                              sheetError = isAr
+                                  ? 'كلمة المرور يجب أن تحتوي على 6 أحرف على الأقل.'
+                                  : 'Le mot de passe doit contenir au moins 6 caractères.';
+                            });
+                            return;
+                          }
+                          setModalState(() {
+                            loading = true;
+                            sheetError = null;
+                          });
+                          final res = await _authController.resetPassword(
+                            emailInput: resetEmailCtrl.text.trim(),
+                            code: code,
+                            newPassword: pass,
+                          );
+                          setModalState(() => loading = false);
+                          if (res['ok'] == true) {
+                            _emailController.text = resetEmailCtrl.text.trim();
+                            _passwordController.clear();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            Get.snackbar(
+                              isAr ? 'تم بنجاح' : 'Succès',
+                              isAr
+                                  ? (res['messageAr']?.toString() ?? 'تم تغيير كلمة المرور بنجاح!')
+                                  : (res['message']?.toString() ?? 'Mot de passe réinitialisé !'),
+                              backgroundColor: Colors.green.shade700,
+                              colorText: Colors.white,
+                              duration: const Duration(seconds: 4),
+                            );
+                          } else {
+                            setModalState(() {
+                              sheetError = res['message']?.toString();
+                            });
+                          }
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    resetEmailCtrl.dispose();
+    resetCodeCtrl.dispose();
+    newPassCtrl.dispose();
   }
 
   Widget _fieldLabel(String text) {

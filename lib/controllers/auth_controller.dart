@@ -313,6 +313,72 @@ class AuthController extends GetxController {
     await _navigateAfterAuth();
   }
 
+  /// Step 1 of Forgotten Password: request a 6-digit reset OTP sent via WhatsApp
+  Future<Map<String, dynamic>> forgotPassword(String emailInput) async {
+    final cleanEmail = emailInput.trim().toLowerCase();
+    try {
+      final response = await client.post(
+        Uri.parse('$apiUrl/auth/forgot-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': cleanEmail}),
+      );
+      final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          'ok': true,
+          'message': data['message']?.toString() ??
+              'Code envoyé sur votre WhatsApp.',
+          'messageAr': data['messageAr']?.toString() ??
+              'تم إرسال الرمز إلى واتساب الخاص بك.',
+          'maskedPhone': data['maskedPhone']?.toString() ?? '',
+        };
+      }
+      return {
+        'ok': false,
+        'message': data['message']?.toString() ??
+            'Aucun compte trouvé avec cet e-mail.',
+      };
+    } catch (e) {
+      return {'ok': false, 'message': 'Erreur réseau : $e'};
+    }
+  }
+
+  /// Step 2 of Forgotten Password: verify WhatsApp OTP and save new password
+  Future<Map<String, dynamic>> resetPassword({
+    required String emailInput,
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await client.post(
+        Uri.parse('$apiUrl/auth/reset-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': emailInput.trim().toLowerCase(),
+          'code': code.trim(),
+          'newPassword': newPassword.trim(),
+        }),
+      );
+      final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          'ok': true,
+          'message': data['message']?.toString() ??
+              'Mot de passe réinitialisé avec succès !',
+          'messageAr': data['messageAr']?.toString() ??
+              'تم تغيير كلمة المرور بنجاح!',
+        };
+      }
+      return {
+        'ok': false,
+        'message': data['message']?.toString() ??
+            'Code invalide ou expiré.',
+      };
+    } catch (e) {
+      return {'ok': false, 'message': 'Erreur réseau : $e'};
+    }
+  }
+
   // ==================== OTP ENDPOINTS ====================
 
   Future<void> sendOTP(String phoneNumber) async {
