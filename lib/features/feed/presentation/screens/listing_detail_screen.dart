@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,8 +9,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/auth_guard_bottom_sheet.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   const ListingDetailScreen({Key? key}) : super(key: key);
@@ -94,12 +95,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   Widget build(BuildContext context) {
     if (_isLoadingListing) {
       return Scaffold(
-        backgroundColor: AppColors.paper,
+        backgroundColor: AppColors.bgOf(context),
         bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
         appBar: AppBar(title: const TroclyAppBarTitle(pageTitle: 'Détails')),
-        body: const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        ),
+        body: const SingleChildScrollView(child: ListingDetailSkeleton()),
       );
     }
     if (_listing == null) {
@@ -214,19 +213,14 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                   itemCount: photos.length,
                                   onPageChanged: (idx) =>
                                       setState(() => _currentPhotoIndex = idx),
-                                  itemBuilder: (_, i) => CachedNetworkImage(
-                                    imageUrl: photos[i],
+                                  itemBuilder: (_, i) => TroclyImage(
+                                    url: photos[i],
                                     fit: BoxFit.cover,
-                                    placeholder: (_, __) => const Center(
-                                      child: Icon(Icons.photo_outlined,
-                                          size: 44,
-                                          color: AppColors.textSecondary),
-                                    ),
-                                    errorWidget: (_, __, ___) => const Center(
-                                      child: Icon(Icons.broken_image_outlined,
-                                          size: 44,
-                                          color: AppColors.textSecondary),
-                                    ),
+                                    targetWidth: 1200,
+                                    heroTag: i == 0
+                                        ? listingHeroTag(item.id, source: 'feed')
+                                        : null,
+                                    semanticLabel: item.localizedTitle,
                                   ),
                                 ),
                         ),

@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../controllers/listings_controller.dart';
+import '../../../../controllers/wishlist_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/widgets/in_app_toast.dart';
 import '../../../../core/widgets/listing_card.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
@@ -26,6 +30,16 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _selectedCondition;
   String? _selectedCity;
   bool _mapMode = false;
+  List<String> _recentSearches = [];
+
+  static const List<String> _popularSuggestions = [
+    'iPhone',
+    'Vélo',
+    'PS5',
+    'Montre',
+    'Livres',
+    'Appareil photo',
+  ];
 
   static const Map<String, LatLng> _cityCoords = {
     'Meknès': LatLng(33.8935, -5.5473),
@@ -63,6 +77,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _selectedCity = _listingsController.selectedCity.value;
+    _loadRecentSearches();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_listingsController.cities.isEmpty) {
         _listingsController.fetchCities();
@@ -70,7 +85,54 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  Future<void> _loadRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('recent_searches') ?? const [];
+      if (mounted) setState(() => _recentSearches = list);
+    } catch (_) {}
+  }
+
+  Future<void> _saveRecentSearch(String term) async {
+    final clean = term.trim();
+    if (clean.isEmpty) return;
+    final updated = [clean, ..._recentSearches.where((e) => e != clean)]
+        .take(6)
+        .toList();
+    setState(() => _recentSearches = updated);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList('recent_searches', updated);
+    } catch (_) {}
+  }
+
+  Future<void> _saveSearchAsWishlistAlert() async {
+    final q = _searchController.text.trim();
+    if (q.isEmpty) return;
+    TroclyHaptics.medium();
+    final wishCtrl = Get.isRegistered<WishlistController>()
+        ? Get.find<WishlistController>()
+        : Get.put(WishlistController());
+    final ok = await wishCtrl.addWishlist(
+      title: q,
+      category: (_selectedCategory != null && _selectedCategory != 'Tous')
+          ? _selectedCategory
+          : null,
+    );
+    if (!mounted) return;
+    if (ok) {
+      InAppToast.show(
+        title: 'Alerte wishlist créée',
+        body: 'Vous serez prévenu dès qu\'un "$q" est publié.',
+      );
+    }
+  }
+
   void _applyFilters() {
+    final q = _searchController.text.trim();
+    if (q.isNotEmpty) {
+      _saveRecentSearch(q);
+    }
     final allCities = _selectedCity == 'Toutes';
     int? cityId;
     if (!allCities && _selectedCity != null) {
@@ -162,6 +224,66 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                SizedBox(
+                  height: 32,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      if (_searchController.text.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ActionChip(
+                            avatar: const Icon(
+                              Icons.notifications_active_outlined,
+                              size: 15,
+                              color: AppColors.accent,
+                            ),
+                            label: Text(
+                              'Alerte "${_searchController.text.trim()}"',
+                              style: AppTypography.sans(
+                                size: 11.5,
+                                weight: FontWeight.w600,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                            backgroundColor: AppColors.accentLight,
+                            side: BorderSide.none,
+                            onPressed: _saveSearchAsWishlistAlert,
+                          ),
+                        ),
+                      ...(_recentSearches.isNotEmpty
+                              ? _recentSearches
+                              : _popularSuggestions)
+                          .map((term) => Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ActionChip(
+                                  avatar: Icon(
+                                    _recentSearches.isNotEmpty
+                                        ? Icons.history_rounded
+                                        : Icons.trending_up_rounded,
+                                    size: 14,
+                                    color: AppColors.subTextOf(context),
+                                  ),
+                                  label: Text(
+                                    term,
+                                    style: AppTypography.sans(
+                                      size: 11.5,
+                                      color: AppColors.inkOf(context),
+                                    ),
+                                  ),
+                                  backgroundColor: AppColors.surfaceOf(context),
+                                  side: BorderSide(color: AppColors.lineOf(context)),
+                                  onPressed: () {
+                                    TroclyHaptics.selection();
+                                    _searchController.text = term;
+                                    _applyFilters();
+                                  },
+                                ),
+                              )),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 SizedBox(
                   height: 36,
                   child: ListView(

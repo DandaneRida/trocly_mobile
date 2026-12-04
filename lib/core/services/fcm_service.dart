@@ -54,8 +54,32 @@ class FcmService {
           }
         }
       });
+
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
+        _navigateFromNotification(msg.data);
+      });
+
+      final initialMsg = await messaging.getInitialMessage();
+      if (initialMsg != null) {
+        _navigateFromNotification(initialMsg.data);
+      }
     } catch (e) {
       debugPrint('FCM init skipped or unavailable: $e');
+    }
+  }
+
+  static void _navigateFromNotification(Map<String, dynamic> data) {
+    final offerId = data['offerId']?.toString();
+    final listingId = data['listingId']?.toString();
+    final type = data['type']?.toString();
+    if (offerId != null && offerId.isNotEmpty) {
+      Get.toNamed('/chat/$offerId');
+    } else if (listingId != null && listingId.isNotEmpty) {
+      Get.toNamed('/listing/$listingId');
+    } else if (type == 'cycle') {
+      Get.toNamed('/cycles');
+    } else {
+      Get.toNamed('/notifications');
     }
   }
 }

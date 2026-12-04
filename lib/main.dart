@@ -1,10 +1,13 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/i18n/app_translations.dart';
+import 'core/services/deep_link_service.dart';
 import 'core/services/fcm_service.dart';
+import 'features/feed/presentation/screens/onboarding_screen.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/listings_controller.dart';
 import 'controllers/offers_controller.dart';
@@ -17,6 +20,15 @@ import 'controllers/favorites_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('[TroclyCrash] ${details.exceptionAsString()}');
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('[TroclyAsyncCrash] $error');
+    return true;
+  };
 
   final localeController =
       Get.put<LocaleController>(LocaleController(), permanent: true);
@@ -44,12 +56,15 @@ void main() async {
   if (authController.authToken.value.isNotEmpty) {
     FcmService.initAndSyncToken();
   }
+  DeepLinkService.init();
+  final seenOnboarding = await OnboardingScreen.hasSeen();
 
-  runApp(const TroclyApp());
+  runApp(TroclyApp(seenOnboarding: seenOnboarding));
 }
 
 class TroclyApp extends StatelessWidget {
-  const TroclyApp({Key? key}) : super(key: key);
+  final bool seenOnboarding;
+  const TroclyApp({Key? key, this.seenOnboarding = true}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +89,7 @@ class TroclyApp extends StatelessWidget {
             OfflineBannerShell(child: child ?? const SizedBox.shrink()),
         initialRoute: authCtrl.authToken.value.isNotEmpty
             ? AppRouter.feed
-            : AppRouter.splash,
+            : (seenOnboarding ? AppRouter.splash : AppRouter.onboarding),
         getPages: AppRouter.routes,
       ),
     );

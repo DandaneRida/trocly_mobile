@@ -803,6 +803,13 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
+                        if (index == _listingsController.listings.length - 4 &&
+                            _listingsController.hasMore.value &&
+                            !_listingsController.isLoadingMore.value) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            _listingsController.fetchMoreListings();
+                          });
+                        }
                         final item = _listingsController.listings[index];
                         return ListingCard(
                           id: item.id,
@@ -812,10 +819,31 @@ class _FeedScreenState extends State<FeedScreen> {
                           photoUrl: item.photos.isNotEmpty ? item.photos.first : null,
                           wishLabel: item.wishSummary,
                           listingModel: item,
+                          heroSource: 'feed',
                           onTap: () => Get.toNamed('/listing/${item.id}', arguments: item),
                         );
                       },
                       childCount: _listingsController.listings.length,
+                    ),
+                  ),
+                );
+              }),
+              Obx(() {
+                if (!_listingsController.isLoadingMore.value) {
+                  return const SliverToBoxAdapter(child: SizedBox.shrink());
+                }
+                return const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          color: AppColors.accent,
+                          strokeWidth: 2.2,
+                        ),
+                      ),
                     ),
                   ),
                 );

@@ -88,6 +88,10 @@ class StatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = AppColors.surfaceOf(context);
+    final ink = AppColors.inkOf(context);
+    final sub = AppColors.subTextOf(context);
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
@@ -97,8 +101,8 @@ class StatePage extends StatelessWidget {
             Container(
               width: 74,
               height: 74,
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
+              decoration: BoxDecoration(
+                color: surface,
                 shape: BoxShape.circle,
                 boxShadow: AppColors.cardShadow,
               ),
@@ -118,7 +122,7 @@ class StatePage extends StatelessWidget {
             Text(
               _title(),
               textAlign: TextAlign.center,
-              style: AppTypography.serif(size: 19),
+              style: AppTypography.serif(size: 19, color: ink),
             ),
             const SizedBox(height: 8),
             Text(
@@ -126,7 +130,7 @@ class StatePage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTypography.sans(
                 size: 13,
-                color: AppColors.textSecondary,
+                color: sub,
                 height: 1.5,
               ),
             ),

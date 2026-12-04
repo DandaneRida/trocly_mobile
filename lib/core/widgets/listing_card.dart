@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/favorites_controller.dart';
@@ -6,6 +5,8 @@ import '../../controllers/listings_controller.dart';
 import '../i18n/app_translations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../utils/haptics.dart';
+import 'trocly_image.dart';
 
 /// Carte d'annonce moderne : photo en cache disque/mémoire (CachedNetworkImage),
 /// bouton Favori cœur flottant, badge ville et pilule « Troc / État » — zéro prix.
@@ -18,6 +19,7 @@ class ListingCard extends StatelessWidget {
   final String? photoUrl;
   final String? wishLabel;
   final ListingModel? listingModel;
+  final String heroSource;
   final VoidCallback onTap;
 
   const ListingCard({
@@ -30,6 +32,7 @@ class ListingCard extends StatelessWidget {
     this.photoUrl,
     this.wishLabel,
     this.listingModel,
+    this.heroSource = 'feed',
     required this.onTap,
   }) : super(key: key);
 
@@ -59,35 +62,43 @@ class ListingCard extends StatelessWidget {
         ? Get.find<FavoritesController>()
         : null;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.imagePlaceholder,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: AppColors.cardShadow,
+    final surface = AppColors.surfaceOf(context);
+    final ink = AppColors.inkOf(context);
+    final sub = AppColors.subTextOf(context);
+
+    return Semantics(
+      button: true,
+      label: '$displayTitle, $displayCity, $displayWish',
+      child: GestureDetector(
+        onTap: () {
+          TroclyHaptics.selection();
+          onTap();
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppColors.isDark(context)
+                          ? const Color(0xFF2A2522)
+                          : AppColors.imagePlaceholder,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: AppColors.cardShadow,
+                    ),
+                    child: TroclyImage(
+                      url: photoUrl,
+                      targetWidth: 400,
+                      borderRadius: BorderRadius.circular(20),
+                      heroTag: listingHeroTag(id, source: heroSource),
+                      semanticLabel: displayTitle,
+                    ),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: hasPhoto
-                        ? CachedNetworkImage(
-                            imageUrl: photoUrl!,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => _placeholder(),
-                            errorWidget: (_, __, ___) => _placeholder(),
-                          )
-                        : _placeholder(),
-                  ),
-                ),
                 // Badge ville en haut à gauche
                 Positioned(
                   top: 8,
@@ -129,6 +140,7 @@ class ListingCard extends StatelessWidget {
                       final liked = favCtrl.isFavorite(id);
                       return GestureDetector(
                         onTap: () {
+                          TroclyHaptics.light();
                           final model = listingModel ??
                               ListingModel(
                                 id: id,
@@ -145,10 +157,10 @@ class ListingCard extends StatelessWidget {
                           favCtrl.toggleFavorite(model);
                         },
                         child: Container(
-                          width: 28,
-                          height: 28,
+                          width: 32,
+                          height: 32,
                           decoration: BoxDecoration(
-                            color: AppColors.surface.withValues(alpha: 0.94),
+                            color: surface.withValues(alpha: 0.94),
                             shape: BoxShape.circle,
                             boxShadow: AppColors.pillShadow,
                           ),
@@ -156,8 +168,8 @@ class ListingCard extends StatelessWidget {
                             liked
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            size: 15,
-                            color: liked ? AppColors.accent : AppColors.ink,
+                            size: 16,
+                            color: liked ? AppColors.accent : ink,
                           ),
                         ),
                       );
@@ -226,7 +238,7 @@ class ListingCard extends StatelessWidget {
             style: AppTypography.sans(
               size: 14,
               weight: FontWeight.w700,
-              color: AppColors.ink,
+              color: ink,
               height: 1.25,
             ),
           ),
@@ -247,9 +259,7 @@ class ListingCard extends StatelessWidget {
                   style: AppTypography.sans(
                     size: 11.5,
                     weight: isSpecificWish ? FontWeight.w600 : FontWeight.w500,
-                    color: isSpecificWish
-                        ? AppColors.accent
-                        : AppColors.textSecondary,
+                    color: isSpecificWish ? AppColors.accent : sub,
                   ),
                 ),
               ),
@@ -257,24 +267,7 @@ class ListingCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _placeholder() {
-    return Center(
-      child: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.7),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(
-          Icons.photo_outlined,
-          color: AppColors.textSecondary,
-          size: 24,
-        ),
-      ),
+    ),
     );
   }
 }

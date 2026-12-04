@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../features/feed/presentation/screens/splash_screen.dart';
+import '../../features/feed/presentation/screens/onboarding_screen.dart';
 import '../../features/feed/presentation/screens/feed_screen.dart';
 import '../../features/feed/presentation/screens/listing_detail_screen.dart';
 import '../../features/feed/presentation/screens/search_screen.dart';
@@ -26,6 +27,7 @@ import '../../features/profile/presentation/screens/admin_moderation_screen.dart
 
 class AppRouter {
   static const String splash = '/';
+  static const String onboarding = '/onboarding';
   static const String feed = '/feed';
   static const String listingDetail = '/listing/:id';
   static const String search = '/search';
@@ -58,6 +60,7 @@ class AppRouter {
 
   static final List<GetPage> routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
+    GetPage(name: onboarding, page: () => const OnboardingScreen()),
     GetPage(name: feed, page: () => const FeedScreen()),
     GetPage(name: listingDetail, page: () => const ListingDetailScreen()),
     GetPage(name: search, page: () => const SearchScreen()),
