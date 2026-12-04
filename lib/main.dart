@@ -85,8 +85,11 @@ class TroclyApp extends StatelessWidget {
             ? const Locale('ar', 'MA')
             : const Locale('fr', 'MA'),
         fallbackLocale: const Locale('fr', 'MA'),
-        builder: (context, child) =>
-            OfflineBannerShell(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: 1.0,
+          maxScaleFactor: 1.35,
+          child: OfflineBannerShell(child: child ?? const SizedBox.shrink()),
+        ),
         initialRoute: authCtrl.authToken.value.isNotEmpty
             ? AppRouter.feed
             : (seenOnboarding ? AppRouter.splash : AppRouter.onboarding),

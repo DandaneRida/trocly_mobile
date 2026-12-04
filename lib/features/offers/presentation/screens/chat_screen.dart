@@ -12,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
+import '../widgets/chat_quick_replies_bar.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({Key? key}) : super(key: key);
@@ -1032,39 +1033,13 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
 
           // Quick replies
-          SizedBox(
-            height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                'Toujours disponible ?',
-                'D\'accord pour l\'échange !',
-                'Soulte possible ?',
-                'On se retrouve à…',
-              ].map((phrase) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8, bottom: 4),
-                  child: ActionChip(
-                    label: Text(
-                      phrase,
-                      style: AppTypography.sans(
-                        size: 11.5,
-                        color: AppColors.inkOf(context),
-                      ),
-                    ),
-                    backgroundColor: AppColors.surfaceOf(context),
-                    side: BorderSide(color: AppColors.lineOf(context)),
-                    onPressed: () {
-                      _textController.text = phrase;
-                      _textController.selection = TextSelection.fromPosition(
-                        TextPosition(offset: phrase.length),
-                      );
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
+          ChatQuickRepliesBar(
+            onSelect: (phrase) {
+              _textController.text = phrase;
+              _textController.selection = TextSelection.fromPosition(
+                TextPosition(offset: phrase.length),
+              );
+            },
           ),
 
           // Composer bar
