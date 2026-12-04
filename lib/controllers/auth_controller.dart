@@ -43,14 +43,21 @@ class AuthController extends GetxController {
     _pendingRedirectArguments = null;
   }
 
+  Future<void> completePostAuthNavigation() => _navigateAfterAuth();
+
   Future<void> _navigateAfterAuth() async {
     final targetRoute = _pendingRedirectRoute;
     final targetArgs = _pendingRedirectArguments;
     clearPendingRedirect();
 
-    Get.offAllNamed('/feed');
-    if (targetRoute != null && targetRoute.isNotEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+    if (Get.currentRoute != '/feed') {
+      Get.offAllNamed('/feed');
+    }
+    if (targetRoute != null &&
+        targetRoute.isNotEmpty &&
+        targetRoute != '/feed' &&
+        targetRoute != '/login') {
+      await Future<void>.delayed(const Duration(milliseconds: 80));
       Get.toNamed(targetRoute, arguments: targetArgs);
     }
   }
@@ -290,7 +297,7 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> _applyAuthSuccess(Map data) async {
+  Future<void> _applyAuthSuccess(Map data, {bool navigate = true}) async {
     final token = (data['accessToken'] ?? '').toString();
     final rt = (data['refreshToken'] ?? '').toString();
     authToken.value = token;
@@ -312,7 +319,9 @@ class AuthController extends GetxController {
     );
 
     FcmService.initAndSyncToken();
-    await _navigateAfterAuth();
+    if (navigate) {
+      await _navigateAfterAuth();
+    }
   }
 
   /// Update own displayName, city or avatar photo via PATCH /users/me
@@ -371,6 +380,7 @@ class AuthController extends GetxController {
     String? idToken,
     String? accessToken,
     String? photoUrl,
+    bool navigate = true,
   }) async {
     isLoading.value = true;
     errorMessage.value = '';
@@ -392,7 +402,7 @@ class AuthController extends GetxController {
 
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
       if (response.statusCode == 200 || response.statusCode == 201) {
-        await _applyAuthSuccess(data);
+        await _applyAuthSuccess(data, navigate: navigate);
         return true;
       }
       errorMessage.value =

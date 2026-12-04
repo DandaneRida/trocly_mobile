@@ -11,6 +11,8 @@ import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/controllers/meeting_controller.dart';
 import 'package:trocly_mobile/controllers/offers_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
+import 'package:trocly_mobile/core/widgets/auth_guard_bottom_sheet.dart';
+import 'package:trocly_mobile/core/widgets/google_sign_in_sheet.dart';
 import 'package:trocly_mobile/core/widgets/skeleton_loader.dart';
 import 'package:trocly_mobile/core/widgets/state_page.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/listing_detail_screen.dart';
@@ -572,5 +574,87 @@ void main() {
       expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
       expect(find.textContaining('annonce(s) sur la carte'), findsOneWidget);
     });
+
+    testWidgets(
+        'Google Sign-In sheet closes before routing and never triggers _history.isNotEmpty error',
+        (WidgetTester tester) async {
+      final auth = Get.put<AuthController>(_FakeGoogleAuthController());
+
+      await tester.pumpWidget(GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('fr', 'MA'),
+        initialRoute: '/login',
+        getPages: [
+          GetPage(
+            name: '/login',
+            page: () => const Scaffold(
+              body: Center(child: GoogleSignInButton()),
+            ),
+          ),
+          GetPage(
+            name: '/feed',
+            page: () => Builder(
+              builder: (ctx) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => AuthGuardBottomSheet.checkAuthOrShow(
+                      ctx,
+                      isLoggedIn: false,
+                    ),
+                    child: const Text('Ouvrir AuthGuard'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ));
+      await tester.pumpAndSettle();
+
+      // 1. From /login -> tap Continuer avec Google -> pick account -> lands on /feed cleanly
+      await tester.tap(find.text('Continuer avec Google'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lhassan Oubihi'), findsOneWidget);
+
+      await tester.tap(find.text('Lhassan Oubihi'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+
+      expect(tester.takeException(), isNull);
+      expect(auth.authToken.value, 'mock-google-jwt');
+      expect(find.text('Ouvrir AuthGuard'), findsOneWidget);
+
+      // 2. From /feed via AuthGuardBottomSheet -> tap Continuer avec Google -> pick account -> stays on /feed cleanly
+      auth.authToken.value = '';
+      await tester.tap(find.text('Ouvrir AuthGuard'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continuer avec Google'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lhassan Oubihi'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ouvrir AuthGuard'), findsOneWidget);
+    });
   });
+}
+
+class _FakeGoogleAuthController extends AuthController {
+  @override
+  Future<bool> signInWithGoogle({
+    required String emailInput,
+    String? displayName,
+    String? idToken,
+    String? accessToken,
+    String? photoUrl,
+    bool navigate = true,
+  }) async {
+    authToken.value = 'mock-google-jwt';
+    email.value = emailInput;
+    userName.value = displayName ?? 'Google User';
+    if (navigate) {
+      await completePostAuthNavigation();
+    }
+    return true;
+  }
 }

@@ -97,9 +97,16 @@ class GoogleSignInButton extends StatelessWidget {
           onPressed: auth.isLoading.value
               ? null
               : () async {
-                  onBeforeSignIn?.call();
-                  final targetCtx = Get.overlayContext ?? context;
-                  await GoogleAccountChooserSheet.show(targetCtx);
+                  final rootCtx =
+                      Get.key.currentContext ?? Get.overlayContext ?? context;
+                  if (onBeforeSignIn != null) {
+                    onBeforeSignIn!();
+                    await Future<void>.delayed(
+                      const Duration(milliseconds: 60),
+                    );
+                  }
+                  if (!rootCtx.mounted) return;
+                  await GoogleAccountChooserSheet.show(rootCtx);
                 },
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.white,
@@ -187,7 +194,7 @@ class GoogleAccountChooserSheet {
 
     if (!context.mounted) return;
 
-    await showModalBottomSheet(
+    final signedIn = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.paper,
@@ -205,10 +212,13 @@ class GoogleAccountChooserSheet {
               final ok = await auth.signInWithGoogle(
                 emailInput: mail,
                 displayName: name,
+                navigate: false,
               );
               if (ok) {
                 await saveAccount(mail, name);
-                if (ctx.mounted) Navigator.pop(ctx);
+                if (ctx.mounted && Navigator.of(ctx).canPop()) {
+                  Navigator.of(ctx).pop(true);
+                }
               } else {
                 if (ctx.mounted) {
                   setModalState(() {
@@ -440,7 +450,13 @@ class GoogleAccountChooserSheet {
       },
     );
 
-    emailCtrl.dispose();
-    nameCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      emailCtrl.dispose();
+      nameCtrl.dispose();
+    });
+
+    if (signedIn == true) {
+      await auth.completePostAuthNavigation();
+    }
   }
 }

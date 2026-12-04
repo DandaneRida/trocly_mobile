@@ -117,7 +117,9 @@ class AuthGuardBottomSheet extends StatelessWidget {
                     );
                   }
                 }
-                Navigator.pop(context);
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
               },
             ),
             const SizedBox(height: 10),
@@ -141,7 +143,9 @@ class AuthGuardBottomSheet extends StatelessWidget {
                     );
                   }
                 }
-                Navigator.pop(context);
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
                 Get.toNamed('/login');
               },
             ),
