@@ -1031,6 +1031,42 @@ class _ChatScreenState extends State<ChatScreen> {
             }),
           ),
 
+          // Quick replies
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                'Toujours disponible ?',
+                'D\'accord pour l\'échange !',
+                'Soulte possible ?',
+                'On se retrouve à…',
+              ].map((phrase) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8, bottom: 4),
+                  child: ActionChip(
+                    label: Text(
+                      phrase,
+                      style: AppTypography.sans(
+                        size: 11.5,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                    backgroundColor: AppColors.surfaceOf(context),
+                    side: BorderSide(color: AppColors.lineOf(context)),
+                    onPressed: () {
+                      _textController.text = phrase;
+                      _textController.selection = TextSelection.fromPosition(
+                        TextPosition(offset: phrase.length),
+                      );
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+
           // Composer bar
           Container(
             decoration: const BoxDecoration(

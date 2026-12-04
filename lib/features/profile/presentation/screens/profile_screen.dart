@@ -17,6 +17,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trust_badges_row.dart';
 
 /// Écran Profil moderne : avatar centré avec pastille corail, carte stats blanche,
 /// onglets pilules corail et cartes blanches arrondies pour Mes annonces / Historique / Avis.
@@ -682,6 +683,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       '${ArabicContentHelper.translateCity(_auth.selectedCity.value)}${_auth.phone.value.isNotEmpty && !_auth.phone.value.startsWith('google:') ? ' · ${_auth.phone.value}' : (_auth.email.value.isNotEmpty ? ' · ${_auth.email.value}' : '')}',
                       style: AppTypography.sans(
                           size: 12.5, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 10),
+                    TrustBadgesRow(
+                      whatsappVerified: _auth.phone.value.isNotEmpty &&
+                          !_auth.phone.value.startsWith('google:'),
+                      googleVerified: _auth.phone.value.startsWith('google:') ||
+                          _auth.email.value.endsWith('@gmail.com'),
+                      completedSwaps: 0,
                     ),
                     if (_badges.isNotEmpty) ...[
                       const SizedBox(height: 10),

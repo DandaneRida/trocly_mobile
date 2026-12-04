@@ -6,6 +6,7 @@ import '../../../../controllers/meeting_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/swap_celebration.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 
@@ -54,6 +55,13 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
 
     if (meeting != null) {
       if (meeting.status == 'validated' || meeting.status == 'completed') {
+        await SwapCelebrationDialog.show(
+          context,
+          title: 'Troc validé !',
+          subtitle: 'Votre échange a été confirmé par double scan QR.',
+          ecoBadge: '+3.5 kg évités',
+        );
+        if (!mounted) return;
         Get.offNamed('/review/${meeting.id}', arguments: meeting);
       } else {
         Get.back(result: true);
