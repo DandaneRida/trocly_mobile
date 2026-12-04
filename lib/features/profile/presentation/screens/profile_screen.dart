@@ -529,7 +529,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -975,7 +975,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(18),
           boxShadow: AppColors.cardShadow,
         ),

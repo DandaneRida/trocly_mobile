@@ -172,7 +172,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
       body: SafeArea(
         child: NotificationListener<ScrollNotification>(
@@ -274,7 +274,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           height: 48,
                           padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(26),
                             boxShadow: AppColors.cardShadow,
                           ),
@@ -315,7 +315,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: AppColors.line),
                           ),

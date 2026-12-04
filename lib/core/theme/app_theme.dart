@@ -31,7 +31,7 @@ class AppTypography {
   static TextStyle serif({
     double size = 22,
     FontWeight weight = FontWeight.w700,
-    Color color = AppColors.ink,
+    Color? color,
     double height = 1.2,
     double letterSpacing = -0.45,
   }) {
@@ -48,7 +48,7 @@ class AppTypography {
   static TextStyle sans({
     double size = 13.5,
     FontWeight weight = FontWeight.w500,
-    Color color = AppColors.ink,
+    Color? color,
     double? height,
     double? letterSpacing,
   }) {

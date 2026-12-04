@@ -80,4 +80,23 @@ class AppColors {
       offset: Offset(0, -6),
     ),
   ];
+
+  // ── Adaptive Dark / Light Helpers ────────────────────────
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color bgOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF141210) : paper;
+
+  static Color surfaceOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1F1B18) : surface;
+
+  static Color inkOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFAF5F0) : ink;
+
+  static Color subTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFBDB3AC) : textSecondary;
+
+  static Color lineOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF332D28) : line;
 }

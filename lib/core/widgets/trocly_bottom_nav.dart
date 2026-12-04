@@ -56,9 +56,9 @@ class TroclyBottomNav extends StatelessWidget {
         : null;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: AppColors.navShadow,
       ),
       child: SafeArea(

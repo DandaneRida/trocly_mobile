@@ -1,11 +1,11 @@
 {
-    "name": "trocly_mobile",
-    "short_name": "trocly_mobile",
+    "name": "Trocly — Troc & Échange Circulaire au Maroc",
+    "short_name": "Trocly",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF2EC",
+    "theme_color": "#EB764E",
+    "description": "Plateforme marocaine d'échange et de troc d'objets sans argent fixe — offres multi-objets, cycles à 3 et rendez-vous sécurisés par QR code.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

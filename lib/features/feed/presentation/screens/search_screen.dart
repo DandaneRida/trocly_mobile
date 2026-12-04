@@ -106,7 +106,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 1),
       appBar: AppBar(
         title: TroclyAppBarTitle(pageTitle: 'nav_explore'.tr),

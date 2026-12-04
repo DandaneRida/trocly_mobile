@@ -14,6 +14,7 @@ import 'package:trocly_mobile/controllers/meeting_controller.dart';
 import 'package:trocly_mobile/controllers/offers_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/services/google_auth_gateway.dart';
+import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/google_sign_in_sheet.dart';
 import 'package:trocly_mobile/core/widgets/offline_banner.dart';
@@ -476,6 +477,7 @@ void main() {
 
       expect(find.text('Certificat d\'échange vérifié ✓'), findsOneWidget);
       expect(find.text('Partager le certificat'), findsOneWidget);
+      expect(find.text('Image PNG'), findsOneWidget);
     });
 
     testWidgets('ProposeOfferScreen updates Fairness Meter without displaying prices',
@@ -738,11 +740,21 @@ void main() {
       });
       expect(cycle.qrScansCount, 2);
 
-      await tester.pumpWidget(const MaterialApp(
-        home: Scaffold(body: OfflineBannerShell(child: Text('Contenu OK'))),
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            backgroundColor: AppColors.bgOf(ctx),
+            body: OfflineBannerShell(
+              child: Text(
+                AppColors.isDark(ctx) ? 'Contenu Dark OK' : 'Contenu Light',
+              ),
+            ),
+          ),
+        ),
       ));
       await tester.pump();
-      expect(find.text('Contenu OK'), findsOneWidget);
+      expect(find.text('Contenu Dark OK'), findsOneWidget);
     });
   });
 }

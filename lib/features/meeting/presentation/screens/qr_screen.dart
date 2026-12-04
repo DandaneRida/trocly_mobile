@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -26,8 +28,35 @@ class QrScreen extends StatefulWidget {
 class _QrScreenState extends State<QrScreen> {
   final MeetingController _meetingController = Get.find<MeetingController>();
   final AuthController _authController = Get.find<AuthController>();
+  final GlobalKey _certBoundaryKey = GlobalKey();
   String? _meetingId;
   Timer? _syncTimer;
+
+  Future<void> _exportCertificatePng(MeetingModel meeting) async {
+    try {
+      final boundary = _certBoundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      final ByteData? byteData =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final Uint8List pngBytes = byteData.buffer.asUint8List();
+      final ref = _shortRef(meeting.id).replaceAll(' ', '');
+      await Share.shareXFiles(
+        [
+          XFile.fromData(
+            pngBytes,
+            mimeType: 'image/png',
+            name: '$ref.png',
+          ),
+        ],
+        subject: 'Certificat Trocly ${_shortRef(meeting.id)}',
+      );
+    } catch (e) {
+      Get.snackbar('Export PNG', 'Impossible de générer l\'image : $e');
+    }
+  }
 
   static const _weekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
   static const _months = [
@@ -632,78 +661,108 @@ class _QrScreenState extends State<QrScreen> {
 
                     // Digital Swap Certificate when both QR codes are validated
                     if (isValidated) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEAF6EE),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppColors.success.withValues(alpha: 0.4),
+                      RepaintBoundary(
+                        key: _certBoundaryKey,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF6EE),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.success.withValues(alpha: 0.4),
+                            ),
                           ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.verified_rounded,
-                                    size: 22, color: AppColors.success),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    isAr
-                                        ? 'شهادة مقايضة موثّقة ✓'
-                                        : 'Certificat d\'échange vérifié ✓',
-                                    style: AppTypography.serif(
-                                      size: 18,
-                                      color: AppColors.success,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.verified_rounded,
+                                      size: 22, color: AppColors.success),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isAr
+                                          ? 'شهادة مقايضة موثّقة ✓'
+                                          : 'Certificat d\'échange vérifié ✓',
+                                      style: AppTypography.serif(
+                                        size: 18,
+                                        color: AppColors.success,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              isAr
-                                  ? 'المرجع: ${_shortRef(meeting.id)}\nالمكان: ${meeting.proposedLocation}\nالشريك: $partnerName\nالتاريخ: ${dt.day}/${dt.month}/${dt.year} · ${_hhmm(dt)}'
-                                  : 'Réf : ${_shortRef(meeting.id)}\nLieu : ${meeting.proposedLocation}\nPartenaire : $partnerName\nDate : ${dt.day}/${dt.month}/${dt.year} à ${_hhmm(dt)}',
-                              style: AppTypography.sans(
-                                size: 12.5,
-                                color: AppColors.ink,
-                                height: 1.5,
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    final certText =
-                                        'TROCLY · CERTIFICAT D\'ÉCHANGE VÉRIFIÉ\n'
-                                        'Référence : ${_shortRef(meeting.id)}\n'
-                                        'Partenaires : ${_authController.userName.value} ⇄ $partnerName\n'
-                                        'Lieu : ${meeting.proposedLocation}\n'
-                                        'Date : ${dt.day}/${dt.month}/${dt.year} ${_hhmm(dt)}';
-                                    Share.share(certText, subject: 'Certificat Trocly ${_shortRef(meeting.id)}');
-                                  },
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: AppColors.success),
-                                    foregroundColor: AppColors.success,
-                                  ),
-                                  icon: const Icon(Icons.ios_share_rounded, size: 16),
-                                  label: Text(
-                                    isAr ? 'مشاركة الشهادة' : 'Partager le certificat',
-                                    style: AppTypography.sans(
-                                      size: 12,
-                                      weight: FontWeight.w700,
-                                      color: AppColors.success,
+                              const SizedBox(height: 8),
+                              Text(
+                                isAr
+                                    ? 'المرجع: ${_shortRef(meeting.id)}\nالمكان: ${meeting.proposedLocation}\nالشريك: $partnerName\nالتاريخ: ${dt.day}/${dt.month}/${dt.year} · ${_hhmm(dt)}'
+                                    : 'Réf : ${_shortRef(meeting.id)}\nLieu : ${meeting.proposedLocation}\nPartenaire : $partnerName\nDate : ${dt.day}/${dt.month}/${dt.year} à ${_hhmm(dt)}',
+                                style: AppTypography.sans(
+                                  size: 12.5,
+                                  color: AppColors.ink,
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      final certText =
+                                          'TROCLY · CERTIFICAT D\'ÉCHANGE VÉRIFIÉ\n'
+                                          'Référence : ${_shortRef(meeting.id)}\n'
+                                          'Partenaires : ${_authController.userName.value} ⇄ $partnerName\n'
+                                          'Lieu : ${meeting.proposedLocation}\n'
+                                          'Date : ${dt.day}/${dt.month}/${dt.year} ${_hhmm(dt)}';
+                                      Share.share(certText,
+                                          subject:
+                                              'Certificat Trocly ${_shortRef(meeting.id)}');
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(
+                                          color: AppColors.success),
+                                      foregroundColor: AppColors.success,
+                                    ),
+                                    icon: const Icon(Icons.ios_share_rounded,
+                                        size: 16),
+                                    label: Text(
+                                      isAr
+                                          ? 'مشاركة الشهادة'
+                                          : 'Partager le certificat',
+                                      style: AppTypography.sans(
+                                        size: 12,
+                                        weight: FontWeight.w700,
+                                        color: AppColors.success,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _exportCertificatePng(meeting),
+                                    style: OutlinedButton.styleFrom(
+                                      side: const BorderSide(
+                                          color: AppColors.success),
+                                      foregroundColor: AppColors.success,
+                                    ),
+                                    icon: const Icon(Icons.download_rounded,
+                                        size: 16),
+                                    label: Text(
+                                      isAr ? 'تحميل PNG' : 'Image PNG',
+                                      style: AppTypography.sans(
+                                        size: 12,
+                                        weight: FontWeight.w700,
+                                        color: AppColors.success,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),

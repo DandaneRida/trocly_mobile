@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/favorites_controller.dart';
 import '../../../../controllers/listings_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/auth_guard_bottom_sheet.dart';
@@ -22,6 +23,7 @@ class ListingDetailScreen extends StatefulWidget {
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   final AuthController _authController = Get.find<AuthController>();
   ListingModel? _listing;
+  List<ListingModel> _similar = const [];
   bool _isLoadingListing = false;
   int _currentPhotoIndex = 0;
   final PageController _pageController = PageController();
@@ -31,11 +33,20 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     super.initState();
     if (Get.arguments is ListingModel) {
       _listing = Get.arguments as ListingModel;
+      _loadSimilar(_listing!.id);
     } else {
       final paramId = Get.parameters['id'];
       if (paramId != null && paramId.isNotEmpty) {
         _loadListingById(paramId);
       }
+    }
+  }
+
+  Future<void> _loadSimilar(String id) async {
+    if (!Get.isRegistered<ListingsController>()) return;
+    final list = await Get.find<ListingsController>().fetchSimilarListings(id);
+    if (mounted) {
+      setState(() => _similar = list);
     }
   }
 
@@ -46,6 +57,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         ctrl.myListings.firstWhereOrNull((l) => l.id == id);
     if (cached != null) {
       if (mounted) setState(() => _listing = cached);
+      _loadSimilar(id);
       return;
     }
     setState(() => _isLoadingListing = true);
@@ -55,6 +67,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         _listing = fetched;
         _isLoadingListing = false;
       });
+      if (fetched != null) _loadSimilar(fetched.id);
     }
   }
 
@@ -116,7 +129,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         .join();
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
       appBar: AppBar(
         backgroundColor: AppColors.paper,
@@ -318,6 +331,16 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       _infoPill(Icons.category_outlined, item.localizedCategory),
                       _infoPill(Icons.location_on_outlined, item.localizedCity),
                       _infoPill(Icons.verified_outlined, item.localizedCondition),
+                      if ((item.attributes['views'] is num
+                              ? (item.attributes['views'] as num).toInt()
+                              : 0) >
+                          0)
+                        _infoPill(
+                          Icons.visibility_outlined,
+                          ArabicContentHelper.isArabic
+                              ? '${item.attributes['views']} مشاهدة'
+                              : '${item.attributes['views']} vue(s)',
+                        ),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -377,7 +400,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: AppColors.cardShadow,
                     ),
@@ -421,7 +444,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     child: Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: AppColors.cardShadow,
                     ),
@@ -480,6 +503,84 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   ),
                   const SizedBox(height: 14),
 
+                  if (_similar.isNotEmpty) ...[
+                    Text(
+                      ArabicContentHelper.isArabic
+                          ? 'إعلانات مشابهة للتبادل'
+                          : 'Annonces similaires à échanger',
+                      style: AppTypography.serif(size: 18),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 168,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _similar.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (ctx, idx) {
+                          final sim = _similar[idx];
+                          return GestureDetector(
+                            onTap: () => Get.offNamed(
+                              '/listing/${sim.id}',
+                              arguments: sim,
+                              preventDuplicates: false,
+                            ),
+                            child: Container(
+                              width: 144,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceOf(ctx),
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: AppColors.cardShadow,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Container(
+                                        width: double.infinity,
+                                        color: AppColors.imagePlaceholder,
+                                        child: sim.photos.isNotEmpty
+                                            ? Image.network(
+                                                sim.photos.first,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : const Icon(
+                                                Icons.inventory_2_outlined,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    sim.localizedTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.sans(
+                                        size: 12.5, weight: FontWeight.w700),
+                                  ),
+                                  Text(
+                                    sim.localizedCity,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.sans(
+                                      size: 11,
+                                      color: AppColors.subTextOf(ctx),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
                   Obx(() {
                     final isOwner = _authController.userId.value.isNotEmpty &&
                         item.userId.isNotEmpty &&
@@ -510,9 +611,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
           // Barre CTA collée au-dessus de la bottom nav
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.paper,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.bgOf(context),
+              border: Border(top: BorderSide(color: AppColors.lineOf(context))),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Obx(() {

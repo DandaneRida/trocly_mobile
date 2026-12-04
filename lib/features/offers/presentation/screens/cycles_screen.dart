@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../meeting/presentation/screens/scan_qr_screen.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/cycles_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
@@ -943,10 +944,44 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                 ),
               ],
               const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final scanned = await Get.to<String>(
+                      () => const ScanQrScreen(rawReturnOnly: true),
+                    );
+                    if (scanned != null && scanned.trim().isNotEmpty) {
+                      final updated =
+                          await _cyclesCtrl.scanCycleQr(c.id, scanned);
+                      if (updated != null && ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                        Get.snackbar(
+                          isAr ? 'تم التحقق ✓' : 'QR vérifié ✓',
+                          updated.status == 'completed'
+                              ? (isAr
+                                  ? 'اكتملت المقايضة الثلاثية بنجاح!'
+                                  : 'Les 3 QR codes sont validés — échange terminé !')
+                              : '${updated.qrScansCount}/3 QR validés',
+                          backgroundColor: AppColors.success,
+                          colorText: Colors.white,
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                  label: Text(
+                    isAr
+                        ? 'مسح رمز الشريك بالكاميرا'
+                        : 'Scanner avec la caméra',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               Text(
                 isAr
-                    ? 'التحقق من رمز شريك في الدورة'
-                    : 'Valider le code QR d\'un partenaire',
+                    ? 'أو إدخال رمز شريك في الدورة يدوياً'
+                    : 'Ou valider le code QR d\'un partenaire manuellement',
                 style: AppTypography.sans(size: 12.5, weight: FontWeight.w700),
               ),
               const SizedBox(height: 6),

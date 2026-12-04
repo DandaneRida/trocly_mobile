@@ -10,7 +10,8 @@ import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 
 class ScanQrScreen extends StatefulWidget {
-  const ScanQrScreen({Key? key}) : super(key: key);
+  final bool rawReturnOnly;
+  const ScanQrScreen({Key? key, this.rawReturnOnly = false}) : super(key: key);
 
   @override
   State<ScanQrScreen> createState() => _ScanQrScreenState();
@@ -42,6 +43,11 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
     if (_isProcessing || code.trim().isEmpty) return;
     setState(() => _isProcessing = true);
     _cameraController?.stop();
+
+    if (widget.rawReturnOnly) {
+      Get.back(result: code.trim());
+      return;
+    }
 
     final meeting = await _meetingController.validateQRScan(scannedData: code);
     if (!mounted) return;

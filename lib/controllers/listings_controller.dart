@@ -449,6 +449,25 @@ class ListingsController extends GetxController {
     return null;
   }
 
+  Future<List<ListingModel>> fetchSimilarListings(String listingId) async {
+    try {
+      final resp = await client.get(
+        Uri.parse('$apiUrl/listings/$listingId/similar?limit=6'),
+      );
+      if (resp.statusCode == 200) {
+        final List data = jsonDecode(resp.body);
+        return data
+            .whereType<Map>()
+            .map((e) => ListingModel.fromJson(Map<String, dynamic>.from(e)))
+            .where((l) => !blockedUserIds.contains(l.userId))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('fetchSimilarListings error: $e');
+    }
+    return const [];
+  }
+
   Future<void> fetchBlockedUsers() async {
     final auth = Get.find<AuthController>();
     if (auth.authToken.value.isEmpty) {
