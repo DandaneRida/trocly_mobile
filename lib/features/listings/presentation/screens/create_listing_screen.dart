@@ -90,6 +90,42 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final _descController = TextEditingController();
   final _wishController = TextEditingController();
   final _brandController = TextEditingController();
+  final _neighborhoodController = TextEditingController();
+  bool _isSuggestingText = false;
+
+  Future<void> _runAiSuggestFromTitle() async {
+    final title = _titleController.text.trim();
+    if (title.length < 2) {
+      Get.snackbar('Titre requis', 'Saisissez d\'abord le nom de votre objet (ex. iPhone 13).');
+      return;
+    }
+    setState(() => _isSuggestingText = true);
+    final res = await _listingsController.aiSuggestFromTitle(title);
+    if (!mounted) return;
+    setState(() => _isSuggestingText = false);
+    if (res == null) {
+      Get.snackbar('Assistant IA', 'Suggestion indisponible pour le moment.');
+      return;
+    }
+    setState(() {
+      final cat = (res['category'] ?? '').toString();
+      if (_categories.contains(cat)) _selectedCategory = cat;
+      final cond = (res['condition'] ?? '').toString();
+      if (_conditionOptions.any((c) => c['key'] == cond)) _selectedCondition = cond;
+      final desc = (res['descriptionFr'] ?? '').toString();
+      if (desc.isNotEmpty) _descController.text = desc;
+      if (res['suggestedWishesFr'] is List) {
+        _wishController.text =
+            (res['suggestedWishesFr'] as List).map((e) => e.toString()).join(', ');
+      }
+    });
+    Get.snackbar(
+      'Suggestion IA appliquée ✨',
+      'Catégorie, description et 3 idées d\'échange ont été pré-remplies.',
+      backgroundColor: AppColors.success,
+      colorText: Colors.white,
+    );
+  }
 
   String _selectedCategory = 'Vêtements';
   String _selectedCondition = 'tres_bon';
@@ -156,6 +192,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       }
       final brand = item.attributes['marque']?.toString() ?? '';
       _brandController.text = brand;
+      _neighborhoodController.text = item.neighborhood ?? '';
       if (item.wishes.isNotEmpty &&
           item.wishSummary.toLowerCase() != 'échange ouvert' &&
           item.wishSummary.toLowerCase() != 'ouvert aux propositions') {
@@ -178,6 +215,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     _descController.dispose();
     _wishController.dispose();
     _brandController.dispose();
+    _neighborhoodController.dispose();
     super.dispose();
   }
 
@@ -270,6 +308,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final attrs = <String, dynamic>{};
       if (_brandController.text.trim().isNotEmpty) {
         attrs['marque'] = _brandController.text.trim();
+      }
+      if (_neighborhoodController.text.trim().isNotEmpty) {
+        attrs['neighborhood'] = _neighborhoodController.text.trim();
       }
 
       final success = _isEditing
@@ -587,7 +628,31 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             errorText: _duplicateError,
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _isSuggestingText ? null : _runAiSuggestFromTitle,
+            icon: _isSuggestingText
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                  )
+                : const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.accent),
+            label: Text(
+              _isSuggestingText
+                  ? 'Génération IA en cours…'
+                  : 'Suggérer catégorie, description & souhaits (IA ✨)',
+              style: AppTypography.sans(
+                size: 12.5,
+                weight: FontWeight.w700,
+                color: AppColors.accent,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         _fieldLabel('Catégorie'),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -733,6 +798,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 if (v != null) setState(() => _selectedCity = v);
               },
             ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _fieldLabel('Quartier / Zone (facultatif — affiché sur la carte)'),
+        TextField(
+          controller: _neighborhoodController,
+          decoration: const InputDecoration(
+            hintText: 'ex. Hamria, Agdal, Maarif, Guéliz…',
+            prefixIcon: Icon(Icons.location_on_outlined, size: 18),
           ),
         ),
       ],

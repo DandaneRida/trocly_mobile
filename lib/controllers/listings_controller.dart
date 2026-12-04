@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'auth_controller.dart';
 import '../core/constants/api_constants.dart';
@@ -77,6 +78,22 @@ class ListingModel {
       return w.map((e) => e.toString()).where((s) => s.trim().isNotEmpty).toList();
     }
     return const [];
+  }
+
+  String? get neighborhood {
+    final n = attributes['neighborhood'];
+    final s = n?.toString().trim();
+    return (s != null && s.isNotEmpty) ? s : null;
+  }
+
+  double? get lat {
+    final v = attributes['lat'];
+    return v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+  }
+
+  double? get lng {
+    final v = attributes['lng'];
+    return v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
   }
 
   String get localizedTitle {
@@ -361,9 +378,18 @@ class ListingsController extends GetxController {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final listingsData = (data['listings'] as List?) ?? [];
-        final parsed = listingsData.map((l) => ListingModel.fromJson(l)).toList();
+        final parsed = listingsData
+            .map((l) => ListingModel.fromJson(l))
+            .where((l) => !blockedUserIds.contains(l.userId))
+            .toList();
         if (page == 1) {
           listings.value = parsed;
+          if (search == null && condition == null && (category == null || category == 'Tous')) {
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('trocly_cached_feed', jsonEncode(listingsData.take(20).toList()));
+            } catch (_) {}
+          }
         } else {
           final existingIds = listings.map((e) => e.id).toSet();
           listings.addAll(parsed.where((p) => !existingIds.contains(p.id)));
@@ -375,9 +401,116 @@ class ListingsController extends GetxController {
       }
     } catch (e) {
       errorMessage.value = 'Erreur réseau: $e';
+      if (page == 1 && listings.isEmpty) {
+        await _restoreCachedFeed();
+      }
     } finally {
       isLoading.value = false;
     }
+  }
+
+  final blockedUserIds = <String>{}.obs;
+  final blockedUsers = <Map<String, dynamic>>[].obs;
+
+  Future<void> _restoreCachedFeed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('trocly_cached_feed');
+      if (raw != null && raw.isNotEmpty) {
+        final List decoded = jsonDecode(raw);
+        listings.value = decoded
+            .whereType<Map>()
+            .map((e) => ListingModel.fromJson(Map<String, dynamic>.from(e)))
+            .where((l) => !blockedUserIds.contains(l.userId))
+            .toList();
+      }
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> aiSuggestFromTitle(
+    String title, {
+    String? category,
+  }) async {
+    try {
+      final resp = await client.post(
+        Uri.parse('$apiUrl/listings/ai-suggest'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'title': title.trim(),
+          if (category != null && category.isNotEmpty) 'category': category,
+        }),
+      );
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        return Map<String, dynamic>.from(jsonDecode(resp.body));
+      }
+    } catch (e) {
+      debugPrint('aiSuggestFromTitle error: $e');
+    }
+    return null;
+  }
+
+  Future<void> fetchBlockedUsers() async {
+    final auth = Get.find<AuthController>();
+    if (auth.authToken.value.isEmpty) {
+      blockedUserIds.clear();
+      blockedUsers.clear();
+      return;
+    }
+    try {
+      final resp = await client.get(
+        Uri.parse('$apiUrl/users/me/blocked'),
+        headers: _getAuthHeaders(),
+      );
+      if (resp.statusCode == 200) {
+        final List data = jsonDecode(resp.body);
+        final list = data
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        blockedUsers.value = list;
+        blockedUserIds.assignAll(
+          list.map((e) => (e['id'] ?? '').toString()).where((id) => id.isNotEmpty),
+        );
+        listings.removeWhere((l) => blockedUserIds.contains(l.userId));
+      }
+    } catch (e) {
+      debugPrint('fetchBlockedUsers error: $e');
+    }
+  }
+
+  Future<bool> blockUser(String targetUserId, {String? displayName}) async {
+    try {
+      final resp = await client.post(
+        Uri.parse('$apiUrl/users/$targetUserId/block'),
+        headers: _getAuthHeaders(),
+      );
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        blockedUserIds.add(targetUserId);
+        listings.removeWhere((l) => l.userId == targetUserId);
+        await fetchBlockedUsers();
+        return true;
+      }
+    } catch (e) {
+      debugPrint('blockUser error: $e');
+    }
+    return false;
+  }
+
+  Future<bool> unblockUser(String targetUserId) async {
+    try {
+      final resp = await client.delete(
+        Uri.parse('$apiUrl/users/$targetUserId/block'),
+        headers: _getAuthHeaders(),
+      );
+      if (resp.statusCode == 200 || resp.statusCode == 204) {
+        blockedUserIds.remove(targetUserId);
+        blockedUsers.removeWhere((u) => u['id']?.toString() == targetUserId);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('unblockUser error: $e');
+    }
+    return false;
   }
 
   /// Phase 3.2 - Pagination infinie

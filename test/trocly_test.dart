@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trocly_mobile/controllers/auth_controller.dart';
 import 'package:trocly_mobile/controllers/chat_controller.dart';
+import 'package:trocly_mobile/controllers/cycles_controller.dart';
 import 'package:trocly_mobile/controllers/favorites_controller.dart';
 import 'package:trocly_mobile/controllers/listings_controller.dart';
 import 'package:trocly_mobile/controllers/reviews_controller.dart';
@@ -13,7 +14,9 @@ import 'package:trocly_mobile/controllers/meeting_controller.dart';
 import 'package:trocly_mobile/controllers/offers_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/services/google_auth_gateway.dart';
+import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/google_sign_in_sheet.dart';
+import 'package:trocly_mobile/core/widgets/offline_banner.dart';
 import 'package:trocly_mobile/core/widgets/skeleton_loader.dart';
 import 'package:trocly_mobile/core/widgets/state_page.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/listing_detail_screen.dart';
@@ -690,6 +693,56 @@ void main() {
       expect(tester.takeException(), isNull);
       expect((auth as _FakeGoogleAuthController).lastIdToken, 'web-gis-jwt-token');
       expect(find.text('Feed OK'), findsOneWidget);
+    });
+
+    testWidgets(
+        'ThemeController, OfflineBannerShell, neighborhood/GPS ListingModel and CycleModel QR work cleanly',
+        (WidgetTester tester) async {
+      final themeCtrl = Get.put(ThemeController());
+      expect(themeCtrl.isDark.value, isFalse);
+      await themeCtrl.toggleTheme();
+      expect(themeCtrl.isDark.value, isTrue);
+
+      final item = ListingModel.fromJson({
+        'id': 'l-geo',
+        'title': 'Vélo',
+        'description': '',
+        'category': 'Sport',
+        'condition': 'bon',
+        'estimatedValue': 0,
+        'city': {'id': 1, 'name': 'Meknès'},
+        'photos': [],
+        'status': 'active',
+        'user': {'id': 'u1', 'displayName': 'Amine'},
+        'attributes': {
+          'neighborhood': 'Hamria',
+          'lat': 33.895,
+          'lng': -5.548,
+        },
+      });
+      expect(item.neighborhood, 'Hamria');
+      expect(item.lat, 33.895);
+      expect(item.lng, -5.548);
+
+      final cycle = CycleModel.fromJson({
+        'id': 'c1',
+        'cycleKey': 'k1',
+        'status': 'accepted',
+        'matchScore': 91,
+        'qrScansCount': 2,
+        'qrScans': {'A': {'scannedBy': 'u3'}, 'B': {'scannedBy': 'u1'}},
+        'suggestedMeetingPoint': {'name': 'Gare ONCF', 'city': 'Meknès'},
+        'stepA': {'listingId': 'la', 'title': 'A', 'userId': 'u1', 'userName': 'A'},
+        'stepB': {'listingId': 'lb', 'title': 'B', 'userId': 'u2', 'userName': 'B'},
+        'stepC': {'listingId': 'lc', 'title': 'C', 'userId': 'u3', 'userName': 'C'},
+      });
+      expect(cycle.qrScansCount, 2);
+
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: OfflineBannerShell(child: Text('Contenu OK'))),
+      ));
+      await tester.pump();
+      expect(find.text('Contenu OK'), findsOneWidget);
     });
   });
 }

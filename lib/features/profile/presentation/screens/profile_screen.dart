@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/favorites_controller.dart';
 import '../../../../controllers/listings_controller.dart';
@@ -84,6 +85,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _openEditProfileSheet() async {
     final isAr = ArabicContentHelper.isArabic;
     final nameCtrl = TextEditingController(text: _auth.userName.value);
+    final rawPhone = _auth.phone.value;
+    final phoneCtrl = TextEditingController(
+      text: rawPhone.startsWith('google:') ? '' : rawPhone,
+    );
     String chosenCity = _auth.selectedCity.value.isNotEmpty
         ? _auth.selectedCity.value
         : 'Meknès';
@@ -233,6 +238,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Text(
+                    isAr
+                        ? 'رقم واتساب (مغربي +212 — اختياري لحسابات Google)'
+                        : 'Numéro WhatsApp (+212 — recommandé pour comptes Google)',
+                    style: AppTypography.sans(
+                        size: 12, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      hintText: '+212 6XX XX XX XX',
+                      prefixIcon: Icon(Icons.phone_outlined, size: 18),
+                    ),
+                  ),
                   const SizedBox(height: 18),
                   PrimaryButton(
                     label: 'save'.tr,
@@ -244,6 +266,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         displayName: nameCtrl.text,
                         city: chosenCity,
                         photoUrl: uploadedPhoto,
+                        whatsappNumber: phoneCtrl.text.trim().isNotEmpty
+                            ? phoneCtrl.text.trim()
+                            : null,
                       );
                       if (ctx.mounted) {
                         setModalState(() => saving = false);
@@ -258,6 +283,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             backgroundColor: AppColors.success,
                             colorText: Colors.white,
                           );
+                        } else if (_auth.errorMessage.value.isNotEmpty) {
+                          Get.snackbar(
+                            'error'.tr,
+                            _auth.errorMessage.value,
+                            backgroundColor: AppColors.error,
+                            colorText: Colors.white,
+                          );
                         }
                       }
                     },
@@ -269,7 +301,189 @@ class _ProfileScreenState extends State<ProfileScreen> {
         },
       ),
     );
-    nameCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      phoneCtrl.dispose();
+    });
+  }
+
+  Future<void> _openCertificatesSheet() async {
+    final isAr = ArabicContentHelper.isArabic;
+    final completed = _meetings.myMeetings
+        .where((m) => m.status == 'validated' || m.status == 'completed')
+        .toList();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isAr
+                    ? 'سجل المقايضات المكتملة والشهادات ✓'
+                    : 'Mes échanges terminés & Certificats ✓',
+                style: AppTypography.serif(size: 19),
+              ),
+              const SizedBox(height: 12),
+              if (completed.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    isAr
+                        ? 'لم تكتمل أي مقايضة موثّقة برمز QR بعد.'
+                        : 'Aucun échange validé par QR code pour le moment.',
+                    style: AppTypography.sans(
+                        size: 13, color: AppColors.textSecondary),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 380),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: completed.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (_, idx) {
+                      final m = completed[idx];
+                      final partner = m.partnerName(_auth.userId.value);
+                      final dt = m.scheduledAt.toLocal();
+                      final ref =
+                          'TRC-${m.id.replaceAll('-', '').substring(0, 8).toUpperCase()}';
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.verified_rounded,
+                                color: AppColors.success, size: 22),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '$ref · $partner',
+                                    style: AppTypography.sans(
+                                        size: 13.5, weight: FontWeight.w700),
+                                  ),
+                                  Text(
+                                    '${m.proposedLocation} · ${dt.day}/${dt.month}/${dt.year}',
+                                    style: AppTypography.sans(
+                                      size: 11.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: isAr ? 'مشاركة' : 'Partager',
+                              icon: const Icon(Icons.ios_share_rounded,
+                                  size: 18, color: AppColors.accent),
+                              onPressed: () {
+                                Share.share(
+                                  'TROCLY · CERTIFICAT D\'ÉCHANGE VÉRIFIÉ\n'
+                                  'Référence : $ref\n'
+                                  'Partenaires : ${_auth.userName.value} ⇄ $partner\n'
+                                  'Lieu : ${m.proposedLocation}\n'
+                                  'Date : ${dt.day}/${dt.month}/${dt.year}',
+                                  subject: 'Certificat Trocly $ref',
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBlockedUsersSheet() async {
+    final isAr = ArabicContentHelper.isArabic;
+    await _listings.fetchBlockedUsers();
+    if (!mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Obx(() {
+            final list = _listings.blockedUsers;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAr ? 'المستخدمون المحظورون' : 'Utilisateurs bloqués',
+                  style: AppTypography.serif(size: 19),
+                ),
+                const SizedBox(height: 12),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      isAr
+                          ? 'لا يوجد أي مستخدم محظور.'
+                          : 'Aucun utilisateur bloqué.',
+                      style: AppTypography.sans(
+                          size: 13, color: AppColors.textSecondary),
+                    ),
+                  )
+                else
+                  ...list.map((u) {
+                    final uid = (u['id'] ?? '').toString();
+                    final name = (u['displayName'] ?? 'Membre').toString();
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: AppColors.accentLight,
+                        child: Icon(Icons.block_rounded,
+                            size: 18, color: AppColors.error),
+                      ),
+                      title: Text(name,
+                          style: AppTypography.sans(
+                              size: 13.5, weight: FontWeight.w700)),
+                      trailing: TextButton(
+                        onPressed: () => _listings.unblockUser(uid),
+                        child: Text(
+                          isAr ? 'إلغاء الحظر' : 'Débloquer',
+                          style: const TextStyle(color: AppColors.accent),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
   }
 
   void _confirmLogout() {
@@ -646,6 +860,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   );
                 }),
+              if (Get.isRegistered<ThemeController>())
+                Obx(() {
+                  final themeCtrl = Get.find<ThemeController>();
+                  final dark = themeCtrl.isDark.value;
+                  final isAr = ArabicContentHelper.isArabic;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _menuCardTile(
+                      icon: dark
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      title: dark
+                          ? (isAr ? 'الوضع الفاتح' : 'Passer en mode clair')
+                          : (isAr ? 'الوضع الداكن' : 'Passer en mode sombre'),
+                      onTap: themeCtrl.toggleTheme,
+                    ),
+                  );
+                }),
+              _menuCardTile(
+                icon: Icons.workspace_premium_rounded,
+                title: ArabicContentHelper.isArabic
+                    ? 'مقايضاتي المكتملة والشهادات'
+                    : 'Mes échanges terminés & Certificats',
+                iconColor: AppColors.success,
+                onTap: _openCertificatesSheet,
+              ),
+              const SizedBox(height: 10),
+              _menuCardTile(
+                icon: Icons.block_rounded,
+                title: ArabicContentHelper.isArabic
+                    ? 'المستخدمون المحظورون'
+                    : 'Utilisateurs bloqués',
+                onTap: _openBlockedUsersSheet,
+              ),
+              const SizedBox(height: 10),
               _menuCardTile(
                 icon: Icons.admin_panel_settings_outlined,
                 title: 'admin_panel'.tr,

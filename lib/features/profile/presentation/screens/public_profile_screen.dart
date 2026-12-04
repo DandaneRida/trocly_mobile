@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/i18n/app_translations.dart';
@@ -45,6 +46,68 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _toggleBlock(bool isAr) async {
+    final targetId = Get.parameters['id'] ?? '';
+    if (targetId.isEmpty || !Get.isRegistered<ListingsController>()) return;
+    final listingsCtrl = Get.find<ListingsController>();
+    final alreadyBlocked = listingsCtrl.blockedUserIds.contains(targetId);
+    final confirm = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: AppColors.paper,
+        title: Text(
+          alreadyBlocked
+              ? (isAr ? 'إلغاء حظر المستخدم؟' : 'Débloquer cet utilisateur ?')
+              : (isAr ? 'حظر هذا المستخدم؟' : 'Bloquer cet utilisateur ?'),
+          style: AppTypography.serif(size: 19),
+        ),
+        content: Text(
+          alreadyBlocked
+              ? (isAr
+                  ? 'ستظهر إعلاناته مجدداً ويمكنه مراسلتك.'
+                  : 'Ses annonces redeviendront visibles et il pourra à nouveau vous contacter.')
+              : (isAr
+                  ? 'لن تظهر إعلاناته ولن يتمكن من إرسال عروض أو رسائل إليك.'
+                  : 'Ses annonces seront masquées et il ne pourra plus vous envoyer d\'offres ni de messages.'),
+          style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text(isAr ? 'إلغاء' : 'Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: Text(
+              alreadyBlocked
+                  ? (isAr ? 'إلغاء الحظر' : 'Débloquer')
+                  : (isAr ? 'حظر' : 'Bloquer'),
+              style: const TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    final ok = alreadyBlocked
+        ? await listingsCtrl.unblockUser(targetId)
+        : await listingsCtrl.blockUser(targetId);
+    if (ok) {
+      Get.snackbar(
+        alreadyBlocked
+            ? (isAr ? 'تم إلغاء الحظر' : 'Utilisateur débloqué')
+            : (isAr ? 'تم الحظر' : 'Utilisateur bloqué'),
+        alreadyBlocked
+            ? (isAr ? 'تم رفع الحظر بنجاح.' : 'Le blocage a été levé.')
+            : (isAr
+                ? 'تم إخفاء إعلاناته ومنع مراسلاته.'
+                : 'Ses annonces et messages sont désormais bloqués.'),
+        backgroundColor: AppColors.ink,
+        colorText: Colors.white,
+      );
+      if (!alreadyBlocked) Get.back();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAr = ArabicContentHelper.isArabic;
@@ -56,6 +119,18 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           onPressed: () => Get.back(),
         ),
         title: TroclyAppBarTitle(pageTitle: isAr ? 'ملف العضو' : 'Profil du membre'),
+        actions: [
+          if (Get.isRegistered<AuthController>() &&
+              Get.find<AuthController>().authToken.value.isNotEmpty &&
+              Get.find<AuthController>().userId.value !=
+                  (Get.parameters['id'] ?? ''))
+            IconButton(
+              tooltip: isAr ? 'حظر هذا المستخدم' : 'Bloquer cet utilisateur',
+              icon: const Icon(Icons.block_rounded,
+                  size: 20, color: AppColors.error),
+              onPressed: () => _toggleBlock(isAr),
+            ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))

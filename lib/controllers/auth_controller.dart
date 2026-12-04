@@ -324,11 +324,12 @@ class AuthController extends GetxController {
     }
   }
 
-  /// Update own displayName, city or avatar photo via PATCH /users/me
+  /// Update own displayName, city, avatar photo or Moroccan WhatsApp via PATCH /users/me
   Future<bool> updateOwnProfile({
     required String displayName,
     required String city,
     String? photoUrl,
+    String? whatsappNumber,
   }) async {
     if (authToken.value.isEmpty) return false;
     isLoading.value = true;
@@ -345,6 +346,8 @@ class AuthController extends GetxController {
           'cityId': cityIdMap[city] ?? 1,
           if (photoUrl != null && photoUrl.trim().isNotEmpty)
             'photo': photoUrl.trim(),
+          if (whatsappNumber != null && whatsappNumber.trim().isNotEmpty)
+            'whatsappNumber': whatsappNumber.trim(),
         }),
       );
       if (resp.statusCode == 200) {

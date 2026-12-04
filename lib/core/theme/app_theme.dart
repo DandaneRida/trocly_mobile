@@ -1,6 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app_colors.dart';
+
+class ThemeController extends GetxController {
+  static const _kDarkKey = 'trocly_dark_mode';
+  final isDark = false.obs;
+
+  Future<void> loadSavedTheme() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      isDark.value = prefs.getBool(_kDarkKey) ?? false;
+    } catch (_) {}
+  }
+
+  Future<void> toggleTheme() async {
+    isDark.value = !isDark.value;
+    Get.changeThemeMode(isDark.value ? ThemeMode.dark : ThemeMode.light);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kDarkKey, isDark.value);
+    } catch (_) {}
+  }
+}
 
 class AppTypography {
   /// Titres modernes géométriques (Plus Jakarta Sans Bold)
@@ -174,6 +197,81 @@ class AppTheme {
         contentTextStyle: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+  }
+
+  static ThemeData get dark {
+    const darkBg = Color(0xFF141210);
+    const darkSurface = Color(0xFF1F1B18);
+    const darkLine = Color(0xFF332D28);
+    const darkText = Color(0xFFFAF5F0);
+    final baseText = GoogleFonts.plusJakartaSansTextTheme(
+      ThemeData.dark().textTheme,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.accent,
+        onPrimary: Colors.white,
+        secondary: darkText,
+        onSecondary: darkBg,
+        surface: darkSurface,
+        onSurface: darkText,
+        error: AppColors.error,
+        onError: Colors.white,
+      ),
+      scaffoldBackgroundColor: darkBg,
+      textTheme: baseText.apply(
+        bodyColor: darkText,
+        displayColor: darkText,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: darkBg,
+        foregroundColor: darkText,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: GoogleFonts.plusJakartaSans(
+          color: darkText,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+        iconTheme: const IconThemeData(color: darkText, size: 22),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: darkLine,
+        thickness: 1,
+        space: 1,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: darkSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: GoogleFonts.plusJakartaSans(
+          color: Colors.white54,
+          fontSize: 13.5,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: darkLine),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: darkLine),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.6),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
       ),
     );
   }

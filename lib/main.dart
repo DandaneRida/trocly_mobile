@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/i18n/app_translations.dart';
 import 'core/services/fcm_service.dart';
@@ -20,6 +21,10 @@ void main() async {
   final localeController =
       Get.put<LocaleController>(LocaleController(), permanent: true);
   await localeController.loadSavedLocale();
+
+  final themeController =
+      Get.put<ThemeController>(ThemeController(), permanent: true);
+  await themeController.loadSavedTheme();
 
   final authController =
       Get.put<AuthController>(AuthController(), permanent: true);
@@ -50,19 +55,28 @@ class TroclyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final localeCtrl = Get.find<LocaleController>();
     final authCtrl = Get.find<AuthController>();
-    return GetMaterialApp(
-      title: 'Trocly',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      translations: AppTranslations(),
-      locale: localeCtrl.isArabic.value
-          ? const Locale('ar', 'MA')
-          : const Locale('fr', 'MA'),
-      fallbackLocale: const Locale('fr', 'MA'),
-      initialRoute: authCtrl.authToken.value.isNotEmpty
-          ? AppRouter.feed
-          : AppRouter.splash,
-      getPages: AppRouter.routes,
+    final themeCtrl = Get.isRegistered<ThemeController>()
+        ? Get.find<ThemeController>()
+        : Get.put<ThemeController>(ThemeController(), permanent: true);
+    return Obx(
+      () => GetMaterialApp(
+        title: 'Trocly',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeCtrl.isDark.value ? ThemeMode.dark : ThemeMode.light,
+        translations: AppTranslations(),
+        locale: localeCtrl.isArabic.value
+            ? const Locale('ar', 'MA')
+            : const Locale('fr', 'MA'),
+        fallbackLocale: const Locale('fr', 'MA'),
+        builder: (context, child) =>
+            OfflineBannerShell(child: child ?? const SizedBox.shrink()),
+        initialRoute: authCtrl.authToken.value.isNotEmpty
+            ? AppRouter.feed
+            : AppRouter.splash,
+        getPages: AppRouter.routes,
+      ),
     );
   }
 }

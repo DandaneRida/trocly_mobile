@@ -285,12 +285,18 @@ class _SearchScreenState extends State<SearchScreen> {
     for (int i = 0; i < items.length && i < 40; i++) {
       final item = items[i];
       final base = _cityCoords[item.city] ?? const LatLng(33.8935, -5.5473);
-      // Slight deterministic spiral offset so multiple listings in the same city stay clickable
-      final latOff = ((i % 5) - 2) * 0.008;
-      final lngOff = (((i ~/ 5) % 5) - 2) * 0.010;
+      final LatLng point;
+      if (item.lat != null && item.lng != null) {
+        point = LatLng(item.lat!, item.lng!);
+      } else {
+        // Slight deterministic spiral offset so multiple listings in the same city stay clickable
+        final latOff = ((i % 5) - 2) * 0.008;
+        final lngOff = (((i ~/ 5) % 5) - 2) * 0.010;
+        point = LatLng(base.latitude + latOff, base.longitude + lngOff);
+      }
       markers.add(
         Marker(
-          point: LatLng(base.latitude + latOff, base.longitude + lngOff),
+          point: point,
           width: 44,
           height: 44,
           child: GestureDetector(
@@ -360,6 +366,17 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _showMapListingSheet(ListingModel item) {
+    final center = (_selectedCity != null && _cityCoords.containsKey(_selectedCity))
+        ? _cityCoords[_selectedCity!]!
+        : const LatLng(33.8935, -5.5473);
+    final itemPt = (item.lat != null && item.lng != null)
+        ? LatLng(item.lat!, item.lng!)
+        : (_cityCoords[item.city] ?? center);
+    final km = const Distance().as(LengthUnit.Kilometer, center, itemPt);
+    final zoneLabel = item.neighborhood != null
+        ? '${item.neighborhood}, ${item.localizedCity}'
+        : item.localizedCity;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.paper,
@@ -397,7 +414,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${item.localizedCategory} · ${item.localizedCity}',
+                      '${item.localizedCategory} · $zoneLabel${km > 0 ? ' · ~${km.toStringAsFixed(1)} km' : ''}',
                       style: AppTypography.sans(size: 12, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 8),

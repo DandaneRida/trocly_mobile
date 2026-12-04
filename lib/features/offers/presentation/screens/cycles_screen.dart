@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/cycles_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
@@ -659,6 +661,16 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                           ),
                         ] else if (c.status == 'accepted') ...[
                           const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () => _openCycleQrSheet(c),
+                            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                            label: Text(
+                              isAr
+                                  ? 'رمز QR ونقطة اللقاء الثلاثية (${c.qrScansCount}/3)'
+                                  : 'QR Code & Point de RDV à 3 (${c.qrScansCount}/3)',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
                           PrimaryButton(
                             label: isAr
                                 ? 'تأكيد إتمام التبادل الثلاثي'
@@ -790,6 +802,198 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
     if (txt.isEmpty) return;
     _msgCtrl.clear();
     await _cyclesCtrl.sendCycleMessage(cycleId, txt);
+  }
+
+  Future<void> _openCycleQrSheet(CycleModel c) async {
+    final isAr = ArabicContentHelper.isArabic;
+    final qrData = await _cyclesCtrl.fetchMyCycleQr(c.id);
+    final mpData = await _cyclesCtrl.fetchCycleMeetingPoint(c.id);
+    if (!mounted) return;
+    final payload = qrData?['qrPayload']?.toString() ?? '';
+    final slot = qrData?['slot']?.toString() ?? '?';
+    final participants = mpData?['participants'] is List
+        ? List<Map<String, dynamic>>.from(
+            (mpData!['participants'] as List).whereType<Map>(),
+          )
+        : <Map<String, dynamic>>[];
+    final scanCtrl = TextEditingController();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isAr
+                    ? 'رمز QR ونقطة اللقاء الثلاثية'
+                    : 'QR Code & Rendez-vous à 3',
+                style: AppTypography.serif(size: 20),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.place_rounded,
+                            size: 16, color: AppColors.accent),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            c.meetingHubName,
+                            style: AppTypography.sans(
+                                size: 13, weight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (participants.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: participants
+                            .map((p) => Text(
+                                  '${p['name']} (${p['city']}) · ${p['distanceKm']} km',
+                                  style: AppTypography.sans(
+                                    size: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (payload.isNotEmpty) ...[
+                Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        isAr
+                            ? 'رمزك الشخصي (الطرف $slot)'
+                            : 'Votre QR personnel (Participant $slot)',
+                        style: AppTypography.sans(
+                          size: 12.5,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      QrImageView(
+                        data: payload,
+                        version: QrVersions.auto,
+                        size: 165,
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: payload));
+                          Get.snackbar(
+                            isAr ? 'تم النسخ' : 'Copié',
+                            isAr
+                                ? 'تم نسخ رمز QR للمشاركة مع شريكك'
+                                : 'Code QR copié dans le presse-papiers.',
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 15),
+                        label: Text(
+                          isAr ? 'نسخ الرمز' : 'Copier mon code QR',
+                          style: AppTypography.sans(
+                            size: 12,
+                            color: AppColors.accent,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                isAr
+                    ? 'التحقق من رمز شريك في الدورة'
+                    : 'Valider le code QR d\'un partenaire',
+                style: AppTypography.sans(size: 12.5, weight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: scanCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'TROCLY3:...',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (scanCtrl.text.trim().isEmpty) return;
+                      final updated =
+                          await _cyclesCtrl.scanCycleQr(c.id, scanCtrl.text);
+                      if (updated != null && ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                        Get.snackbar(
+                          isAr ? 'تم التحقق ✓' : 'QR vérifié ✓',
+                          updated.status == 'completed'
+                              ? (isAr
+                                  ? 'اكتملت المقايضة الثلاثية بنجاح!'
+                                  : 'Les 3 QR codes sont validés — échange terminé !')
+                              : '${updated.qrScansCount}/3 QR validés',
+                          backgroundColor: AppColors.success,
+                          colorText: Colors.white,
+                        );
+                      }
+                    },
+                    child: Text(isAr ? 'تأكيد' : 'Valider'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<void>.delayed(
+      const Duration(milliseconds: 350),
+      scanCtrl.dispose,
+    );
   }
 
   Widget _participantRow({

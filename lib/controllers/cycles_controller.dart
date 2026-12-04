@@ -85,6 +85,8 @@ class CycleModel {
   final bool myAccepted;
   final String meetingHubName;
   final String meetingHubCity;
+  final Map<String, dynamic> qrScans;
+  final int qrScansCount;
   final CycleStepNode stepA;
   final CycleStepNode stepB;
   final CycleStepNode stepC;
@@ -105,6 +107,8 @@ class CycleModel {
     required this.myAccepted,
     required this.meetingHubName,
     required this.meetingHubCity,
+    this.qrScans = const {},
+    this.qrScansCount = 0,
     required this.stepA,
     required this.stepB,
     required this.stepC,
@@ -143,6 +147,12 @@ class CycleModel {
       myAccepted: json['myAccepted'] == true,
       meetingHubName: (hub['name'] ?? 'Lieu public sécurisé').toString(),
       meetingHubCity: (hub['city'] ?? 'Meknès').toString(),
+      qrScans: json['qrScans'] is Map
+          ? Map<String, dynamic>.from(json['qrScans'])
+          : (hub['qrScans'] is Map
+              ? Map<String, dynamic>.from(hub['qrScans'])
+              : const {}),
+      qrScansCount: json['qrScansCount'] is int ? json['qrScansCount'] : 0,
       stepA: CycleStepNode.fromJson(
         Map<String, dynamic>.from(json['stepA'] ?? {}),
       ),
@@ -363,6 +373,67 @@ class CyclesController extends GetxController {
     return null;
   }
 
+  Future<Map<String, dynamic>?> fetchCycleMeetingPoint(String cycleId) async {
+    try {
+      final resp = await http.get(
+        Uri.parse('$_apiUrl/cycles/$cycleId/meeting-point'),
+        headers: _headers(),
+      );
+      if (resp.statusCode == 200) {
+        return Map<String, dynamic>.from(jsonDecode(resp.body));
+      }
+    } catch (e) {
+      debugPrint('fetchCycleMeetingPoint error: $e');
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> fetchMyCycleQr(String cycleId) async {
+    try {
+      final resp = await http.get(
+        Uri.parse('$_apiUrl/cycles/$cycleId/qr'),
+        headers: _headers(),
+      );
+      if (resp.statusCode == 200) {
+        return Map<String, dynamic>.from(jsonDecode(resp.body));
+      }
+    } catch (e) {
+      debugPrint('fetchMyCycleQr error: $e');
+    }
+    return null;
+  }
+
+  Future<CycleModel?> scanCycleQr(String cycleId, String payload) async {
+    isSubmitting.value = true;
+    try {
+      final resp = await http.post(
+        Uri.parse('$_apiUrl/cycles/$cycleId/scan-qr'),
+        headers: _headers(),
+        body: jsonEncode({'payload': payload.trim()}),
+      );
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        final updated = CycleModel.fromJson(
+          Map<String, dynamic>.from(jsonDecode(resp.body)),
+        );
+        handleRealtimeCycleUpdate(updated);
+        return updated;
+      } else {
+        final err = jsonDecode(resp.body);
+        Get.snackbar(
+          'Erreur QR',
+          err['message']?.toString() ?? 'QR code invalide',
+          backgroundColor: Get.theme.colorScheme.error,
+          colorText: Get.theme.colorScheme.onError,
+        );
+      }
+    } catch (e) {
+      debugPrint('scanCycleQr error: $e');
+    } finally {
+      isSubmitting.value = false;
+    }
+    return null;
+  }
+
   void handleRealtimeCycleUpdate(CycleModel updated) {
     final uid = _auth.userId.value;
     final fixedMyAccepted = uid == updated.stepA.userId
@@ -388,6 +459,8 @@ class CyclesController extends GetxController {
       myAccepted: fixedMyAccepted,
       meetingHubName: updated.meetingHubName,
       meetingHubCity: updated.meetingHubCity,
+      qrScans: updated.qrScans,
+      qrScansCount: updated.qrScansCount,
       stepA: updated.stepA,
       stepB: updated.stepB,
       stepC: updated.stepC,
