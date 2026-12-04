@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/constants/api_constants.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/meeting_controller.dart';
@@ -279,6 +282,13 @@ class _QrScreenState extends State<QrScreen> {
           pageTitle: isAr ? 'الموعد ورمز QR' : 'Rendez-vous',
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.verified_user_outlined, size: 21),
+            tooltip: isAr ? 'التحقق من الشهادة' : 'Vérifier un certificat TRC',
+            onPressed: _showVerifyCertDialog,
+          ),
+        ],
       ),
       body: Obx(() {
         if (_meetingController.isLoading.value &&
@@ -619,6 +629,37 @@ class _QrScreenState extends State<QrScreen> {
                                       ))
                                 : Column(
                                     children: [
+                                      Builder(builder: (_) {
+                                        final scansDone =
+                                            (meeting.initiatorScannedAt != null ? 1 : 0) +
+                                                (meeting.responderScannedAt != null ? 1 : 0);
+                                        final label = scansDone == 1
+                                            ? '1/2 scan effectué — en attente de l\'autre participant'
+                                            : '$scansDone/2 scans — présentez votre QR et scannez celui de l\'autre';
+                                        return Container(
+                                          margin: const EdgeInsets.only(bottom: 12),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 7),
+                                          decoration: BoxDecoration(
+                                            color: scansDone == 1
+                                                ? AppColors.accentLight
+                                                : AppColors.paper,
+                                            borderRadius: BorderRadius.circular(14),
+                                            border: Border.all(color: AppColors.line),
+                                          ),
+                                          child: Text(
+                                            label,
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.sans(
+                                              size: 11.5,
+                                              weight: FontWeight.w600,
+                                              color: scansDone == 1
+                                                  ? AppColors.accent
+                                                  : AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        );
+                                      }),
                                       if (myQr != null && myQr.isNotEmpty)
                                         QrImageView(
                                           data: myQr,
@@ -895,6 +936,80 @@ class _QrScreenState extends State<QrScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showVerifyCertDialog() async {
+    final ctrl = TextEditingController();
+    String? resultText;
+    bool checking = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Vérifier un certificat'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctrl,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  hintText: 'Ex: TRC-A1B2C3',
+                  labelText: 'Référence du certificat',
+                ),
+              ),
+              if (resultText != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  resultText!,
+                  style: AppTypography.sans(size: 12.5, weight: FontWeight.w600),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Fermer'),
+            ),
+            ElevatedButton(
+              onPressed: checking
+                  ? null
+                  : () async {
+                      final ref = ctrl.text.trim();
+                      if (ref.isEmpty) return;
+                      setModalState(() => checking = true);
+                      try {
+                        final res = await http.get(
+                          Uri.parse('${ApiConstants.baseUrl}/meetings/verify/$ref'),
+                        );
+                        final data = jsonDecode(res.body);
+                        if (res.statusCode == 200 && data['verified'] == true) {
+                          setModalState(() {
+                            resultText =
+                                'Valide : ${data['participants'] ?? ''} (${data['location'] ?? 'Lieu sûr'})';
+                            checking = false;
+                          });
+                        } else {
+                          setModalState(() {
+                            resultText = 'Certificat introuvable ou non validé.';
+                            checking = false;
+                          });
+                        }
+                      } catch (_) {
+                        setModalState(() {
+                          resultText = 'Erreur réseau lors de la vérification.';
+                          checking = false;
+                        });
+                      }
+                    },
+              child: Text(checking ? 'Vérification…' : 'Vérifier'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
