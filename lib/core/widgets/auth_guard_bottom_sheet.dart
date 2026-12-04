@@ -117,7 +117,7 @@ class AuthGuardBottomSheet extends StatelessWidget {
                     );
                   }
                 }
-                if (Navigator.of(context).canPop()) {
+                if (context.mounted && Navigator.of(context).canPop()) {
                   Navigator.of(context).pop();
                 }
               },

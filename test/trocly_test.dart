@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -11,7 +12,7 @@ import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/controllers/meeting_controller.dart';
 import 'package:trocly_mobile/controllers/offers_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
-import 'package:trocly_mobile/core/widgets/auth_guard_bottom_sheet.dart';
+import 'package:trocly_mobile/core/services/google_auth_gateway.dart';
 import 'package:trocly_mobile/core/widgets/google_sign_in_sheet.dart';
 import 'package:trocly_mobile/core/widgets/skeleton_loader.dart';
 import 'package:trocly_mobile/core/widgets/state_page.dart';
@@ -576,9 +577,17 @@ void main() {
     });
 
     testWidgets(
-        'Google Sign-In sheet closes before routing and never triggers _history.isNotEmpty error',
+        'Google Sign-In authenticates via GoogleAuthGateway without Navigator _history.isNotEmpty error',
         (WidgetTester tester) async {
       final auth = Get.put<AuthController>(_FakeGoogleAuthController());
+      final fakeGateway = _FakeGoogleAuthGateway(
+        const GoogleAuthResult(
+          email: 'lhsnlhsn11@gmail.com',
+          name: 'lhsn lhsn',
+          idToken: 'real-google-id-token',
+          photoUrl: 'https://lh3.googleusercontent.com/a/photo',
+        ),
+      );
 
       await tester.pumpWidget(GetMaterialApp(
         translations: AppTranslations(),
@@ -587,8 +596,10 @@ void main() {
         getPages: [
           GetPage(
             name: '/login',
-            page: () => const Scaffold(
-              body: Center(child: GoogleSignInButton()),
+            page: () => Scaffold(
+              body: Center(
+                child: GoogleSignInButton(gateway: fakeGateway),
+              ),
             ),
           ),
           GetPage(
@@ -597,9 +608,19 @@ void main() {
               builder: (ctx) => Scaffold(
                 body: Center(
                   child: ElevatedButton(
-                    onPressed: () => AuthGuardBottomSheet.checkAuthOrShow(
-                      ctx,
-                      isLoggedIn: false,
+                    onPressed: () => showModalBottomSheet(
+                      context: ctx,
+                      builder: (_) => Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: GoogleSignInButton(
+                          gateway: fakeGateway,
+                          onBeforeSignIn: () {
+                            if (ctx.mounted && Navigator.of(ctx).canPop()) {
+                              Navigator.of(ctx).pop();
+                            }
+                          },
+                        ),
+                      ),
                     ),
                     child: const Text('Ouvrir AuthGuard'),
                   ),
@@ -611,35 +632,105 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // 1. From /login -> tap Continuer avec Google -> pick account -> lands on /feed cleanly
+      // 1. From /login -> tap Continuer avec Google -> authenticates via gateway & routes to /feed cleanly
       await tester.tap(find.text('Continuer avec Google'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lhassan Oubihi'), findsOneWidget);
-
-      await tester.tap(find.text('Lhassan Oubihi'));
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
       expect(tester.takeException(), isNull);
       expect(auth.authToken.value, 'mock-google-jwt');
+      expect((auth as _FakeGoogleAuthController).lastIdToken, 'real-google-id-token');
       expect(find.text('Ouvrir AuthGuard'), findsOneWidget);
 
-      // 2. From /feed via AuthGuardBottomSheet -> tap Continuer avec Google -> pick account -> stays on /feed cleanly
+      // 2. From /feed modal -> tap Continuer avec Google -> closes sheet & stays on /feed cleanly
       auth.authToken.value = '';
       await tester.tap(find.text('Ouvrir AuthGuard'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Continuer avec Google'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lhassan Oubihi'));
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
       expect(tester.takeException(), isNull);
       expect(find.text('Ouvrir AuthGuard'), findsOneWidget);
     });
+
+    testWidgets(
+        'Google Sign-In Web stream authenticates and navigates cleanly',
+        (WidgetTester tester) async {
+      final auth = Get.put<AuthController>(_FakeGoogleAuthController());
+      final ctrl = StreamController<GoogleAuthResult>.broadcast();
+      addTearDown(ctrl.close);
+      final webGateway = _FakeWebGoogleAuthGateway(ctrl.stream);
+
+      await tester.pumpWidget(GetMaterialApp(
+        translations: AppTranslations(),
+        locale: const Locale('fr', 'MA'),
+        initialRoute: '/login',
+        getPages: [
+          GetPage(
+            name: '/login',
+            page: () => Scaffold(
+              body: Center(child: GoogleSignInButton(gateway: webGateway)),
+            ),
+          ),
+          GetPage(
+            name: '/feed',
+            page: () => const Scaffold(body: Center(child: Text('Feed OK'))),
+          ),
+        ],
+      ));
+      await tester.pumpAndSettle();
+
+      ctrl.add(const GoogleAuthResult(
+        email: 'lhsnlhsn11@gmail.com',
+        name: 'lhsn lhsn',
+        idToken: 'web-gis-jwt-token',
+      ));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+
+      expect(tester.takeException(), isNull);
+      expect((auth as _FakeGoogleAuthController).lastIdToken, 'web-gis-jwt-token');
+      expect(find.text('Feed OK'), findsOneWidget);
+    });
   });
 }
 
+class _FakeWebGoogleAuthGateway implements GoogleAuthGateway {
+  final Stream<GoogleAuthResult> _stream;
+  _FakeWebGoogleAuthGateway(this._stream);
+
+  @override
+  bool get usesRenderedButton => true;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Stream<GoogleAuthResult> get results => _stream;
+
+  @override
+  Future<GoogleAuthResult?> authenticate() async => null;
+}
+
+class _FakeGoogleAuthGateway implements GoogleAuthGateway {
+  final GoogleAuthResult result;
+  _FakeGoogleAuthGateway(this.result);
+
+  @override
+  bool get usesRenderedButton => false;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Stream<GoogleAuthResult> get results => const Stream.empty();
+
+  @override
+  Future<GoogleAuthResult?> authenticate() async => result;
+}
+
 class _FakeGoogleAuthController extends AuthController {
+  String? lastIdToken;
+
   @override
   Future<bool> signInWithGoogle({
     required String emailInput,
@@ -649,6 +740,7 @@ class _FakeGoogleAuthController extends AuthController {
     String? photoUrl,
     bool navigate = true,
   }) async {
+    lastIdToken = idToken;
     authToken.value = 'mock-google-jwt';
     email.value = emailInput;
     userName.value = displayName ?? 'Google User';

@@ -1,17 +1,20 @@
-import 'dart:convert';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../i18n/app_translations.dart';
+import '../services/google_auth_gateway.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import 'primary_button.dart';
+import 'google_button_stub.dart'
+    if (dart.library.js_interop) 'google_button_web.dart' as web_btn;
 
-/// Authentic colored Google "G" badge widget (no external image asset needed, works 100% offline).
+/// Authentic colored Google "G" badge widget (used on mobile native button).
 class GoogleGLogo extends StatelessWidget {
   final double size;
-  const GoogleGLogo({Key? key, this.size = 20}) : super(key: key);
+  const GoogleGLogo({super.key, this.size = 20});
 
   @override
   Widget build(BuildContext context) {
@@ -80,34 +83,193 @@ class _GoogleGPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Reusable "Continuer avec Google" button matching Trocly design system.
-class GoogleSignInButton extends StatelessWidget {
+/// Real Google Sign-In button:
+/// - On Web: renders the official Google Identity Services button (opens real Google account selector).
+/// - On Mobile: opens the native Google account selector via `google_sign_in`.
+class GoogleSignInButton extends StatefulWidget {
   final VoidCallback? onBeforeSignIn;
-  const GoogleSignInButton({Key? key, this.onBeforeSignIn}) : super(key: key);
+  final GoogleAuthGateway? gateway;
+
+  const GoogleSignInButton({
+    super.key,
+    this.onBeforeSignIn,
+    this.gateway,
+  });
+
+  @override
+  State<GoogleSignInButton> createState() => _GoogleSignInButtonState();
+}
+
+class _GoogleSignInButtonState extends State<GoogleSignInButton> {
+  late final GoogleAuthGateway _gateway;
+  Future<void>? _initFuture;
+  StreamSubscription<GoogleAuthResult>? _sub;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _gateway = widget.gateway ?? RealGoogleAuthGateway();
+    _initFuture = _gateway.init();
+    if (_gateway.usesRenderedButton) {
+      _sub = _gateway.results.listen(_handleAuthResult);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _handleAuthResult(GoogleAuthResult account) async {
+    if (_busy || !mounted) return;
+    setState(() => _busy = true);
+    final isAr = ArabicContentHelper.isArabic;
+    final auth = Get.find<AuthController>();
+    try {
+      final ok = await auth.signInWithGoogle(
+        emailInput: account.email,
+        displayName: account.name,
+        idToken: account.idToken,
+        photoUrl: account.photoUrl,
+        navigate: false,
+      );
+      if (ok) {
+        widget.onBeforeSignIn?.call();
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await auth.completePostAuthNavigation();
+      } else {
+        Get.snackbar(
+          isAr ? 'خطأ' : 'Erreur Google',
+          auth.errorMessage.value.isNotEmpty
+              ? auth.errorMessage.value
+              : (isAr
+                    ? 'تعذّر تسجيل الدخول عبر Google.'
+                    : 'Impossible de vous connecter avec Google.'),
+          backgroundColor: AppColors.errorLight,
+          colorText: AppColors.error,
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        isAr ? 'خطأ' : 'Erreur Google',
+        e.toString(),
+        backgroundColor: AppColors.errorLight,
+        colorText: AppColors.error,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _triggerNativeSignIn() async {
+    if (_busy) return;
+    final isAr = ArabicContentHelper.isArabic;
+    setState(() => _busy = true);
+    try {
+      await _initFuture;
+      final account = await _gateway.authenticate();
+      if (account == null) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      if (mounted) setState(() => _busy = false);
+      await _handleAuthResult(account);
+    } catch (e) {
+      if (mounted) setState(() => _busy = false);
+      Get.snackbar(
+        isAr ? 'خطأ' : 'Erreur Google',
+        isAr
+            ? 'تعذّر فتح نافذة Google: $e'
+            : 'Impossible d\'ouvrir la connexion Google : $e',
+        backgroundColor: AppColors.errorLight,
+        colorText: AppColors.error,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isAr = ArabicContentHelper.isArabic;
     final auth = Get.find<AuthController>();
+
+    if (_gateway.usesRenderedButton) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 320.0;
+          return FutureBuilder<void>(
+            future: _initFuture,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return _buildFallbackUnavailable(isAr);
+              }
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return Obx(() {
+                final loading = _busy || auth.isLoading.value;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Opacity(
+                      opacity: loading ? 0.55 : 1.0,
+                      child: AbsorbPointer(
+                        absorbing: loading,
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: Center(
+                            child: web_btn.buildWebGoogleButton(
+                              width: width,
+                              locale: isAr ? 'ar' : 'fr',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (loading)
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                  ],
+                );
+              });
+            },
+          );
+        },
+      );
+    }
+
     return Obx(
       () => SizedBox(
         width: double.infinity,
         height: 48,
         child: OutlinedButton(
-          onPressed: auth.isLoading.value
+          onPressed: (_busy || auth.isLoading.value)
               ? null
-              : () async {
-                  final rootCtx =
-                      Get.key.currentContext ?? Get.overlayContext ?? context;
-                  if (onBeforeSignIn != null) {
-                    onBeforeSignIn!();
-                    await Future<void>.delayed(
-                      const Duration(milliseconds: 60),
-                    );
-                  }
-                  if (!rootCtx.mounted) return;
-                  await GoogleAccountChooserSheet.show(rootCtx);
-                },
+              : _triggerNativeSignIn,
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.white,
             foregroundColor: AppColors.ink,
@@ -120,7 +282,17 @@ class GoogleSignInButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const GoogleGLogo(size: 22),
+              if (_busy || auth.isLoading.value)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.accent,
+                  ),
+                )
+              else
+                const GoogleGLogo(size: 22),
               const SizedBox(width: 10),
               Text(
                 isAr ? 'المتابعة باستخدام Google' : 'Continuer avec Google',
@@ -136,327 +308,37 @@ class GoogleSignInButton extends StatelessWidget {
       ),
     );
   }
-}
 
-/// 1-Click Google Account Chooser Bottom Sheet (zero password, works Online & Offline!).
-class GoogleAccountChooserSheet {
-  static const _kRecentKey = 'trocly_google_accounts';
-
-  static Future<List<Map<String, String>>> _loadAccounts() async {
-    final defaults = <Map<String, String>>[
-      {'email': 'lhassan.oubihi1@gmail.com', 'name': 'Lhassan Oubihi'},
-      {'email': 'rida.dandane@gmail.com', 'name': 'Rida Dandane'},
-      {'email': 'salma.benali@gmail.com', 'name': 'Salma Benali'},
-    ];
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kRecentKey);
-      if (raw != null && raw.isNotEmpty) {
-        final List decoded = jsonDecode(raw);
-        final saved = decoded
-            .whereType<Map>()
-            .map((m) => {
-                  'email': (m['email'] ?? '').toString(),
-                  'name': (m['name'] ?? '').toString(),
-                })
-            .where((m) => m['email']!.isNotEmpty)
-            .toList();
-        for (final d in defaults) {
-          if (!saved.any((s) => s['email'] == d['email'])) {
-            saved.add(d);
-          }
-        }
-        return saved;
-      }
-    } catch (_) {}
-    return defaults;
-  }
-
-  static Future<void> saveAccount(String email, String name) async {
-    try {
-      final current = await _loadAccounts();
-      current.removeWhere((a) => a['email'] == email);
-      current.insert(0, {'email': email, 'name': name});
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kRecentKey, jsonEncode(current.take(6).toList()));
-    } catch (_) {}
-  }
-
-  static Future<void> show(BuildContext context) async {
-    final isAr = ArabicContentHelper.isArabic;
-    final auth = Get.find<AuthController>();
-    final accounts = await _loadAccounts();
-    bool customMode = false;
-    bool submitting = false;
-    String? errorMsg;
-    final emailCtrl = TextEditingController();
-    final nameCtrl = TextEditingController();
-
-    if (!context.mounted) return;
-
-    final signedIn = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  Widget _buildFallbackUnavailable(bool isAr) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          setState(() {
+            _initFuture = _gateway.init();
+          });
+        },
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.ink,
+          side: const BorderSide(color: AppColors.borderStrong, width: 1.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+        icon: const GoogleGLogo(size: 20),
+        label: Text(
+          isAr
+              ? 'إعادة محاولة تحميل Google Sign-In'
+              : 'Réessayer Google Sign-In',
+          style: AppTypography.sans(
+            size: 13.5,
+            weight: FontWeight.w600,
+            color: AppColors.ink,
+          ),
+        ),
       ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            Future<void> signInAccount(String mail, String name) async {
-              setModalState(() {
-                submitting = true;
-                errorMsg = null;
-              });
-              final ok = await auth.signInWithGoogle(
-                emailInput: mail,
-                displayName: name,
-                navigate: false,
-              );
-              if (ok) {
-                await saveAccount(mail, name);
-                if (ctx.mounted && Navigator.of(ctx).canPop()) {
-                  Navigator.of(ctx).pop(true);
-                }
-              } else {
-                if (ctx.mounted) {
-                  setModalState(() {
-                    submitting = false;
-                    errorMsg = auth.errorMessage.value;
-                  });
-                }
-              }
-            }
-
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  22,
-                  14,
-                  22,
-                  MediaQuery.of(ctx).viewInsets.bottom + 22,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.borderStrong,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          const GoogleGLogo(size: 28),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isAr
-                                      ? 'اختر حساباً للمتابعة إلى Trocly'
-                                      : 'Choisir un compte pour Trocly',
-                                  style: AppTypography.serif(size: 19),
-                                ),
-                                Text(
-                                  isAr
-                                      ? 'تسجيل دخول فوري بدون كلمة مرور'
-                                      : 'Connexion instantanée en 1 clic · sans mot de passe',
-                                  style: AppTypography.sans(
-                                    size: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      if (!customMode) ...[
-                        ...accounts.take(4).map((acc) {
-                          final mail = acc['email'] ?? '';
-                          final name = acc['name'] ?? mail.split('@').first;
-                          final initial =
-                              name.isNotEmpty ? name[0].toUpperCase() : 'G';
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: submitting
-                                  ? null
-                                  : () => signInAccount(mail, name),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 11,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppColors.line),
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: AppColors.accentLight,
-                                      child: Text(
-                                        initial,
-                                        style: AppTypography.sans(
-                                          size: 14,
-                                          weight: FontWeight.w700,
-                                          color: AppColors.accent,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            name,
-                                            style: AppTypography.sans(
-                                              size: 13.5,
-                                              weight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          Text(
-                                            mail,
-                                            style: AppTypography.sans(
-                                              size: 12,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18,
-                                      color: AppColors.textHint,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                        TextButton.icon(
-                          onPressed: submitting
-                              ? null
-                              : () => setModalState(() => customMode = true),
-                          icon: const Icon(
-                            Icons.person_add_alt_1_outlined,
-                            size: 18,
-                            color: AppColors.accent,
-                          ),
-                          label: Text(
-                            isAr
-                                ? 'استخدام حساب Google آخر'
-                                : 'Utiliser un autre compte Google',
-                            style: AppTypography.sans(
-                              size: 13,
-                              weight: FontWeight.w600,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                      ] else ...[
-                        TextField(
-                          controller: emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            hintText: 'exemple@gmail.com',
-                            prefixIcon:
-                                const Icon(Icons.mail_outline_rounded, size: 19),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: nameCtrl,
-                          decoration: InputDecoration(
-                            hintText: isAr
-                                ? 'الاسم المعروض (اختياري)'
-                                : 'Nom affiché (optionnel)',
-                            prefixIcon: const Icon(
-                              Icons.person_outline_rounded,
-                              size: 19,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        PrimaryButton(
-                          label: isAr ? 'متابعة' : 'Continuer sans mot de passe',
-                          isLoading: submitting,
-                          onPressed: () {
-                            final mail = emailCtrl.text.trim().toLowerCase();
-                            if (mail.isEmpty || !mail.contains('@')) {
-                              setModalState(() {
-                                errorMsg = isAr
-                                    ? 'يرجى إدخال بريد Gmail صحيح.'
-                                    : 'Veuillez saisir une adresse Gmail valide.';
-                              });
-                              return;
-                            }
-                            final fallbackName = nameCtrl.text.trim().isNotEmpty
-                                ? nameCtrl.text.trim()
-                                : mail.split('@').first;
-                            signInAccount(mail, fallbackName);
-                          },
-                        ),
-                      ],
-                      if (submitting && !customMode) ...[
-                        const SizedBox(height: 10),
-                        const Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (errorMsg != null && errorMsg!.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          errorMsg!,
-                          style: AppTypography.sans(
-                            size: 12,
-                            color: AppColors.error,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
-
-    Future<void>.delayed(const Duration(milliseconds: 400), () {
-      emailCtrl.dispose();
-      nameCtrl.dispose();
-    });
-
-    if (signedIn == true) {
-      await auth.completePostAuthNavigation();
-    }
   }
 }
