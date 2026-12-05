@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
@@ -164,7 +165,7 @@ class _SwapCelebrationDialogState extends State<SwapCelebrationDialog>
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
-                      child: const Text('Continuer'),
+                      child: Text('celebration_continue'.tr),
                     ),
                   ),
                 ],

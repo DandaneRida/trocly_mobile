@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:trocly_mobile/core/i18n/app_translations.dart';
+import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
+import 'package:trocly_mobile/core/widgets/trocly_image.dart';
+import 'package:trocly_mobile/core/widgets/trust_badges_row.dart';
+import 'package:trocly_mobile/features/feed/presentation/screens/onboarding_screen.dart';
+import 'package:trocly_mobile/features/offers/presentation/widgets/chat_quick_replies_bar.dart';
+
+Widget _localizedApp(Widget child, {Locale locale = const Locale('fr', 'MA')}) {
+  return GetMaterialApp(
+    translations: AppTranslations(),
+    locale: locale,
+    home: child,
+  );
+}
+
+void main() {
+  setUp(Get.reset);
+
+  group('CloudinaryUrl', () {
+    test('optimizes Cloudinary URLs without modifying unrelated URLs', () {
+      expect(
+        CloudinaryUrl.optimized(
+          'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+          width: 320,
+        ),
+        'https://res.cloudinary.com/demo/image/upload/w_320,c_limit,q_auto,f_auto/sample.jpg',
+      );
+      expect(
+        CloudinaryUrl.optimized(
+          'https://res.cloudinary.com/demo/image/upload/w_800/sample.jpg',
+          width: 320,
+        ),
+        'https://res.cloudinary.com/demo/image/upload/w_800/sample.jpg',
+      );
+      expect(
+        CloudinaryUrl.optimized('https://example.com/image.jpg', width: 320),
+        'https://example.com/image.jpg',
+      );
+    });
+  });
+
+  testWidgets('onboarding renders French copy', (tester) async {
+    await tester.pumpWidget(_localizedApp(const OnboardingScreen()));
+    expect(find.text('Échangez sans prix fixe'), findsOneWidget);
+  });
+
+  testWidgets('onboarding renders Arabic copy', (tester) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        const OnboardingScreen(),
+        locale: const Locale('ar', 'MA'),
+      ),
+    );
+    expect(find.text('قايض بدون سعر ثابت'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('quick reply returns the localized phrase', (tester) async {
+    String? selected;
+    await tester.pumpWidget(
+      _localizedApp(
+        Scaffold(
+          body: ChatQuickRepliesBar(onSelect: (value) => selected = value),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(ActionChip).first);
+    expect(selected, 'Toujours disponible ?');
+  });
+
+  testWidgets('trust badges show swap level and localized eco impact',
+      (tester) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        const Scaffold(
+          body: TrustBadgesRow(
+            whatsappVerified: true,
+            googleVerified: true,
+            completedSwaps: 10,
+          ),
+        ),
+        locale: const Locale('ar', 'MA'),
+      ),
+    );
+
+    expect(find.text('10+ مقايضات'), findsOneWidget);
+    expect(find.text('مقايض خبير'), findsOneWidget);
+    expect(find.textContaining('كغ محفوظة'), findsOneWidget);
+  });
+
+  testWidgets('swap celebration displays localized content and eco badge',
+      (tester) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        const Scaffold(
+          body: SwapCelebrationDialog(
+            title: 'Échange confirmé',
+            subtitle: 'Votre échange est validé.',
+            ecoBadge: '3.5 kg évités',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Échange confirmé'), findsOneWidget);
+    expect(find.text('Votre échange est validé.'), findsOneWidget);
+    expect(find.text('3.5 kg évités'), findsOneWidget);
+    expect(find.text('Continuer'), findsOneWidget);
+  });
+}

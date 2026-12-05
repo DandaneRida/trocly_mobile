@@ -93,8 +93,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 photoUrl: item.photos.isNotEmpty ? item.photos.first : null,
                 wishLabel: item.wishSummary,
                 listingModel: item,
-                onTap: () =>
-                    Get.toNamed('/listing/${item.id}', arguments: item),
+                heroSource: 'favorites',
+                onTap: () => Get.toNamed(
+                  '/listing/${item.id}',
+                  arguments: {
+                    'listing': item,
+                    'heroSource': 'favorites',
+                  },
+                ),
               );
             },
           ),

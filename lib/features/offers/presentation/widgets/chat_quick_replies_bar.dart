@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Barre de réponses rapides affichée au-dessus du compositeur de chat.
+/// Barre de réponses rapides bilingue FR/AR affichée au-dessus du compositeur.
 class ChatQuickRepliesBar extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   const ChatQuickRepliesBar({Key? key, required this.onSelect}) : super(key: key);
 
-  static const List<String> phrases = [
-    'Toujours disponible ?',
-    'D\'accord pour l\'échange !',
-    'Soulte possible ?',
-    'On se retrouve à…',
+  static const List<String> _phraseKeys = [
+    'chat_quick_reply_1',
+    'chat_quick_reply_2',
+    'chat_quick_reply_3',
+    'chat_quick_reply_4',
   ];
 
   @override
@@ -22,7 +23,8 @@ class ChatQuickRepliesBar extends StatelessWidget {
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        children: phrases.map((phrase) {
+        children: _phraseKeys.map((key) {
+          final phrase = key.tr;
           return Padding(
             padding: const EdgeInsets.only(right: 8, bottom: 4),
             child: Semantics(

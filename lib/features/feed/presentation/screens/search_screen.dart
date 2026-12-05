@@ -14,6 +14,7 @@ import '../../../../core/widgets/listing_card.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({Key? key}) : super(key: key);
@@ -121,9 +122,12 @@ class _SearchScreenState extends State<SearchScreen> {
     );
     if (!mounted) return;
     if (ok) {
+      final isAr = ArabicContentHelper.isArabic;
       InAppToast.show(
-        title: 'Alerte wishlist créée',
-        body: 'Vous serez prévenu dès qu\'un "$q" est publié.',
+        title: isAr ? 'تم إنشاء تنبيه الرغبات' : 'Alerte wishlist créée',
+        body: isAr
+            ? 'سيتم إشعارك فور نشر "$q".'
+            : 'Vous serez prévenu dès qu\'un "$q" est publié.',
       );
     }
   }
@@ -239,7 +243,9 @@ class _SearchScreenState extends State<SearchScreen> {
                               color: AppColors.accent,
                             ),
                             label: Text(
-                              'Alerte "${_searchController.text.trim()}"',
+                              ArabicContentHelper.isArabic
+                                  ? 'تنبيه "${_searchController.text.trim()}"'
+                                  : 'Alerte "${_searchController.text.trim()}"',
                               style: AppTypography.sans(
                                 size: 11.5,
                                 weight: FontWeight.w600,
@@ -386,7 +392,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     cityName: item.city,
                     photoUrl: item.photos.isNotEmpty ? item.photos.first : null,
                     wishLabel: item.wishSummary,
-                    onTap: () => Get.toNamed('/listing/${item.id}', arguments: item),
+                    heroSource: 'search',
+                    onTap: () => Get.toNamed(
+                      '/listing/${item.id}',
+                      arguments: {
+                        'listing': item,
+                        'heroSource': 'search',
+                      },
+                    ),
                   );
                 },
               );
@@ -517,7 +530,10 @@ class _SearchScreenState extends State<SearchScreen> {
                   height: 78,
                   color: AppColors.imagePlaceholder,
                   child: item.photos.isNotEmpty
-                      ? Image.network(item.photos.first, fit: BoxFit.cover)
+                      ? TroclyImage(
+                          url: item.photos.first,
+                          fit: BoxFit.cover,
+                        )
                       : const Icon(Icons.inventory_2_outlined,
                           color: AppColors.textSecondary),
                 ),

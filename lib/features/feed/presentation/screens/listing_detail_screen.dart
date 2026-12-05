@@ -26,14 +26,21 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   ListingModel? _listing;
   List<ListingModel> _similar = const [];
   bool _isLoadingListing = false;
+  String _heroSource = 'feed';
   int _currentPhotoIndex = 0;
   final PageController _pageController = PageController();
 
   @override
   void initState() {
     super.initState();
-    if (Get.arguments is ListingModel) {
-      _listing = Get.arguments as ListingModel;
+    final arguments = Get.arguments;
+    if (arguments is ListingModel) {
+      _listing = arguments;
+      _loadSimilar(_listing!.id);
+    } else if (arguments is Map && arguments['listing'] is ListingModel) {
+      _listing = arguments['listing'] as ListingModel;
+      final source = arguments['heroSource'];
+      if (source is String && source.isNotEmpty) _heroSource = source;
       _loadSimilar(_listing!.id);
     } else {
       final paramId = Get.parameters['id'];
@@ -218,7 +225,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                     fit: BoxFit.cover,
                                     targetWidth: 1200,
                                     heroTag: i == 0
-                                        ? listingHeroTag(item.id, source: 'feed')
+                                        ? listingHeroTag(item.id, source: _heroSource)
                                         : null,
                                     semanticLabel: item.localizedTitle,
                                   ),
@@ -516,7 +523,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           return GestureDetector(
                             onTap: () => Get.offNamed(
                               '/listing/${sim.id}',
-                              arguments: sim,
+                              arguments: {
+                                'listing': sim,
+                                'heroSource': 'similar',
+                              },
                               preventDuplicates: false,
                             ),
                             child: Container(
@@ -537,9 +547,13 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                                         width: double.infinity,
                                         color: AppColors.imagePlaceholder,
                                         child: sim.photos.isNotEmpty
-                                            ? Image.network(
-                                                sim.photos.first,
+                                            ? TroclyImage(
+                                                url: sim.photos.first,
                                                 fit: BoxFit.cover,
+                                                heroTag: listingHeroTag(
+                                                  sim.id,
+                                                  source: 'similar',
+                                                ),
                                               )
                                             : const Icon(
                                                 Icons.inventory_2_outlined,

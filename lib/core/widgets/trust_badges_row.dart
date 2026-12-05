@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Badges de confiance & impact écologique (gamification troc sans prix).
+/// Badges de confiance & impact écologique (gamification troc sans prix, FR/AR).
 class TrustBadgesRow extends StatelessWidget {
   final bool whatsappVerified;
   final bool googleVerified;
@@ -16,10 +17,10 @@ class TrustBadgesRow extends StatelessWidget {
   }) : super(key: key);
 
   String _swapLevel(int count) {
-    if (count >= 25) return 'Ambassadeur Trocly';
-    if (count >= 10) return 'Troqueur Expert';
-    if (count >= 3) return 'Troqueur Actif';
-    return 'Nouveau membre';
+    if (count >= 25) return 'trust_level_ambassador'.tr;
+    if (count >= 10) return 'trust_level_expert'.tr;
+    if (count >= 3) return 'trust_level_active'.tr;
+    return 'trust_level_new'.tr;
   }
 
   @override
@@ -30,21 +31,21 @@ class TrustBadgesRow extends StatelessWidget {
         _badge(
           context,
           icon: Icons.verified_rounded,
-          label: 'WhatsApp vérifié',
+          label: 'trust_whatsapp_verified'.tr,
           color: AppColors.success,
         ),
       if (googleVerified)
         _badge(
           context,
           icon: Icons.g_mobiledata_rounded,
-          label: 'Google vérifié',
+          label: 'trust_google_verified'.tr,
           color: const Color(0xFF4285F4),
         ),
       if (completedSwaps >= 10)
         _badge(
           context,
           icon: Icons.workspace_premium_rounded,
-          label: '10+ trocs',
+          label: 'trust_10_plus_swaps'.tr,
           color: AppColors.accent,
         ),
       _badge(
@@ -57,12 +58,13 @@ class TrustBadgesRow extends StatelessWidget {
         _badge(
           context,
           icon: Icons.eco_rounded,
-          label: '$ecoKg kg évités',
+          label: 'trust_eco_kg'.trParams({'kg': ecoKg}),
           color: AppColors.success,
         ),
     ];
 
     return Wrap(
+      alignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: chips,

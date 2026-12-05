@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,6 +12,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 class CreateListingScreen extends StatefulWidget {
   const CreateListingScreen({Key? key}) : super(key: key);
@@ -25,8 +29,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   int _step = 1;
   final int _totalSteps = 4;
   bool _isPublishing = false;
+  bool _isRestoringDraft = false;
+  bool _draftCleared = false;
   String? _duplicateError;
   ListingModel? _editingListing;
+  Timer? _draftSaveTimer;
+  Future<void> _draftSaveInProgress = Future<void>.value();
+  late String _draftStorageKey;
 
   bool get _isEditing => _editingListing != null;
 
@@ -77,6 +86,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             (res['suggestedWishes'] as List).map((e) => e.toString()).join(', ');
       }
     });
+    _scheduleDraftSave();
     Get.snackbar(
       'Annonce pré-remplie ✨',
       'Vérifiez le titre, la catégorie et l\'état à l\'étape suivante.',
@@ -119,6 +129,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             (res['suggestedWishesFr'] as List).map((e) => e.toString()).join(', ');
       }
     });
+    _scheduleDraftSave();
     Get.snackbar(
       'Suggestion IA appliquée ✨',
       'Catégorie, description et 3 idées d\'échange ont été pré-remplies.',
@@ -204,13 +215,131 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       }
     }
 
+    final userId = _authController.userId.value;
+    _draftStorageKey = 'trocly_listing_draft_${userId.isEmpty ? 'guest' : userId}';
+    _titleController.addListener(_scheduleDraftSave);
+    _descController.addListener(_scheduleDraftSave);
+    _wishController.addListener(_scheduleDraftSave);
+    _brandController.addListener(_scheduleDraftSave);
+    _neighborhoodController.addListener(_scheduleDraftSave);
+
+    if (!_isEditing) {
+      _isRestoringDraft = true;
+      unawaited(_restoreDraft());
+    }
+
     if (_listingsController.cities.isEmpty) {
       _listingsController.fetchCities();
     }
   }
 
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      final savedDraft = prefs.getString(_draftStorageKey);
+      if (savedDraft != null) {
+        final decoded = jsonDecode(savedDraft);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Listing draft must be a JSON object.');
+        }
+
+        _titleController.text = decoded['title'] is String ? decoded['title'] as String : '';
+        _descController.text =
+            decoded['description'] is String ? decoded['description'] as String : '';
+        _wishController.text =
+            decoded['wishes'] is String ? decoded['wishes'] as String : '';
+        _brandController.text = decoded['brand'] is String ? decoded['brand'] as String : '';
+        _neighborhoodController.text =
+            decoded['neighborhood'] is String ? decoded['neighborhood'] as String : '';
+
+        final category = decoded['category'];
+        if (category is String && _categories.contains(category)) {
+          _selectedCategory = category;
+        }
+        final condition = decoded['condition'];
+        if (condition is String &&
+            _conditionOptions.any((option) => option['key'] == condition)) {
+          _selectedCondition = condition;
+        }
+        final city = decoded['city'];
+        if (city is String && city.isNotEmpty) _selectedCity = city;
+
+        final step = decoded['step'];
+        if (step is int) _step = step.clamp(1, _totalSteps).toInt();
+
+        final photos = decoded['photos'];
+        if (photos is List) {
+          for (final photo in photos.whereType<String>()) {
+            if (photo.isNotEmpty && _uploadedPhotoUrls.length < 5) {
+              _uploadedPhotoUrls.add(photo);
+              _previewBytes.add(null);
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Could not restore listing draft: $e');
+    } finally {
+      if (mounted) setState(() => _isRestoringDraft = false);
+    }
+  }
+
+  void _scheduleDraftSave() {
+    if (_isEditing || _isRestoringDraft || _draftCleared) return;
+    _draftSaveTimer?.cancel();
+    _draftSaveTimer = Timer(const Duration(milliseconds: 600), () {
+      _draftSaveInProgress = _saveDraft();
+    });
+  }
+
+  Future<void> _saveDraft() async {
+    if (_isEditing || _isRestoringDraft || _draftCleared) return;
+    final draft = <String, dynamic>{
+      'title': _titleController.text,
+      'description': _descController.text,
+      'wishes': _wishController.text,
+      'brand': _brandController.text,
+      'neighborhood': _neighborhoodController.text,
+      'category': _selectedCategory,
+      'condition': _selectedCondition,
+      'city': _selectedCity,
+      'step': _step,
+      'photos': _uploadedPhotoUrls,
+    };
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_draftStorageKey, jsonEncode(draft));
+    } catch (e) {
+      debugPrint('Could not save listing draft: $e');
+    }
+  }
+
+  Future<void> _clearDraft() async {
+    _draftCleared = true;
+    _draftSaveTimer?.cancel();
+    try {
+      await _draftSaveInProgress;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_draftStorageKey);
+    } catch (e) {
+      debugPrint('Could not clear listing draft: $e');
+      Get.snackbar(
+        'Brouillon',
+        'Impossible de supprimer le brouillon enregistré.',
+        backgroundColor: AppColors.error,
+        colorText: Colors.white,
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _draftSaveTimer?.cancel();
+    if (!_isEditing && !_draftCleared) {
+      unawaited(_saveDraft());
+    }
     _titleController.dispose();
     _descController.dispose();
     _wishController.dispose();
@@ -249,6 +378,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             _uploadedPhotoUrls.add(url);
             _previewBytes.add(bytes);
           });
+          _scheduleDraftSave();
         } else {
           Get.snackbar(
             'Échec de l\'envoi',
@@ -270,6 +400,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       _uploadedPhotoUrls.removeAt(index);
       if (index < _previewBytes.length) _previewBytes.removeAt(index);
     });
+    _scheduleDraftSave();
   }
 
   void _nextStep() {
@@ -280,6 +411,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     setState(() => _duplicateError = null);
     if (_step < _totalSteps) {
       setState(() => _step++);
+      _scheduleDraftSave();
     } else {
       _publish();
     }
@@ -288,6 +420,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   void _prevStep() {
     if (_step > 1) {
       setState(() => _step--);
+      _scheduleDraftSave();
     } else {
       Get.back();
     }
@@ -349,6 +482,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   : ['Ouvert aux propositions'],
             );
       if (success && mounted) {
+        if (!_isEditing) await _clearDraft();
         Get.offNamed('/my-listings', arguments: {
           'justPublished': true,
           'isEdited': _isEditing,
@@ -374,8 +508,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isRestoringDraft) {
+      return Scaffold(
+        backgroundColor: AppColors.bgOf(context),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 2),
       appBar: AppBar(
         leading: IconButton(
@@ -402,13 +543,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
-              child: _buildStep(),
+              child: _buildStep(context),
             ),
           ),
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.paper,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              border: const Border(top: BorderSide(color: AppColors.line)),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: SafeArea(
@@ -427,20 +568,20 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Widget _buildStep() {
+  Widget _buildStep(BuildContext context) {
     switch (_step) {
       case 1:
-        return _step1Photos();
+        return _step1Photos(context);
       case 2:
-        return _step2CoreInfo();
+        return _step2CoreInfo(context);
       case 3:
-        return _step3DetailsAndWish();
+        return _step3DetailsAndWish(context);
       default:
-        return _step4Review();
+        return _step4Review(context);
     }
   }
 
-  Widget _step1Photos() {
+  Widget _step1Photos(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -468,18 +609,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                             height: 98,
                             fit: BoxFit.cover,
                           )
-                        : Image.network(
-                            _uploadedPhotoUrls[i],
+                        : TroclyImage(
+                            url: _uploadedPhotoUrls[i],
                             width: 98,
                             height: 98,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              width: 98,
-                              height: 98,
-                              color: AppColors.imagePlaceholder,
-                              child: const Icon(Icons.broken_image_outlined,
-                                  color: AppColors.textSecondary),
-                            ),
                           ),
                   ),
                   if (i == 0)
@@ -489,7 +623,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.ink.withValues(alpha: 0.7),
+                          color: AppColors.inkOf(context).withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -506,11 +640,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       child: Container(
                         width: 22,
                         height: 22,
-                        decoration: const BoxDecoration(
-                          color: AppColors.ink,
+                        decoration: BoxDecoration(
+                          color: AppColors.inkOf(context),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 13,
+                          color: AppColors.surfaceOf(context),
+                        ),
                       ),
                     ),
                   ),
@@ -525,16 +663,19 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   width: 98,
                   height: 98,
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.borderStrong, width: 1.2),
                   ),
                   child: _isUploadingPhoto
-                      ? const Center(
+                      ? Center(
                           child: SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.inkOf(context),
+                            ),
                           ),
                         )
                       : Column(
@@ -595,7 +736,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               Expanded(
                 child: Text(
                   'Aucun prix n\'est affiché sur Trocly. Les échanges et soultes éventuelles se négocient dans les offres.',
-                  style: AppTypography.sans(size: 12.5, color: AppColors.ink, height: 1.4),
+                  style: AppTypography.sans(
+                    size: 12.5,
+                    color: AppColors.inkOf(context),
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -605,7 +750,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Widget _step2CoreInfo() {
+  Widget _step2CoreInfo(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -657,7 +802,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.line),
           ),
@@ -665,12 +810,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             child: DropdownButton<String>(
               value: _selectedCategory,
               isExpanded: true,
-              dropdownColor: AppColors.surface,
+              dropdownColor: AppColors.surfaceOf(context),
               items: _categories
                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                   .toList(),
               onChanged: (v) {
-                if (v != null) setState(() => _selectedCategory = v);
+                if (v != null) {
+                  setState(() => _selectedCategory = v);
+                  _scheduleDraftSave();
+                }
               },
             ),
           ),
@@ -679,7 +827,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         _fieldLabel('État'),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.line),
           ),
@@ -690,7 +838,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               return Column(
                 children: [
                   InkWell(
-                    onTap: () => setState(() => _selectedCondition = opt['key']!),
+                    onTap: () {
+                      setState(() => _selectedCondition = opt['key']!);
+                      _scheduleDraftSave();
+                    },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                       child: Row(
@@ -703,7 +854,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: selected ? AppColors.ink : AppColors.borderStrong,
+                                color: selected
+                                    ? AppColors.inkOf(context)
+                                    : AppColors.borderStrong,
                                 width: selected ? 5.5 : 1.4,
                               ),
                             ),
@@ -742,7 +895,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Widget _step3DetailsAndWish() {
+  Widget _step3DetailsAndWish(BuildContext context) {
     final cityNames = _listingsController.cities.isNotEmpty
         ? _listingsController.cities.map((c) => c.name).toList()
         : const ['Meknès', 'Fès', 'Rabat', 'Casablanca', 'Marrakech', 'Tanger', 'Agadir'];
@@ -782,7 +935,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.line),
           ),
@@ -790,12 +943,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             child: DropdownButton<String>(
               value: _selectedCity,
               isExpanded: true,
-              dropdownColor: AppColors.surface,
+              dropdownColor: AppColors.surfaceOf(context),
               items: cityNames
                   .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                   .toList(),
               onChanged: (v) {
-                if (v != null) setState(() => _selectedCity = v);
+                if (v != null) {
+                  setState(() => _selectedCity = v);
+                  _scheduleDraftSave();
+                }
               },
             ),
           ),
@@ -813,7 +969,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Widget _step4Review() {
+  Widget _step4Review(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -837,16 +993,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   borderRadius: BorderRadius.circular(8),
                   child: bytes != null
                       ? Image.memory(bytes, width: 84, height: 84, fit: BoxFit.cover)
-                      : Image.network(
-                          _uploadedPhotoUrls[i],
+                      : TroclyImage(
+                          url: _uploadedPhotoUrls[i],
                           width: 84,
                           height: 84,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 84,
-                            height: 84,
-                            color: AppColors.imagePlaceholder,
-                          ),
                         ),
                 );
               },

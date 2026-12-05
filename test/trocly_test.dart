@@ -353,6 +353,48 @@ void main() {
       expect(find.text('Enregistrer les modifications'), findsOneWidget);
     });
 
+    testWidgets('CreateListingScreen saves and restores a new listing draft',
+        (WidgetTester tester) async {
+      final auth = Get.put(AuthController());
+      auth.userId.value = 'draft-user';
+      Get.put(ListingsController());
+
+      await tester.pumpWidget(GetMaterialApp(
+        home: const SizedBox.shrink(),
+        getPages: [
+          GetPage(name: '/publish', page: () => const CreateListingScreen()),
+        ],
+      ));
+
+      Get.toNamed('/publish');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Lampe vintage');
+      await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).first,
+        'Très bon état, fonctionne.',
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      final prefs = await SharedPreferences.getInstance();
+      final savedDraft = prefs.getString('trocly_listing_draft_draft-user');
+      expect(savedDraft, contains('Lampe vintage'));
+      expect(savedDraft, contains('"step":3'));
+
+      Get.back();
+      await tester.pumpAndSettle();
+      Get.toNamed('/publish');
+      await tester.pumpAndSettle();
+
+      final descriptionField = tester.widget<TextField>(find.byType(TextField).first);
+      expect(descriptionField.controller!.text, 'Très bon état, fonctionne.');
+      expect(find.text('Étape 3/4'), findsOneWidget);
+    });
+
     testWidgets('Phase 1 & 2 — Favorites toggle, Shimmer Skeleton, and Bilingual FR/AR RTL switch work cleanly',
         (WidgetTester tester) async {
       Get.put(AuthController());

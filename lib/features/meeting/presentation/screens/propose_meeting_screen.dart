@@ -238,7 +238,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
         _safeZones.firstWhereOrNull((s) => s.name == _selectedPlace);
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -330,7 +330,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                                   style: AppTypography.sans(
                                     size: 12.5,
                                     weight: FontWeight.w700,
-                                    color: AppColors.ink,
+                                    color: AppColors.inkOf(context),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -395,7 +395,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                                   height: 30,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: AppColors.ink,
+                                      color: AppColors.inkOf(context),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                           color: Colors.white, width: 2),
@@ -432,7 +432,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                                       decoration: BoxDecoration(
                                         color: selected
                                             ? AppColors.accent
-                                            : AppColors.surface,
+                                            : AppColors.surfaceOf(context),
                                         shape: BoxShape.circle,
                                         boxShadow: AppColors.pillShadow,
                                         border: Border.all(
@@ -482,7 +482,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 13, vertical: 8),
                           decoration: BoxDecoration(
-                            color: active ? AppColors.accent : AppColors.surface,
+                            color: active
+                                ? AppColors.accent
+                                : AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: active
                                 ? AppColors.coralShadow
@@ -505,7 +507,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                                   style: AppTypography.sans(
                                     size: 12,
                                     weight: FontWeight.w600,
-                                    color: active ? Colors.white : AppColors.ink,
+                                    color: active
+                                        ? Colors.white
+                                        : AppColors.inkOf(context),
                                   ),
                                 ),
                               ),
@@ -551,7 +555,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: AppColors.cardShadow,
                       ),
@@ -606,7 +610,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
-                            color: active ? AppColors.accent : AppColors.surface,
+                            color: active
+                                ? AppColors.accent
+                                : AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: active
                                 ? AppColors.coralShadow
@@ -617,7 +623,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                             style: AppTypography.sans(
                               size: 13,
                               weight: FontWeight.w700,
-                              color: active ? Colors.white : AppColors.ink,
+                              color: active
+                                  ? Colors.white
+                                  : AppColors.inkOf(context),
                             ),
                           ),
                         ),
@@ -657,9 +665,9 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
             ),
           ),
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.paper,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              border: const Border(top: BorderSide(color: AppColors.line)),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Obx(

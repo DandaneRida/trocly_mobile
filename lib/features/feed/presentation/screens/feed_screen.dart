@@ -12,6 +12,7 @@ import '../../../../core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({Key? key}) : super(key: key);
@@ -547,11 +548,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                         height: double.infinity,
                                         color: AppColors.imagePlaceholder,
                                         child: m.photos.isNotEmpty
-                                            ? Image.network(m.photos.first,
+                                            ? TroclyImage(
+                                                url: m.photos.first,
                                                 fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    const Icon(
-                                                        Icons.photo_outlined))
+                                              )
                                             : const Icon(Icons.photo_outlined),
                                       ),
                                     ),

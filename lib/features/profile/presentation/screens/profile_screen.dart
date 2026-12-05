@@ -18,6 +18,7 @@ import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 import '../../../../core/widgets/trust_badges_row.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 /// Écran Profil moderne : avatar centré avec pastille corail, carte stats blanche,
 /// onglets pilules corail et cartes blanches arrondies pour Mes annonces / Historique / Avis.
@@ -685,13 +686,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           size: 12.5, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 10),
-                    TrustBadgesRow(
-                      whatsappVerified: _auth.phone.value.isNotEmpty &&
-                          !_auth.phone.value.startsWith('google:'),
-                      googleVerified: _auth.phone.value.startsWith('google:') ||
-                          _auth.email.value.endsWith('@gmail.com'),
-                      completedSwaps: 0,
-                    ),
+                    Obx(() {
+                      final completedSwaps = _meetings.myMeetings
+                          .where((m) =>
+                              m.status == 'validated' ||
+                              m.status == 'completed')
+                          .length;
+                      return TrustBadgesRow(
+                        whatsappVerified: _auth.phone.value.isNotEmpty &&
+                            !_auth.phone.value.startsWith('google:'),
+                        googleVerified: _auth.phone.value.startsWith('google:') ||
+                            _auth.email.value.endsWith('@gmail.com'),
+                        completedSwaps: completedSwaps,
+                      );
+                    }),
                     if (_badges.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Wrap(
@@ -1082,7 +1090,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     height: 60,
                     color: AppColors.imagePlaceholder,
                     child: item.photos.isNotEmpty
-                        ? Image.network(item.photos.first, fit: BoxFit.cover)
+                        ? TroclyImage(
+                            url: item.photos.first,
+                            fit: BoxFit.cover,
+                          )
                         : const Icon(Icons.photo_outlined,
                             color: AppColors.textSecondary),
                   ),

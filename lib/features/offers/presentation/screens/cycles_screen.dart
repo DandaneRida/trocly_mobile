@@ -9,6 +9,8 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/swap_celebration.dart';
+import '../../../../core/widgets/trocly_image.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 
@@ -45,7 +47,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
   Widget build(BuildContext context) {
     final isAr = ArabicContentHelper.isArabic;
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -96,15 +98,15 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
         return TabBarView(
           controller: _tabCtrl,
           children: [
-            _buildDetectedTab(isAr),
-            _buildMyCyclesTab(isAr),
+            _buildDetectedTab(context, isAr),
+            _buildMyCyclesTab(context, isAr),
           ],
         );
       }),
     );
   }
 
-  Widget _buildDetectedTab(bool isAr) {
+  Widget _buildDetectedTab(BuildContext context, bool isAr) {
     final list = _cyclesCtrl.discoveredCycles;
     if (list.isEmpty) {
       return Center(
@@ -158,12 +160,17 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         itemCount: list.length,
-        itemBuilder: (_, i) => _buildCycleCard(list[i], isAr, isDetected: true),
+        itemBuilder: (_, i) => _buildCycleCard(
+          context,
+          list[i],
+          isAr,
+          isDetected: true,
+        ),
       ),
     );
   }
 
-  Widget _buildMyCyclesTab(bool isAr) {
+  Widget _buildMyCyclesTab(BuildContext context, bool isAr) {
     final list = _cyclesCtrl.myCycles;
     if (list.isEmpty) {
       return Center(
@@ -181,12 +188,18 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         itemCount: list.length,
-        itemBuilder: (_, i) => _buildCycleCard(list[i], isAr, isDetected: false),
+        itemBuilder: (_, i) => _buildCycleCard(
+          context,
+          list[i],
+          isAr,
+          isDetected: false,
+        ),
       ),
     );
   }
 
   Widget _buildCycleCard(
+    BuildContext context,
     CycleModel c,
     bool isAr, {
     required bool isDetected,
@@ -200,7 +213,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(22),
         boxShadow: AppColors.cardShadow,
         border: Border.all(
@@ -246,7 +259,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                   decoration: BoxDecoration(
                     color: c.status == 'accepted' || c.status == 'completed'
                         ? AppColors.successLight
-                        : AppColors.paper,
+                        : AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -260,7 +273,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                       weight: FontWeight.w700,
                       color: c.status == 'accepted'
                           ? AppColors.success
-                          : AppColors.ink,
+                          : AppColors.inkOf(context),
                     ),
                   ),
                 ),
@@ -271,26 +284,26 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
           // Visual 3-node loop: StepA -> StepC -> StepB -> StepA
           Row(
             children: [
-              Expanded(child: _miniNode(c.stepA, c.acceptedByA)),
+              Expanded(child: _miniNode(context, c.stepA, c.acceptedByA)),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
                 child: Icon(Icons.arrow_forward_rounded,
                     size: 16, color: AppColors.accent),
               ),
-              Expanded(child: _miniNode(c.stepC, c.acceptedByC)),
+              Expanded(child: _miniNode(context, c.stepC, c.acceptedByC)),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),
                 child: Icon(Icons.arrow_forward_rounded,
                     size: 16, color: AppColors.accent),
               ),
-              Expanded(child: _miniNode(c.stepB, c.acceptedByB)),
+              Expanded(child: _miniNode(context, c.stepB, c.acceptedByB)),
             ],
           ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.paper,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -301,6 +314,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                   item: c.stepA.localizedTitle,
                   receiver: c.stepC.userName,
                   isAr: isAr,
+                  context: context,
                 ),
                 const SizedBox(height: 4),
                 _transferLine(
@@ -308,6 +322,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                   item: c.stepC.localizedTitle,
                   receiver: c.stepB.userName,
                   isAr: isAr,
+                  context: context,
                 ),
                 const SizedBox(height: 4),
                 _transferLine(
@@ -315,6 +330,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                   item: c.stepB.localizedTitle,
                   receiver: c.stepA.userName,
                   isAr: isAr,
+                  context: context,
                 ),
               ],
             ),
@@ -366,7 +382,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.paper,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -386,7 +402,11 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
     );
   }
 
-  Widget _miniNode(CycleStepNode node, bool accepted) {
+  Widget _miniNode(
+    BuildContext context,
+    CycleStepNode node,
+    bool accepted,
+  ) {
     final photo = node.photos.isNotEmpty ? node.photos.first : null;
     return Column(
       children: [
@@ -400,15 +420,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
                 height: 58,
                 color: AppColors.imagePlaceholder,
                 child: photo != null
-                    ? Image.network(
-                        photo,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.inventory_2_outlined,
-                          size: 22,
-                          color: AppColors.textSecondary,
-                        ),
-                      )
+                    ? TroclyImage(url: photo, fit: BoxFit.cover)
                     : const Icon(
                         Icons.inventory_2_outlined,
                         size: 22,
@@ -451,6 +463,7 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
   }
 
   Widget _transferLine({
+    required BuildContext context,
     required String giver,
     required String item,
     required String receiver,
@@ -466,7 +479,10 @@ class _CyclesHubScreenState extends State<CyclesHubScreen>
             isAr
                 ? '$giver يعطي « $item » إلى $receiver'
                 : '$giver donne « $item » à $receiver',
-            style: AppTypography.sans(size: 11.5, color: AppColors.ink),
+            style: AppTypography.sans(
+              size: 11.5,
+              color: AppColors.inkOf(context),
+            ),
           ),
         ),
       ],
@@ -511,7 +527,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
     final uid = _authCtrl.userId.value;
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
@@ -539,7 +555,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: AppColors.cardShadow,
                     ),
@@ -617,7 +633,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                         Container(
                           padding: const EdgeInsets.all(11),
                           decoration: BoxDecoration(
-                            color: AppColors.paper,
+                            color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
@@ -679,7 +695,13 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                             backgroundColor: AppColors.success,
                             icon: Icons.verified_rounded,
                             isLoading: _cyclesCtrl.isSubmitting.value,
-                            onPressed: () => _cyclesCtrl.completeCycle(c.id),
+                            onPressed: () async {
+                              final updated =
+                                  await _cyclesCtrl.completeCycle(c.id);
+                              if (updated?.status == 'completed' && mounted) {
+                                await _celebrateCycleCompletion();
+                              }
+                            },
                           ),
                         ],
                       ],
@@ -697,7 +719,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
@@ -724,7 +746,9 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                               horizontal: 13, vertical: 9),
                           constraints: const BoxConstraints(maxWidth: 290),
                           decoration: BoxDecoration(
-                            color: isMe ? AppColors.accent : AppColors.surface,
+                            color: isMe
+                                ? AppColors.accent
+                                : AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Column(
@@ -743,7 +767,9 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                                 (m['content'] ?? '').toString(),
                                 style: AppTypography.sans(
                                   size: 13,
-                                  color: isMe ? Colors.white : AppColors.ink,
+                                  color: isMe
+                                      ? Colors.white
+                                      : AppColors.inkOf(context),
                                 ),
                               ),
                             ],
@@ -761,9 +787,9 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.line)),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  border: const Border(top: BorderSide(color: AppColors.line)),
                 ),
                 child: Row(
                   children: [
@@ -805,6 +831,15 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
     await _cyclesCtrl.sendCycleMessage(cycleId, txt);
   }
 
+  Future<void> _celebrateCycleCompletion() {
+    return SwapCelebrationDialog.show(
+      context,
+      title: 'celebration_title_3way'.tr,
+      subtitle: 'celebration_sub_3way'.tr,
+      ecoBadge: 'celebration_eco_badge'.trParams({'count': '10.5'}),
+    );
+  }
+
   Future<void> _openCycleQrSheet(CycleModel c) async {
     final isAr = ArabicContentHelper.isArabic;
     final qrData = await _cyclesCtrl.fetchMyCycleQr(c.id);
@@ -822,7 +857,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.surfaceOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -859,7 +894,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.line),
                 ),
@@ -956,13 +991,13 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                           await _cyclesCtrl.scanCycleQr(c.id, scanned);
                       if (updated != null && ctx.mounted) {
                         Navigator.of(ctx).pop();
+                        if (updated.status == 'completed' && mounted) {
+                          await _celebrateCycleCompletion();
+                          return;
+                        }
                         Get.snackbar(
                           isAr ? 'تم التحقق ✓' : 'QR vérifié ✓',
-                          updated.status == 'completed'
-                              ? (isAr
-                                  ? 'اكتملت المقايضة الثلاثية بنجاح!'
-                                  : 'Les 3 QR codes sont validés — échange terminé !')
-                              : '${updated.qrScansCount}/3 QR validés',
+                          '${updated.qrScansCount}/3 QR validés',
                           backgroundColor: AppColors.success,
                           colorText: Colors.white,
                         );
@@ -1004,13 +1039,13 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                           await _cyclesCtrl.scanCycleQr(c.id, scanCtrl.text);
                       if (updated != null && ctx.mounted) {
                         Navigator.of(ctx).pop();
+                        if (updated.status == 'completed' && mounted) {
+                          await _celebrateCycleCompletion();
+                          return;
+                        }
                         Get.snackbar(
                           isAr ? 'تم التحقق ✓' : 'QR vérifié ✓',
-                          updated.status == 'completed'
-                              ? (isAr
-                                  ? 'اكتملت المقايضة الثلاثية بنجاح!'
-                                  : 'Les 3 QR codes sont validés — échange terminé !')
-                              : '${updated.qrScansCount}/3 QR validés',
+                          '${updated.qrScansCount}/3 QR validés',
                           backgroundColor: AppColors.success,
                           colorText: Colors.white,
                         );
@@ -1048,15 +1083,7 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
             height: 46,
             color: AppColors.imagePlaceholder,
             child: photo != null
-                ? Image.network(
-                    photo,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.inventory_2_outlined,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  )
+                ? TroclyImage(url: photo, fit: BoxFit.cover)
                 : const Icon(
                     Icons.inventory_2_outlined,
                     size: 20,

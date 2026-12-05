@@ -7,6 +7,7 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/trocly_image.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 
@@ -61,13 +62,16 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
         _targetListing!.userId == uid;
   }
 
-  Widget _buildFairnessMeter(List<ListingModel> myItems) {
+  Widget _buildFairnessMeter(
+    BuildContext context,
+    List<ListingModel> myItems,
+  ) {
     final isAr = ArabicContentHelper.isArabic;
     if (_selectedIds.isEmpty || _targetListing == null) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.paper,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.line),
         ),
@@ -171,7 +175,10 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
           const SizedBox(height: 6),
           Text(
             hint,
-            style: AppTypography.sans(size: 11.5, color: AppColors.ink),
+            style: AppTypography.sans(
+              size: 11.5,
+              color: AppColors.inkOf(context),
+            ),
           ),
         ],
       ),
@@ -227,7 +234,7 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -258,8 +265,10 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                             height: 54,
                             color: AppColors.imagePlaceholder,
                             child: _targetListing!.photos.isNotEmpty
-                                ? Image.network(_targetListing!.photos.first,
-                                    fit: BoxFit.cover)
+                                ? TroclyImage(
+                                    url: _targetListing!.photos.first,
+                                    fit: BoxFit.cover,
+                                  )
                                 : const Icon(Icons.photo_outlined,
                                     color: AppColors.textHint),
                           ),
@@ -334,11 +343,13 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
 
                     Obx(() {
                       if (_listingsController.isMyListingsLoading.value) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 28),
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 28),
                           child: Center(
                             child: CircularProgressIndicator(
-                                color: AppColors.ink, strokeWidth: 2),
+                              color: AppColors.inkOf(context),
+                              strokeWidth: 2,
+                            ),
                           ),
                         );
                       }
@@ -349,7 +360,7 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                           padding: const EdgeInsets.all(18),
                           margin: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: AppColors.line),
                           ),
@@ -402,8 +413,10 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                                           height: 50,
                                           color: AppColors.imagePlaceholder,
                                           child: item.photos.isNotEmpty
-                                              ? Image.network(item.photos.first,
-                                                  fit: BoxFit.cover)
+                                              ? TroclyImage(
+                                                  url: item.photos.first,
+                                                  fit: BoxFit.cover,
+                                                )
                                               : const Icon(Icons.photo_outlined,
                                                   size: 20,
                                                   color: AppColors.textHint),
@@ -434,13 +447,13 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                                         height: 22,
                                         decoration: BoxDecoration(
                                           color: checked
-                                              ? AppColors.ink
+                                              ? AppColors.inkOf(context)
                                               : Colors.transparent,
                                           borderRadius:
                                               BorderRadius.circular(6),
                                           border: Border.all(
                                             color: checked
-                                                ? AppColors.ink
+                                                ? AppColors.inkOf(context)
                                                 : AppColors.borderStrong,
                                           ),
                                         ),
@@ -463,7 +476,7 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                     const SizedBox(height: 16),
 
                     // Jauge d'équité IA sans prix (Feature 2)
-                    Obx(() => _buildFairnessMeter(_eligibleMyListings)),
+                    Obx(() => _buildFairnessMeter(context, _eligibleMyListings)),
 
                     const SizedBox(height: 14),
 
@@ -472,7 +485,7 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.line),
                       ),
@@ -497,8 +510,8 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
                           ),
                           Switch(
                             value: _soultePossible,
-                            activeThumbColor: AppColors.surface,
-                            activeTrackColor: AppColors.ink,
+                            activeThumbColor: AppColors.surfaceOf(context),
+                            activeTrackColor: AppColors.inkOf(context),
                             onChanged: (v) =>
                                 setState(() => _soultePossible = v),
                           ),
@@ -532,9 +545,9 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
 
           if (!_isSelfListing)
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.paper,
-                border: Border(top: BorderSide(color: AppColors.line)),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceOf(context),
+                border: const Border(top: BorderSide(color: AppColors.line)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
               child: SafeArea(

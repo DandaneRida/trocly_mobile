@@ -5,6 +5,7 @@ import '../../../../controllers/chat_controller.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/skeleton_loader.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
@@ -44,7 +45,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         title: TroclyAppBarTitle(pageTitle: 'nav_messages'.tr),
@@ -125,22 +126,20 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
         }
 
         if (_chatController.isLoading.value && _chatController.conversations.isEmpty) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.ink, strokeWidth: 2),
-          );
+          return const InboxListSkeleton();
         }
 
         return TabBarView(
           controller: _tabController,
           children: [
-            _buildList(_chatController.conversations),
-            _buildList(_chatController.conversations
+            _buildList(context, _chatController.conversations),
+            _buildList(context, _chatController.conversations
                 .where((c) =>
                     c.offerStatus == 'pending' ||
                     c.offerStatus == 'countered' ||
                     c.offerStatus == 'accepted')
                 .toList()),
-            _buildList(_chatController.conversations
+            _buildList(context, _chatController.conversations
                 .where((c) =>
                     c.offerStatus == 'rejected' || c.offerStatus == 'cancelled')
                 .toList()),
@@ -150,7 +149,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
     );
   }
 
-  Widget _buildList(List<ConversationModel> list) {
+  Widget _buildList(BuildContext context, List<ConversationModel> list) {
     if (list.isEmpty) {
       return StatePage(
         type: StatePageType.emptyResults,
@@ -185,7 +184,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: AppColors.cardShadow,
               ),
@@ -202,7 +201,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
                           style: AppTypography.sans(
                             size: 13.5,
                             weight: FontWeight.w600,
-                            color: AppColors.ink,
+                            color: AppColors.inkOf(context),
                           ),
                         ),
                       ),
@@ -216,7 +215,10 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
                             decoration: BoxDecoration(
                               color: AppColors.accent,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.paper, width: 2),
+                              border: Border.all(
+                                color: AppColors.surfaceOf(context),
+                                width: 2,
+                              ),
                             ),
                           ),
                         ),
@@ -285,7 +287,7 @@ class _MessagesInboxScreenState extends State<MessagesInboxScreen>
                             size: 13,
                             weight: conv.unreadCount > 0 ? FontWeight.w500 : FontWeight.w400,
                             color: conv.unreadCount > 0
-                                ? AppColors.ink
+                                ? AppColors.inkOf(context)
                                 : AppColors.textSecondary,
                           ),
                         ),

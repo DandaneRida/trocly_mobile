@@ -9,6 +9,8 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trust_badges_row.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 /// Public seller profile: trust score, badges, eco impact (CO₂), reviews and active listings.
 class PublicProfileScreen extends StatefulWidget {
@@ -187,6 +189,14 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        TrustBadgesRow(
+          whatsappVerified: d['whatsappVerified'] == true,
+          googleVerified: d['googleVerified'] == true,
+          completedSwaps: stats['exchangesCompleted'] is num
+              ? (stats['exchangesCompleted'] as num).toInt()
+              : 0,
+        ),
         const SizedBox(height: 16),
         if (badges.isNotEmpty)
           Wrap(
@@ -317,13 +327,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             height: 108,
                             color: AppColors.imagePlaceholder,
                             child: photo != null
-                                ? Image.network(
-                                    photo,
+                                ? TroclyImage(
+                                    url: photo,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.inventory_2_outlined,
-                                      color: AppColors.textSecondary,
-                                    ),
                                   )
                                 : const Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary),
                           ),

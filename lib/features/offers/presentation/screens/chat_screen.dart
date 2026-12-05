@@ -11,6 +11,7 @@ import '../../../../controllers/offers_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/trocly_image.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../widgets/chat_quick_replies_bar.dart';
 
@@ -114,7 +115,7 @@ class _ChatScreenState extends State<ChatScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -180,14 +181,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.line),
                       ),
                       child: Text(
                         '« ${offer.message.trim()} »',
                         style: AppTypography.sans(
-                            size: 13, color: AppColors.ink, height: 1.4),
+                            size: 13, color: AppColors.inkOf(context), height: 1.4),
                       ),
                     ),
                   ],
@@ -269,7 +270,7 @@ class _ChatScreenState extends State<ChatScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(18),
           boxShadow: AppColors.cardShadow,
         ),
@@ -283,14 +284,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 height: 82,
                 color: AppColors.imagePlaceholder,
                 child: photo != null && photo.isNotEmpty
-                    ? Image.network(
-                        photo,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.photo_outlined,
-                          color: AppColors.textSecondary,
-                        ),
-                      )
+                    ? TroclyImage(url: photo, fit: BoxFit.cover)
                     : const Icon(
                         Icons.inventory_2_outlined,
                         color: AppColors.textSecondary,
@@ -382,7 +376,7 @@ class _ChatScreenState extends State<ChatScreen> {
     ];
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -437,7 +431,7 @@ class _ChatScreenState extends State<ChatScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
@@ -488,7 +482,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               dense: true,
                               contentPadding:
                                   const EdgeInsets.symmetric(horizontal: 10),
-                              tileColor: AppColors.surface,
+                              tileColor: AppColors.surfaceOf(context),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -519,7 +513,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
@@ -585,7 +579,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final canPlanMeeting = status == 'accepted';
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -678,7 +672,7 @@ class _ChatScreenState extends State<ChatScreen> {
             margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(20),
               boxShadow: AppColors.cardShadow,
             ),
@@ -748,7 +742,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: AppColors.paper,
+                        color: AppColors.bgOf(context),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.line),
                       ),
@@ -763,7 +757,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               style: AppTypography.sans(
                                 size: 12,
                                 weight: FontWeight.w700,
-                                color: AppColors.ink,
+                                color: AppColors.inkOf(context),
                               ),
                             ),
                           ),
@@ -929,7 +923,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         maxWidth: MediaQuery.of(context).size.width * 0.76,
                       ),
                       decoration: BoxDecoration(
-                        color: isMe ? AppColors.accent : AppColors.surface,
+                        color: isMe ? AppColors.accent : AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(18),
                           topRight: const Radius.circular(18),
@@ -951,18 +945,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                   : '${ApiConstants.baseUrl}${raw.startsWith('/') ? raw : '/$raw'}';
                               return ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  full,
+                                child: TroclyImage(
+                                  url: full,
                                   width: 195,
                                   height: 165,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Text(
-                                    '📷 Photo',
-                                    style: AppTypography.sans(
-                                      size: 13,
-                                      color: isMe ? Colors.white : AppColors.ink,
-                                    ),
-                                  ),
                                 ),
                               );
                             }),
@@ -983,7 +970,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     style: AppTypography.sans(
                                       size: 13,
                                       weight: FontWeight.w700,
-                                      color: isMe ? Colors.white : AppColors.ink,
+                                      color: isMe ? Colors.white : AppColors.inkOf(context),
                                     ),
                                   ),
                                 ),
@@ -994,7 +981,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               msg.content,
                               style: AppTypography.sans(
                                 size: 13.5,
-                                color: isMe ? Colors.white : AppColors.ink,
+                                color: isMe ? Colors.white : AppColors.inkOf(context),
                                 height: 1.35,
                               ),
                             ),
@@ -1044,8 +1031,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
           // Composer bar
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
               border: Border(top: BorderSide(color: AppColors.line)),
             ),
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -1090,7 +1077,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'Message',
                         filled: true,
-                        fillColor: AppColors.paper,
+                        fillColor: AppColors.bgOf(context),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -1320,7 +1307,7 @@ class _ChatScreenState extends State<ChatScreen> {
               style: AppTypography.sans(
                 size: 12,
                 weight: FontWeight.w600,
-                color: AppColors.ink,
+                color: AppColors.inkOf(context),
               ),
             ),
             const SizedBox(height: 9),

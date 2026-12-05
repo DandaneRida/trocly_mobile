@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 
-/// Onboarding interactif en 3 écrans :
+/// Onboarding interactif bilingue FR/AR en 3 écrans :
 /// 1. Échanger sans prix fixe ("Soulte possible")
 /// 2. Rendez-vous sécurisé par double scan QR + certificat
 /// 3. Cycles triangulaires intelligents (A → B → C → A)
@@ -37,29 +38,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pageCtrl = PageController();
   int _index = 0;
 
-  static const _slides = [
-    _SlideData(
-      icon: Icons.swap_horiz_rounded,
-      title: 'Échangez sans prix fixe',
-      subtitle:
-          'Publiez ce que vous avez et indiquez ce que vous cherchez. '
-          'Besoin d\'équilibrer ? L\'option « Soulte possible » reste 100% libre entre vous.',
-    ),
-    _SlideData(
-      icon: Icons.qr_code_scanner_rounded,
-      title: 'Rendez-vous sécurisé par QR',
-      subtitle:
-          'Choisissez un lieu public sûr sur la carte, scannez vos QR codes '
-          'face à face et obtenez votre certificat d\'échange officiel.',
-    ),
-    _SlideData(
-      icon: Icons.hub_rounded,
-      title: 'Cycles intelligents à 3',
-      subtitle:
-          'Vous voulez l\'objet de B, B veut celui de C et C veut le vôtre ? '
-          'Trocly détecte automatiquement les échanges triangulaires.',
-    ),
-  ];
+  List<_SlideData> get _slides => [
+        _SlideData(
+          icon: Icons.swap_horiz_rounded,
+          title: 'onboarding_slide1_title'.tr,
+          subtitle: 'onboarding_slide1_sub'.tr,
+        ),
+        _SlideData(
+          icon: Icons.qr_code_scanner_rounded,
+          title: 'onboarding_slide2_title'.tr,
+          subtitle: 'onboarding_slide2_sub'.tr,
+        ),
+        _SlideData(
+          icon: Icons.hub_rounded,
+          title: 'onboarding_slide3_title'.tr,
+          subtitle: 'onboarding_slide3_sub'.tr,
+        ),
+      ];
 
   Future<void> _finish() async {
     TroclyHaptics.medium();
@@ -75,6 +70,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAr = ArabicContentHelper.isArabic;
+    final slides = _slides;
     final bg = AppColors.bgOf(context);
     final ink = AppColors.inkOf(context);
     final sub = AppColors.subTextOf(context);
@@ -85,11 +82,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Align(
-              alignment: Alignment.centerRight,
+              alignment: isAr ? Alignment.centerLeft : Alignment.centerRight,
               child: TextButton(
                 onPressed: _finish,
                 child: Text(
-                  'Passer',
+                  'onboarding_skip'.tr,
                   style: AppTypography.sans(
                     size: 13.5,
                     weight: FontWeight.w600,
@@ -101,13 +98,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pageCtrl,
-                itemCount: _slides.length,
+                itemCount: slides.length,
                 onPageChanged: (i) {
                   TroclyHaptics.selection();
                   setState(() => _index = i);
                 },
                 itemBuilder: (_, i) {
-                  final s = _slides[i];
+                  final s = slides[i];
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: Column(
@@ -150,7 +147,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_slides.length, (i) {
+              children: List.generate(slides.length, (i) {
                 final active = i == _index;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
@@ -171,7 +168,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {
-                    if (_index < _slides.length - 1) {
+                    if (_index < slides.length - 1) {
                       TroclyHaptics.light();
                       _pageCtrl.nextPage(
                         duration: const Duration(milliseconds: 280),
@@ -190,7 +187,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   child: Text(
-                    _index < _slides.length - 1 ? 'Suivant' : 'Commencer à troquer',
+                    _index < slides.length - 1
+                        ? 'onboarding_next'.tr
+                        : 'onboarding_start'.tr,
                     style: AppTypography.sans(
                       size: 15,
                       weight: FontWeight.w700,

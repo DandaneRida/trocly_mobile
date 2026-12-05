@@ -57,15 +57,37 @@ class _QrScreenState extends State<QrScreen> {
         subject: 'Certificat Trocly ${_shortRef(meeting.id)}',
       );
     } catch (e) {
-      Get.snackbar('Export PNG', 'Impossible de générer l\'image : $e');
+      Get.snackbar(
+        'qr_export_png'.tr,
+        'qr_export_error'.trParams({'error': e.toString()}),
+      );
     }
   }
 
-  static const _weekdays = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
-  static const _months = [
-    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'
-  ];
+  List<String> get _weekdays => [
+        'qr_weekday_mon'.tr,
+        'qr_weekday_tue'.tr,
+        'qr_weekday_wed'.tr,
+        'qr_weekday_thu'.tr,
+        'qr_weekday_fri'.tr,
+        'qr_weekday_sat'.tr,
+        'qr_weekday_sun'.tr,
+      ];
+
+  List<String> get _months => [
+        'qr_month_jan'.tr,
+        'qr_month_feb'.tr,
+        'qr_month_mar'.tr,
+        'qr_month_apr'.tr,
+        'qr_month_may'.tr,
+        'qr_month_jun'.tr,
+        'qr_month_jul'.tr,
+        'qr_month_aug'.tr,
+        'qr_month_sep'.tr,
+        'qr_month_oct'.tr,
+        'qr_month_nov'.tr,
+        'qr_month_dec'.tr,
+      ];
 
   @override
   void initState() {
@@ -95,19 +117,19 @@ class _QrScreenState extends State<QrScreen> {
               final uid = _authController.userId.value;
               if (updated.status == 'accepted' && updated.isInitiator(uid)) {
                 InAppToast.show(
-                  title: 'Rendez-vous confirmé !',
+                  title: 'qr_toast_confirmed_title'.tr,
                   body:
-                      'Vos codes QR pour ${updated.proposedLocation} sont prêts.',
+                      'qr_toast_confirmed_body'.trParams({'location': updated.proposedLocation}),
                   icon: Icons.qr_code_2_rounded,
                   accentColor: AppColors.success,
                 );
               } else if (updated.status == 'cancelled' &&
                   updated.cancelledById != uid) {
                 InAppToast.show(
-                  title: 'Rendez-vous annulé',
+                  title: 'qr_toast_cancelled_title'.tr,
                   body: updated.cancelReason?.isNotEmpty == true
                       ? updated.cancelReason!
-                      : 'Le rendez-vous a été annulé.',
+                      : 'qr_toast_cancelled_body'.tr,
                   icon: Icons.event_busy_rounded,
                   accentColor: AppColors.error,
                 );
@@ -136,17 +158,17 @@ class _QrScreenState extends State<QrScreen> {
 
   void _showCancelDialog(MeetingModel meeting, String partnerName) {
     final reasonCtrl = TextEditingController();
-    String selectedPreset = 'Empêchement imprévu';
+    String selectedPreset = 'qr_cancel_preset_1'.tr;
     final presets = [
-      'Empêchement imprévu',
-      'Autre créneau souhaité',
-      'Objet plus disponible',
+      'qr_cancel_preset_1'.tr,
+      'qr_cancel_preset_2'.tr,
+      'qr_cancel_preset_3'.tr,
     ];
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.surfaceOf(context),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
@@ -173,11 +195,11 @@ class _QrScreenState extends State<QrScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text('Annuler le rendez-vous ?',
+                    Text('qr_cancel_dialog_title'.tr,
                         style: AppTypography.serif(size: 21)),
                     const SizedBox(height: 6),
                     Text(
-                      '$partnerName recevra immédiatement une notification avec le motif de l\'annulation.',
+                      'qr_cancel_dialog_sub'.trParams({'partner': partnerName}),
                       style: AppTypography.sans(
                           size: 13, color: AppColors.textSecondary, height: 1.45),
                     ),
@@ -199,10 +221,10 @@ class _QrScreenState extends State<QrScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 13, vertical: 8),
                             decoration: BoxDecoration(
-                              color: active ? AppColors.accent : AppColors.surface,
+                              color: active ? AppColors.accent : AppColors.surfaceOf(context),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: active ? AppColors.accent : AppColors.line,
+                                color: active ? AppColors.accent : AppColors.lineOf(context),
                               ),
                             ),
                             child: Text(
@@ -210,7 +232,7 @@ class _QrScreenState extends State<QrScreen> {
                               style: AppTypography.sans(
                                 size: 12.5,
                                 weight: FontWeight.w600,
-                                color: active ? Colors.white : AppColors.ink,
+                                color: active ? Colors.white : AppColors.inkOf(context),
                               ),
                             ),
                           ),
@@ -221,8 +243,8 @@ class _QrScreenState extends State<QrScreen> {
                     TextField(
                       controller: reasonCtrl,
                       onChanged: (_) => setModalState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Autre motif (facultatif)…',
+                      decoration: InputDecoration(
+                        hintText: 'qr_cancel_other_hint'.tr,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -230,7 +252,7 @@ class _QrScreenState extends State<QrScreen> {
                       children: [
                         Expanded(
                           child: PrimaryButton(
-                            label: 'Garder',
+                            label: 'qr_cancel_keep'.tr,
                             isOutlined: true,
                             onPressed: () => Navigator.pop(ctx),
                           ),
@@ -238,7 +260,7 @@ class _QrScreenState extends State<QrScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: PrimaryButton(
-                            label: 'Confirmer l\'annulation',
+                            label: 'qr_cancel_confirm'.tr,
                             backgroundColor: AppColors.error,
                             onPressed: () async {
                               final chosenReason =
@@ -271,7 +293,7 @@ class _QrScreenState extends State<QrScreen> {
     final isAr = ArabicContentHelper.isArabic;
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -279,13 +301,13 @@ class _QrScreenState extends State<QrScreen> {
           onPressed: () => Get.back(),
         ),
         title: TroclyAppBarTitle(
-          pageTitle: isAr ? 'الموعد ورمز QR' : 'Rendez-vous',
+          pageTitle: 'nav_messages'.tr,
         ),
         centerTitle: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.verified_user_outlined, size: 21),
-            tooltip: isAr ? 'التحقق من الشهادة' : 'Vérifier un certificat TRC',
+            tooltip: 'qr_verify_cert_title'.tr,
             onPressed: _showVerifyCertDialog,
           ),
         ],
@@ -293,8 +315,8 @@ class _QrScreenState extends State<QrScreen> {
       body: Obx(() {
         if (_meetingController.isLoading.value &&
             _meetingController.currentMeeting.value == null) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.ink, strokeWidth: 2),
+          return Center(
+            child: CircularProgressIndicator(color: AppColors.inkOf(context), strokeWidth: 2),
           );
         }
 
@@ -302,8 +324,8 @@ class _QrScreenState extends State<QrScreen> {
         if (meeting == null) {
           return StatePage(
             type: StatePageType.emptyResults,
-            customTitle: 'Rendez-vous introuvable',
-            actionLabel: 'Retour',
+            customTitle: 'qr_not_found_title'.tr,
+            actionLabel: 'qr_not_found_action'.tr,
             onAction: () => Get.back(),
           );
         }
@@ -311,7 +333,7 @@ class _QrScreenState extends State<QrScreen> {
         if (meeting.status == 'expired') {
           return StatePage(
             type: StatePageType.meetingExpired,
-            actionLabel: 'Retour aux messages',
+            actionLabel: 'qr_expired_action'.tr,
             onAction: () => Get.offAllNamed('/messages'),
           );
         }
@@ -338,7 +360,7 @@ class _QrScreenState extends State<QrScreen> {
                     // Cut-ticket card (matching Phone 6 of v3 mockup)
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: AppColors.line),
                       ),
@@ -448,7 +470,7 @@ class _QrScreenState extends State<QrScreen> {
                                     width: 22,
                                     height: 22,
                                     decoration: BoxDecoration(
-                                      color: AppColors.paper,
+                                      color: AppColors.surfaceOf(context),
                                       shape: BoxShape.circle,
                                       border: Border.all(color: AppColors.line),
                                     ),
@@ -460,7 +482,7 @@ class _QrScreenState extends State<QrScreen> {
                                     width: 22,
                                     height: 22,
                                     decoration: BoxDecoration(
-                                      color: AppColors.paper,
+                                      color: AppColors.surfaceOf(context),
                                       shape: BoxShape.circle,
                                       border: Border.all(color: AppColors.line),
                                     ),
@@ -630,12 +652,17 @@ class _QrScreenState extends State<QrScreen> {
                                 : Column(
                                     children: [
                                       Builder(builder: (_) {
+                                        final isAr = ArabicContentHelper.isArabic;
                                         final scansDone =
                                             (meeting.initiatorScannedAt != null ? 1 : 0) +
                                                 (meeting.responderScannedAt != null ? 1 : 0);
-                                        final label = scansDone == 1
-                                            ? '1/2 scan effectué — en attente de l\'autre participant'
-                                            : '$scansDone/2 scans — présentez votre QR et scannez celui de l\'autre';
+                                        final label = isAr
+                                            ? (scansDone == 1
+                                                ? 'تم مسح رمز 1/2 — في انتظار الطرف الآخر'
+                                                : '$scansDone/2 عمليات مسح — اعرض رمزك وامسح رمز الآخر')
+                                            : (scansDone == 1
+                                                ? '1/2 scan effectué — en attente de l\'autre participant'
+                                                : '$scansDone/2 scans — présentez votre QR et scannez celui de l\'autre');
                                         return Container(
                                           margin: const EdgeInsets.only(bottom: 12),
                                           padding: const EdgeInsets.symmetric(
@@ -643,7 +670,7 @@ class _QrScreenState extends State<QrScreen> {
                                           decoration: BoxDecoration(
                                             color: scansDone == 1
                                                 ? AppColors.accentLight
-                                                : AppColors.paper,
+                                                : AppColors.surfaceOf(context),
                                             borderRadius: BorderRadius.circular(14),
                                             border: Border.all(color: AppColors.line),
                                           ),
@@ -742,7 +769,7 @@ class _QrScreenState extends State<QrScreen> {
                                     : 'Réf : ${_shortRef(meeting.id)}\nLieu : ${meeting.proposedLocation}\nPartenaire : $partnerName\nDate : ${dt.day}/${dt.month}/${dt.year} à ${_hhmm(dt)}',
                                 style: AppTypography.sans(
                                   size: 12.5,
-                                  color: AppColors.ink,
+                                  color: AppColors.inkOf(context),
                                   height: 1.5,
                                 ),
                               ),
@@ -812,6 +839,7 @@ class _QrScreenState extends State<QrScreen> {
                     // Double-scan checklist (D3)
                     if (meeting.status != 'proposed' && !isCancelled) ...[
                       _checkRow(
+                        context,
                         done: partnerScannedMe,
                         label: partnerScannedMe
                             ? '$partnerName a scanné votre code'
@@ -819,6 +847,7 @@ class _QrScreenState extends State<QrScreen> {
                       ),
                       const SizedBox(height: 10),
                       _checkRow(
+                        context,
                         done: iScannedPartner,
                         label: iScannedPartner
                             ? 'Vous avez scanné le code de $partnerName'
@@ -874,9 +903,9 @@ class _QrScreenState extends State<QrScreen> {
             // Sticky bottom actions
             if (meeting.status != 'proposed' && !isCancelled)
               Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.paper,
-                  border: Border(top: BorderSide(color: AppColors.line)),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  border: const Border(top: BorderSide(color: AppColors.line)),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: SafeArea(
@@ -906,7 +935,11 @@ class _QrScreenState extends State<QrScreen> {
     );
   }
 
-  Widget _checkRow({required bool done, required String label}) {
+  Widget _checkRow(
+    BuildContext context, {
+    required bool done,
+    required String label,
+  }) {
     return Row(
       children: [
         Container(
@@ -930,7 +963,7 @@ class _QrScreenState extends State<QrScreen> {
             label,
             style: AppTypography.sans(
               size: 13.5,
-              color: done ? AppColors.ink : AppColors.textSecondary,
+              color: done ? AppColors.inkOf(context) : AppColors.textSecondary,
               weight: done ? FontWeight.w500 : FontWeight.w400,
             ),
           ),
@@ -940,6 +973,7 @@ class _QrScreenState extends State<QrScreen> {
   }
 
   Future<void> _showVerifyCertDialog() async {
+    final isAr = ArabicContentHelper.isArabic;
     final ctrl = TextEditingController();
     String? resultText;
     bool checking = false;
@@ -948,16 +982,16 @@ class _QrScreenState extends State<QrScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Vérifier un certificat'),
+          title: Text(isAr ? 'التحقق من الشهادة' : 'Vérifier un certificat'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: ctrl,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Ex: TRC-A1B2C3',
-                  labelText: 'Référence du certificat',
+                  labelText: isAr ? 'رقم الشهادة' : 'Référence du certificat',
                 ),
               ),
               if (resultText != null) ...[
@@ -972,7 +1006,7 @@ class _QrScreenState extends State<QrScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Fermer'),
+              child: Text(isAr ? 'إغلاق' : 'Fermer'),
             ),
             ElevatedButton(
               onPressed: checking
@@ -988,24 +1022,33 @@ class _QrScreenState extends State<QrScreen> {
                         final data = jsonDecode(res.body);
                         if (res.statusCode == 200 && data['verified'] == true) {
                           setModalState(() {
-                            resultText =
-                                'Valide : ${data['participants'] ?? ''} (${data['location'] ?? 'Lieu sûr'})';
+                            resultText = isAr
+                                ? 'صالح: ${data['participants'] ?? ''} (${data['location'] ?? 'مكان آمن'})'
+                                : 'Valide : ${data['participants'] ?? ''} (${data['location'] ?? 'Lieu sûr'})';
                             checking = false;
                           });
                         } else {
                           setModalState(() {
-                            resultText = 'Certificat introuvable ou non validé.';
+                            resultText = isAr
+                                ? 'الشهادة غير موجودة أو غير مصادق عليها.'
+                                : 'Certificat introuvable ou non validé.';
                             checking = false;
                           });
                         }
                       } catch (_) {
                         setModalState(() {
-                          resultText = 'Erreur réseau lors de la vérification.';
+                          resultText = isAr
+                              ? 'خطأ في الشبكة أثناء التحقق.'
+                              : 'Erreur réseau lors de la vérification.';
                           checking = false;
                         });
                       }
                     },
-              child: Text(checking ? 'Vérification…' : 'Vérifier'),
+              child: Text(
+                checking
+                    ? (isAr ? 'جاري التحقق…' : 'Vérification…')
+                    : (isAr ? 'تحقق' : 'Vérifier'),
+              ),
             ),
           ],
         ),

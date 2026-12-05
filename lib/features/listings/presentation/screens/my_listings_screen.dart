@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
+import '../../../../core/widgets/trocly_image.dart';
 
 class MyListingsScreen extends StatefulWidget {
   const MyListingsScreen({Key? key}) : super(key: key);
@@ -236,13 +237,9 @@ class _MyListingsScreenState extends State<MyListingsScreen>
                         height: 62,
                         color: AppColors.imagePlaceholder,
                         child: item.photos.isNotEmpty
-                            ? Image.network(
-                                item.photos.first,
+                            ? TroclyImage(
+                                url: item.photos.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.photo_outlined,
-                                  color: AppColors.textHint,
-                                ),
                               )
                             : const Icon(Icons.photo_outlined,
                                 color: AppColors.textHint),
