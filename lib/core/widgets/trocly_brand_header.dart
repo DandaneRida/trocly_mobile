@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -16,8 +17,9 @@ class TroclyAppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = darkBackground ? Colors.white : AppColors.ink;
-    final sub = darkBackground
+    final hasDarkForeground = darkBackground || AppColors.isDark(context);
+    final fg = hasDarkForeground ? Colors.white : AppColors.ink;
+    final sub = hasDarkForeground
         ? Colors.white.withValues(alpha: 0.75)
         : AppColors.textSecondary;
 
@@ -79,13 +81,14 @@ class TroclyCircleIconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = AppColors.surfaceOf(context);
     final btn = GestureDetector(
       onTap: onTap,
       child: Container(
         width: 40,
         height: 40,
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
+        decoration: BoxDecoration(
+          color: surface,
           shape: BoxShape.circle,
           boxShadow: AppColors.pillShadow,
         ),
@@ -93,7 +96,7 @@ class TroclyCircleIconBtn extends StatelessWidget {
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            Icon(icon, size: 20, color: iconColor ?? AppColors.ink),
+            Icon(icon, size: 20, color: iconColor ?? AppColors.inkOf(context)),
             if (badgeCount > 0)
               Positioned(
                 top: 6,
@@ -104,7 +107,7 @@ class TroclyCircleIconBtn extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.accent,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.surface, width: 1.5),
+                    border: Border.all(color: surface, width: 1.5),
                   ),
                 ),
               ),

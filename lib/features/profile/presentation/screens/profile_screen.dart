@@ -104,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -206,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                   Text('fullname_label'.tr,
                       style: AppTypography.sans(
-                          size: 12, color: AppColors.textSecondary)),
+                          size: 12, color: AppColors.subTextOf(context))),
                   const SizedBox(height: 6),
                   TextField(
                     controller: nameCtrl,
@@ -215,14 +215,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   Text('city_label'.tr,
                       style: AppTypography.sans(
-                          size: 12, color: AppColors.textSecondary)),
+                          size: 12, color: AppColors.subTextOf(context))),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.line),
+                      border: Border.all(color: AppColors.lineOf(context)),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -246,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? 'رقم واتساب (مغربي +212 — اختياري لحسابات Google)'
                         : 'Numéro WhatsApp (+212 — recommandé pour comptes Google)',
                     style: AppTypography.sans(
-                        size: 12, color: AppColors.textSecondary),
+                        size: 12, color: AppColors.subTextOf(context)),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -318,7 +318,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -344,7 +344,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? 'لم تكتمل أي مقايضة موثّقة برمز QR بعد.'
                         : 'Aucun échange validé par QR code pour le moment.',
                     style: AppTypography.sans(
-                        size: 13, color: AppColors.textSecondary),
+                        size: 13, color: AppColors.subTextOf(context)),
                   ),
                 )
               else
@@ -363,7 +363,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       return Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: AppColors.surfaceOf(context),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: AppColors.success.withValues(alpha: 0.35),
@@ -387,7 +387,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     '${m.proposedLocation} · ${dt.day}/${dt.month}/${dt.year}',
                                     style: AppTypography.sans(
                                       size: 11.5,
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.subTextOf(context),
                                     ),
                                   ),
                                 ],
@@ -428,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -454,7 +454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? 'لا يوجد أي مستخدم محظور.'
                           : 'Aucun utilisateur bloqué.',
                       style: AppTypography.sans(
-                          size: 13, color: AppColors.textSecondary),
+                          size: 13, color: AppColors.subTextOf(context)),
                     ),
                   )
                 else
@@ -492,7 +492,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isAr = ArabicContentHelper.isArabic;
     Get.dialog(
       AlertDialog(
-        backgroundColor: AppColors.paper,
+        backgroundColor: AppColors.bgOf(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           isAr ? 'تسجيل الخروج؟' : 'Se déconnecter ?',
@@ -503,14 +503,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ? 'ستعود إلى وضع الضيف. يمكنك تسجيل الدخول في أي وقت.'
               : 'Vous reviendrez en mode invité. Vous pourrez vous reconnecter à tout moment.',
           style: AppTypography.sans(
-              size: 13, color: AppColors.textSecondary, height: 1.5),
+              size: 13, color: AppColors.subTextOf(context), height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
             child: Text('cancel'.tr,
                 style: AppTypography.sans(
-                    color: AppColors.textSecondary, weight: FontWeight.w600)),
+                    color: AppColors.subTextOf(context), weight: FontWeight.w600)),
           ),
           TextButton(
             onPressed: () {
@@ -610,7 +610,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: AppColors.imagePlaceholder,
                             shape: BoxShape.circle,
                             border: Border.all(
-                                color: AppColors.surface, width: 4),
+                                color: AppColors.surfaceOf(context), width: 4),
                             boxShadow: AppColors.cardShadow,
                             image: _auth.userPhoto.value.isNotEmpty
                                 ? DecorationImage(
@@ -629,7 +629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   initials.isEmpty ? 'T' : initials,
                                   style: AppTypography.serif(
                                     size: 28,
-                                    color: AppColors.ink,
+                                    color: AppColors.inkOf(context),
                                   ),
                                 )
                               : null,
@@ -644,7 +644,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: AppColors.accent,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: AppColors.surface, width: 2.5),
+                                  color: AppColors.surfaceOf(context), width: 2.5),
                             ),
                             child: const Icon(
                               Icons.verified_rounded,
@@ -683,7 +683,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       '${ArabicContentHelper.translateCity(_auth.selectedCity.value)}${_auth.phone.value.isNotEmpty && !_auth.phone.value.startsWith('google:') ? ' · ${_auth.phone.value}' : (_auth.email.value.isNotEmpty ? ' · ${_auth.email.value}' : '')}',
                       style: AppTypography.sans(
-                          size: 12.5, color: AppColors.textSecondary),
+                          size: 12.5, color: AppColors.subTextOf(context)),
                     ),
                     const SizedBox(height: 10),
                     Obx(() {
@@ -736,7 +736,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF6EE),
+                  color: AppColors.isDark(context)
+                      ? const Color(0xFF1E3026)
+                      : const Color(0xFFEAF6EE),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                       color: AppColors.success.withValues(alpha: 0.28)),
@@ -756,7 +758,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: AppTypography.sans(
                               size: 13,
                               weight: FontWeight.w800,
-                              color: AppColors.success,
+                              color: AppColors.isDark(context)
+                                  ? const Color(0xFFA8D8B8)
+                                  : AppColors.success,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -766,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 : '$_co2SavedKg kg CO₂ évités · $_wasteAvoidedKg kg de déchets évités',
                             style: AppTypography.sans(
                               size: 12,
-                              color: AppColors.ink,
+                              color: AppColors.inkOf(context),
                             ),
                           ),
                         ],
@@ -781,16 +785,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: AppColors.cardShadow,
                 ),
                 child: Row(
                   children: [
                     _statCell('$trustScore%', 'trust_label'.tr, highlight: true),
-                    Container(width: 1, height: 34, color: AppColors.line),
+                    Container(
+                        width: 1, height: 34, color: AppColors.lineOf(context)),
                     _statCell('$exchanges', 'exchanges_label'.tr),
-                    Container(width: 1, height: 34, color: AppColors.line),
+                    Container(
+                        width: 1, height: 34, color: AppColors.lineOf(context)),
                     _statCell(
                       totalReviews > 0
                           ? avgRating.toStringAsFixed(1).replaceAll('.', ',')
@@ -806,7 +812,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(26),
                   boxShadow: AppColors.pillShadow,
                 ),
@@ -952,7 +958,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: AppTypography.sans(
               size: 12.5,
               weight: active ? FontWeight.w700 : FontWeight.w500,
-              color: active ? Colors.white : AppColors.textSecondary,
+              color: active ? Colors.white : AppColors.subTextOf(context),
             ),
           ),
         ),
@@ -968,13 +974,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             number,
             style: AppTypography.serif(
               size: 20,
-              color: highlight ? AppColors.accent : AppColors.ink,
+              color: highlight ? AppColors.accent : AppColors.inkOf(context),
             ),
           ),
           const SizedBox(height: 2),
           Text(label,
               style:
-                  AppTypography.sans(size: 11.5, color: AppColors.textSecondary)),
+                  AppTypography.sans(size: 11.5, color: AppColors.subTextOf(context))),
         ],
       ),
     );
@@ -1014,12 +1020,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: AppTypography.sans(
                   size: 14,
                   weight: FontWeight.w600,
-                  color: titleColor ?? AppColors.ink,
+                  color: titleColor ?? AppColors.inkOf(context),
                 ),
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                color: titleColor ?? AppColors.textHint),
+                color: titleColor ?? AppColors.subTextOf(context)),
           ],
         ),
       ),
@@ -1041,7 +1047,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(20),
           boxShadow: AppColors.cardShadow,
         ),
@@ -1053,7 +1059,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'no_listings_sub'.tr,
               textAlign: TextAlign.center,
               style:
-                  AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
+                  AppTypography.sans(size: 12.5, color: AppColors.subTextOf(context)),
             ),
             const SizedBox(height: 16),
             ConstrainedBox(
@@ -1077,7 +1083,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(18),
               boxShadow: AppColors.cardShadow,
             ),
@@ -1094,8 +1100,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             url: item.photos.first,
                             fit: BoxFit.cover,
                           )
-                        : const Icon(Icons.photo_outlined,
-                            color: AppColors.textSecondary),
+                        : Icon(Icons.photo_outlined,
+                            color: AppColors.subTextOf(context)),
                   ),
                 ),
                 const SizedBox(width: 13),
@@ -1111,7 +1117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 4),
                       Text('${item.localizedCondition} · ${item.localizedCity}',
                           style: AppTypography.sans(
-                              size: 12, color: AppColors.textSecondary)),
+                              size: 12, color: AppColors.subTextOf(context))),
                     ],
                   ),
                 ),
@@ -1131,7 +1137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       weight: FontWeight.w700,
                       color: item.status == 'active'
                           ? AppColors.success
-                          : AppColors.textSecondary,
+                          : AppColors.subTextOf(context),
                     ),
                   ),
                 ),
@@ -1149,7 +1155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(20),
           boxShadow: AppColors.cardShadow,
         ),
@@ -1158,7 +1164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ArabicContentHelper.isArabic
                 ? 'لا توجد مواعيد مسجلة حالياً.'
                 : 'Aucun rendez-vous enregistré pour le moment.',
-            style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+            style: AppTypography.sans(size: 13, color: AppColors.subTextOf(context)),
           ),
         ),
       );
@@ -1182,7 +1188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : isCancelled
                 ? AppColors.error
                 : isExpired
-                    ? AppColors.textSecondary
+                    ? AppColors.subTextOf(context)
                     : AppColors.accent;
 
         return GestureDetector(
@@ -1194,7 +1200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(18),
               boxShadow: AppColors.cardShadow,
             ),
@@ -1229,14 +1235,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: AppTypography.sans(
                           size: 14,
                           weight: FontWeight.w700,
-                          color: isCancelled ? AppColors.textSecondary : AppColors.ink,
+                          color: isCancelled ? AppColors.subTextOf(context) : AppColors.inkOf(context),
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         '${m.scheduledAt.day.toString().padLeft(2, '0')}/${m.scheduledAt.month.toString().padLeft(2, '0')}/${m.scheduledAt.year}',
                         style: AppTypography.sans(
-                            size: 12, color: AppColors.textSecondary),
+                            size: 12, color: AppColors.subTextOf(context)),
                       ),
                       if (isCancelled &&
                           m.cancelReason != null &&
@@ -1285,7 +1291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(20),
           boxShadow: AppColors.cardShadow,
         ),
@@ -1294,7 +1300,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ArabicContentHelper.isArabic
                 ? 'لا توجد تقييمات مستلمة حتى الآن.'
                 : 'Aucun avis reçu pour le moment.',
-            style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+            style: AppTypography.sans(size: 13, color: AppColors.subTextOf(context)),
           ),
         ),
       );
@@ -1305,7 +1311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(18),
             boxShadow: AppColors.cardShadow,
           ),
@@ -1339,7 +1345,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(r.comment,
                     style: AppTypography.sans(
                         size: 13,
-                        color: AppColors.textSecondary,
+                        color: AppColors.subTextOf(context),
                         height: 1.45)),
               ],
             ],

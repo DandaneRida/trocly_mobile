@@ -107,7 +107,7 @@ class ListingCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.92),
+                      color: surface.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
@@ -124,7 +124,7 @@ class ListingCard extends StatelessWidget {
                           style: AppTypography.sans(
                             size: 10.5,
                             weight: FontWeight.w600,
-                            color: AppColors.ink,
+                            color: ink,
                           ),
                         ),
                       ],
@@ -187,7 +187,7 @@ class ListingCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(5, 4, 10, 4),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: surface,
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: AppColors.pillShadow,
                           ),
@@ -216,7 +216,7 @@ class ListingCard extends StatelessWidget {
                                   style: AppTypography.sans(
                                     size: 10.5,
                                     weight: FontWeight.w700,
-                                    color: AppColors.ink,
+                                    color: ink,
                                   ),
                                 ),
                               ),
@@ -248,7 +248,7 @@ class ListingCard extends StatelessWidget {
               Icon(
                 Icons.auto_awesome_rounded,
                 size: 12,
-                color: isSpecificWish ? AppColors.accent : AppColors.textHint,
+                color: isSpecificWish ? AppColors.accent : sub,
               ),
               const SizedBox(width: 4),
               Expanded(

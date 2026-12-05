@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
+import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
+import 'package:trocly_mobile/core/widgets/trocly_brand_header.dart';
 import 'package:trocly_mobile/core/widgets/trocly_image.dart';
 import 'package:trocly_mobile/core/widgets/trust_badges_row.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/onboarding_screen.dart';
@@ -111,5 +113,48 @@ void main() {
     expect(find.text('Votre échange est validé.'), findsOneWidget);
     expect(find.text('3.5 kg évités'), findsOneWidget);
     expect(find.text('Continuer'), findsOneWidget);
+  });
+
+  testWidgets('brand header and icon button remain legible in dark mode',
+      (tester) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        Theme(
+          data: AppTheme.dark,
+          child: Scaffold(
+            body: Column(
+              children: [
+                const TroclyAppBarTitle(pageTitle: 'Profil'),
+                TroclyCircleIconBtn(
+                  icon: Icons.location_on_outlined,
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final wordmark = tester.widget<RichText>(find.byType(RichText).first);
+    expect(wordmark.text.style?.color, Colors.white);
+
+    final button = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(TroclyCircleIconBtn),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(
+      button.decoration,
+      isA<BoxDecoration>().having(
+        (decoration) => decoration.color,
+        'color',
+        const Color(0xFF1F1B18),
+      ),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

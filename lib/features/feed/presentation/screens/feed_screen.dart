@@ -62,7 +62,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       builder: (ctx) {
         return SafeArea(
           child: Obx(() {
@@ -88,7 +88,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'choose_city_sub'.tr,
-                    style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
+                    style: AppTypography.sans(size: 12.5, color: AppColors.subTextOf(context)),
                   ),
                   const SizedBox(height: 14),
                   if (cities.isEmpty)
@@ -134,10 +134,12 @@ class _FeedScreenState extends State<FeedScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppColors.accentLight : AppColors.surface,
+                                color: isSelected ? AppColors.accentLight : AppColors.surfaceOf(context),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: isSelected ? AppColors.accent : AppColors.line,
+                                  color: isSelected
+                                      ? AppColors.accent
+                                      : AppColors.lineOf(context),
                                 ),
                               ),
                               child: Row(
@@ -148,7 +150,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                     style: AppTypography.sans(
                                       size: 14.5,
                                       weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      color: isSelected ? AppColors.accent : AppColors.ink,
+                                      color: isSelected ? AppColors.accent : AppColors.inkOf(context),
                                     ),
                                   ),
                                   if (isSelected)
@@ -204,7 +206,10 @@ class _FeedScreenState extends State<FeedScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          AppTypography.wordmark(size: 27),
+                          AppTypography.wordmark(
+                            size: 27,
+                            color: AppColors.inkOf(context),
+                          ),
                           Obx(() {
                             final loggedIn = _authController.authToken.value.isNotEmpty;
                             if (!loggedIn) {
@@ -281,27 +286,27 @@ class _FeedScreenState extends State<FeedScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.search_rounded,
-                                  size: 20, color: AppColors.textSecondary),
+                              Icon(Icons.search_rounded,
+                                  size: 20, color: AppColors.subTextOf(context)),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'search_hint'.tr,
                                   style: AppTypography.sans(
                                     size: 13.5,
-                                    color: AppColors.textHint,
+                                    color: AppColors.subTextOf(context),
                                   ),
                                 ),
                               ),
                               Container(
                                 width: 32,
                                 height: 32,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.paper,
+                                decoration: BoxDecoration(
+                                  color: AppColors.bgOf(context),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.tune_rounded,
-                                    size: 17, color: AppColors.ink),
+                                child: Icon(Icons.tune_rounded,
+                                    size: 17, color: AppColors.inkOf(context)),
                               ),
                             ],
                           ),
@@ -318,7 +323,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.line),
+                            border: Border.all(color: AppColors.lineOf(context)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -332,19 +337,19 @@ class _FeedScreenState extends State<FeedScreen> {
                                     style: AppTypography.sans(
                                       size: 12.5,
                                       weight: FontWeight.w700,
-                                      color: AppColors.ink,
+                                      color: AppColors.inkOf(context),
                                     ),
                                   )),
                               Text(
                                 ' · ${'change_city'.tr}',
                                 style: AppTypography.sans(
                                   size: 12,
-                                  color: AppColors.textSecondary,
+                                  color: AppColors.subTextOf(context),
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              const Icon(Icons.keyboard_arrow_down_rounded,
-                                  size: 16, color: AppColors.textSecondary),
+                              Icon(Icons.keyboard_arrow_down_rounded,
+                                  size: 16, color: AppColors.subTextOf(context)),
                             ],
                           ),
                         ),
@@ -409,7 +414,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 14, vertical: 7),
                                           decoration: BoxDecoration(
-                                            color: AppColors.surface,
+                                            color: AppColors.surfaceOf(context),
                                             borderRadius: BorderRadius.circular(20),
                                           ),
                                           child: Text(
@@ -417,7 +422,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                             style: AppTypography.sans(
                                               size: 11.5,
                                               weight: FontWeight.w700,
-                                              color: AppColors.ink,
+                                              color: AppColors.inkOf(context),
                                             ),
                                           ),
                                         ),
@@ -472,7 +477,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.accent : AppColors.surface,
+                            color: isSelected ? AppColors.accent : AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(24),
                             boxShadow: isSelected
                                 ? AppColors.coralShadow
@@ -483,7 +488,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             style: AppTypography.sans(
                               size: 13,
                               weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? Colors.white : AppColors.ink,
+                              color: isSelected ? Colors.white : AppColors.inkOf(context),
                             ),
                           ),
                         ),
@@ -535,7 +540,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                 width: 250,
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: AppColors.surfaceOf(context),
                                   borderRadius: BorderRadius.circular(20),
                                   boxShadow: AppColors.cardShadow,
                                 ),
@@ -598,7 +603,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTypography.sans(
                                               size: 11,
-                                              color: AppColors.textSecondary,
+                                              color: AppColors.subTextOf(context),
                                             ),
                                           ),
                                         ],
@@ -643,7 +648,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: AppColors.surfaceOf(context),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
                             color: AppColors.accent.withValues(alpha: 0.28),
@@ -716,7 +721,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.sans(
                                       size: 11.5,
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.subTextOf(context),
                                     ),
                                   ),
                                 ],
@@ -752,7 +757,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
@@ -762,7 +767,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             style: AppTypography.sans(
                               size: 11.5,
                               weight: FontWeight.w600,
-                              color: AppColors.textSecondary,
+                              color: AppColors.subTextOf(context),
                             ),
                           ),
                         );
