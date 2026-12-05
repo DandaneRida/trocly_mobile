@@ -9,10 +9,11 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
-import '../../../../core/widgets/trust_badges_row.dart';
+import '../../../../core/widgets/profile_verification_status.dart';
+import '../../../../core/widgets/trust_score_explanation_button.dart';
 import '../../../../core/widgets/trocly_image.dart';
 
-/// Public seller profile: trust score, badges, eco impact (CO₂), reviews and active listings.
+/// Public seller profile: trust score, eco impact (CO₂), reviews and active listings.
 class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({Key? key}) : super(key: key);
 
@@ -153,7 +154,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         .join();
     final stats = Map<String, dynamic>.from(d['stats'] ?? {});
     final eco = Map<String, dynamic>.from(d['eco'] ?? {});
-    final badges = (d['badges'] as List? ?? []);
+    final trustScore = d['trustScore'] is num
+        ? (d['trustScore'] as num).round()
+        : null;
     final reviews = (d['reviews'] as List? ?? []);
     final listings = (d['listings'] as List? ?? []);
 
@@ -172,16 +175,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(name, style: AppTypography.serif(size: 22)),
-                  if (d['whatsappVerified'] == true) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
-                  ],
-                ],
-              ),
+              Text(name, style: AppTypography.serif(size: 22)),
               Text(
                 ArabicContentHelper.translateCity((d['city'] ?? '').toString()),
                 style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
@@ -190,58 +184,45 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        TrustBadgesRow(
+        ProfileVerificationStatus(
           whatsappVerified: d['whatsappVerified'] == true,
-          googleVerified: d['googleVerified'] == true,
-          completedSwaps: stats['exchangesCompleted'] is num
-              ? (stats['exchangesCompleted'] as num).toInt()
-              : 0,
         ),
-        const SizedBox(height: 16),
-        if (badges.isNotEmpty)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: badges.map((b) {
-              final m = Map<String, dynamic>.from(b);
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.accentLight,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  (isAr ? m['labelAr'] : m['labelFr']).toString(),
-                  style: AppTypography.sans(
-                    size: 11.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.accent,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(20),
             boxShadow: AppColors.cardShadow,
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _stat('${d['trustScore'] ?? 0}%', isAr ? 'الثقة' : 'Confiance', hl: true),
-              _divider(),
-              _stat('${stats['exchangesCompleted'] ?? 0}', isAr ? 'مقايضات' : 'Échanges'),
-              _divider(),
-              _stat(
-                (stats['totalReviews'] ?? 0) > 0
-                    ? '${stats['avgRating']}'.replaceAll('.', ',')
-                    : '—',
-                '${stats['totalReviews'] ?? 0} ${isAr ? "تقييم" : "avis"}',
+              Row(
+                children: [
+                  _stat(
+                    context,
+                    trustScore == null ? '—' : '$trustScore%',
+                    isAr ? 'الثقة' : 'Confiance',
+                    hl: trustScore != null,
+                  ),
+                  _divider(context),
+                  _stat(
+                    context,
+                    '${stats['exchangesCompleted'] ?? 0}',
+                    isAr ? 'مقايضات' : 'Échanges',
+                  ),
+                  _divider(context),
+                  _stat(
+                    context,
+                    (stats['totalReviews'] ?? 0) > 0
+                        ? '${stats['avgRating']}'.replaceAll('.', ',')
+                        : '—',
+                    '${stats['totalReviews'] ?? 0} ${isAr ? "تقييم" : "avis"}',
+                  ),
+                ],
               ),
+              const TrustScoreExplanationButton(),
             ],
           ),
         ),
@@ -401,18 +382,38 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     );
   }
 
-  Widget _divider() => Container(width: 1, height: 34, color: AppColors.line);
+  Widget _divider(BuildContext context) => Container(
+        width: 1,
+        height: 34,
+        color: AppColors.lineOf(context),
+      );
 
-  Widget _stat(String value, String label, {bool hl = false}) {
+  Widget _stat(
+    BuildContext context,
+    String value,
+    String label, {
+    bool hl = false,
+  }) {
     return Expanded(
       child: Column(
         children: [
           Text(
             value,
-            style: AppTypography.serif(size: 22, color: hl ? AppColors.accent : AppColors.ink),
+            style: AppTypography.serif(
+              size: 22,
+              color: hl
+                  ? AppColors.accentTextOf(context)
+                  : AppColors.inkOf(context),
+            ),
           ),
           const SizedBox(height: 2),
-          Text(label, style: AppTypography.sans(size: 11.5, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: AppTypography.sans(
+              size: 11.5,
+              color: AppColors.subTextOf(context),
+            ),
+          ),
         ],
       ),
     );

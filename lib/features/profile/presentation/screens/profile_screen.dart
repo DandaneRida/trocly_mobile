@@ -17,7 +17,8 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
-import '../../../../core/widgets/trust_badges_row.dart';
+import '../../../../core/widgets/profile_verification_status.dart';
+import '../../../../core/widgets/trust_score_explanation_button.dart';
 import '../../../../core/widgets/trocly_image.dart';
 
 /// Écran Profil moderne : avatar centré avec pastille corail, carte stats blanche,
@@ -38,7 +39,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _selectedTab = 0;
   double _co2SavedKg = 0;
   double _wasteAvoidedKg = 0;
-  List<Map<String, dynamic>> _badges = [];
 
   @override
   void initState() {
@@ -55,11 +55,102 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _meetings.fetchMyMeetings(),
       if (_auth.userId.value.isNotEmpty)
         _reviews.fetchUserStats(_auth.userId.value),
-      _fetchEcoAndBadges(),
+      _fetchEcoImpact(),
     ]);
   }
 
-  Future<void> _fetchEcoAndBadges() async {
+  Future<void> _openThemeModeSheet(ThemeController themeCtrl) async {
+    final options = <({ThemeMode mode, String label, IconData icon})>[
+      (
+        mode: ThemeMode.system,
+        label: 'theme_system',
+        icon: Icons.brightness_auto_rounded,
+      ),
+      (
+        mode: ThemeMode.light,
+        label: 'theme_light',
+        icon: Icons.light_mode_rounded,
+      ),
+      (
+        mode: ThemeMode.dark,
+        label: 'theme_dark',
+        icon: Icons.dark_mode_rounded,
+      ),
+    ];
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.bgOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Obx(() {
+          final selectedMode = themeCtrl.mode.value;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'theme_preference'.tr,
+                  style: AppTypography.serif(size: 20),
+                ),
+                const SizedBox(height: 8),
+                for (final option in options)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                    leading: Icon(
+                      option.icon,
+                      color: selectedMode == option.mode
+                          ? AppColors.accentTextOf(sheetContext)
+                          : AppColors.subTextOf(sheetContext),
+                    ),
+                    title: Text(option.label.tr),
+                    selected: selectedMode == option.mode,
+                    selectedTileColor:
+                        AppColors.accent.withValues(alpha: 0.1),
+                    trailing: selectedMode == option.mode
+                        ? Icon(Icons.check_rounded,
+                            color: AppColors.accentTextOf(sheetContext))
+                        : null,
+                    onTap: () => _selectThemeMode(
+                      sheetContext,
+                      themeCtrl,
+                      option.mode,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Future<void> _selectThemeMode(
+    BuildContext sheetContext,
+    ThemeController themeCtrl,
+    ThemeMode mode,
+  ) async {
+    Navigator.of(sheetContext).pop();
+    try {
+      await themeCtrl.setMode(mode);
+    } on Exception catch (error, stackTrace) {
+      debugPrint('[ThemePreference] Failed to save preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        Get.snackbar(
+          'theme_save_error_title'.tr,
+          'theme_save_error'.tr,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    }
+  }
+
+  Future<void> _fetchEcoImpact() async {
     final uid = _auth.userId.value;
     if (uid.isEmpty) return;
     try {
@@ -70,14 +161,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final d = jsonDecode(resp.body);
         if (d is Map) {
           final eco = d['eco'] is Map ? d['eco'] as Map : {};
-          final rawBadges = d['badges'] is List ? d['badges'] as List : [];
           setState(() {
             _co2SavedKg = (eco['co2SavedKg'] as num?)?.toDouble() ?? 0;
             _wasteAvoidedKg = (eco['wasteAvoidedKg'] as num?)?.toDouble() ?? 0;
-            _badges = rawBadges
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList();
           });
         }
       }
@@ -153,8 +239,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ? NetworkImage(avatarFull)
                               : null,
                           child: avatarFull.isEmpty
-                              ? const Icon(Icons.person_rounded,
-                                  size: 36, color: AppColors.accent)
+                              ? Icon(
+                                  Icons.person_rounded,
+                                  size: 36,
+                                  color: AppColors.accentTextOf(ctx),
+                                )
                               : null,
                         ),
                         Positioned(
@@ -187,16 +276,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 shape: BoxShape.circle,
                               ),
                               child: uploading
-                                  ? const SizedBox(
+                                  ?                                     const SizedBox(
                                       width: 14,
                                       height: 14,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: AppColors.onAccent,
                                       ),
                                     )
-                                  : const Icon(Icons.camera_alt_rounded,
-                                      size: 14, color: Colors.white),
+                                  : const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 14,
+                                    color: AppColors.onAccent,
+                                    ),
                             ),
                           ),
                         ),
@@ -395,8 +487,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             IconButton(
                               tooltip: isAr ? 'مشاركة' : 'Partager',
-                              icon: const Icon(Icons.ios_share_rounded,
-                                  size: 18, color: AppColors.accent),
+                              icon: Icon(
+                                Icons.ios_share_rounded,
+                                size: 18,
+                                color: AppColors.accentTextOf(context),
+                              ),
                               onPressed: () {
                                 Share.share(
                                   'TROCLY · CERTIFICAT D\'ÉCHANGE VÉRIFIÉ\n'
@@ -475,7 +570,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onPressed: () => _listings.unblockUser(uid),
                         child: Text(
                           isAr ? 'إلغاء الحظر' : 'Débloquer',
-                          style: const TextStyle(color: AppColors.accent),
+                          style: TextStyle(
+                              color: AppColors.accentTextOf(context)),
                         ),
                       ),
                     );
@@ -585,14 +681,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             .map((p) => p[0].toUpperCase())
             .join();
         final stats = _reviews.userStats.value;
-        final trustScore = stats?.trustScore ?? 75;
+        final trustScore = stats?.trustScore;
         final exchanges = stats?.completedExchanges ?? 0;
         final avgRating = stats?.averageRating ?? 0.0;
         final totalReviews = stats?.totalReviews ?? 0;
 
         return RefreshIndicator(
           onRefresh: _refreshProfileData,
-          color: AppColors.accent,
+          color: AppColors.accentTextOf(context),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
             children: [
@@ -634,25 +730,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 )
                               : null,
                         ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: AppColors.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: AppColors.surfaceOf(context), width: 2.5),
-                            ),
-                            child: const Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -666,14 +743,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
                             padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: AppColors.accentLight,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.edit_outlined,
                               size: 15,
-                              color: AppColors.accent,
+                              color: AppColors.accentTextOf(context),
                             ),
                           ),
                         ),
@@ -686,47 +763,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           size: 12.5, color: AppColors.subTextOf(context)),
                     ),
                     const SizedBox(height: 10),
-                    Obx(() {
-                      final completedSwaps = _meetings.myMeetings
-                          .where((m) =>
-                              m.status == 'validated' ||
-                              m.status == 'completed')
-                          .length;
-                      return TrustBadgesRow(
-                        whatsappVerified: _auth.phone.value.isNotEmpty &&
-                            !_auth.phone.value.startsWith('google:'),
-                        googleVerified: _auth.phone.value.startsWith('google:') ||
-                            _auth.email.value.endsWith('@gmail.com'),
-                        completedSwaps: completedSwaps,
-                      );
-                    }),
-                    if (_badges.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: _badges.map((b) {
-                          final isAr = ArabicContentHelper.isArabic;
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentLight,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              (isAr ? b['labelAr'] : b['labelFr']).toString(),
-                              style: AppTypography.sans(
-                                size: 11,
-                                weight: FontWeight.w700,
-                                color: AppColors.accent,
-                              ),
-                            ),
-                          );
-                        }).toList(),
+                    Obx(
+                      () => ProfileVerificationStatus(
+                        whatsappVerified: _auth.whatsappVerified.value,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
@@ -789,20 +830,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: AppColors.cardShadow,
                 ),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _statCell('$trustScore%', 'trust_label'.tr, highlight: true),
-                    Container(
-                        width: 1, height: 34, color: AppColors.lineOf(context)),
-                    _statCell('$exchanges', 'exchanges_label'.tr),
-                    Container(
-                        width: 1, height: 34, color: AppColors.lineOf(context)),
-                    _statCell(
-                      totalReviews > 0
-                          ? avgRating.toStringAsFixed(1).replaceAll('.', ',')
-                          : '—',
-                      '$totalReviews ${'reviews_label'.tr}',
+                    Row(
+                      children: [
+                        _statCell(
+                          trustScore == null ? '—' : '$trustScore%',
+                          'trust_label'.tr,
+                          highlight: trustScore != null,
+                        ),
+                        Container(
+                            width: 1,
+                            height: 34,
+                            color: AppColors.lineOf(context)),
+                        _statCell('$exchanges', 'exchanges_label'.tr),
+                        Container(
+                            width: 1,
+                            height: 34,
+                            color: AppColors.lineOf(context)),
+                        _statCell(
+                          totalReviews > 0
+                              ? avgRating.toStringAsFixed(1).replaceAll('.', ',')
+                              : '—',
+                          '$totalReviews ${'reviews_label'.tr}',
+                        ),
+                      ],
                     ),
+                    const TrustScoreExplanationButton(),
                   ],
                 ),
               ),
@@ -886,18 +941,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (Get.isRegistered<ThemeController>())
                 Obx(() {
                   final themeCtrl = Get.find<ThemeController>();
-                  final dark = themeCtrl.isDark.value;
-                  final isAr = ArabicContentHelper.isArabic;
+                  final mode = themeCtrl.mode.value;
+                  final label = switch (mode) {
+                    ThemeMode.system => 'theme_system',
+                    ThemeMode.light => 'theme_light',
+                    ThemeMode.dark => 'theme_dark',
+                  };
+                  final separator =
+                      ArabicContentHelper.isArabic ? ': ' : ' : ';
+                  final title =
+                      '${'theme_preference'.tr}$separator${label.tr}';
+                  final icon = switch (mode) {
+                    ThemeMode.system => Icons.brightness_auto_rounded,
+                    ThemeMode.light => Icons.light_mode_rounded,
+                    ThemeMode.dark => Icons.dark_mode_rounded,
+                  };
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _menuCardTile(
-                      icon: dark
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      title: dark
-                          ? (isAr ? 'الوضع الفاتح' : 'Passer en mode clair')
-                          : (isAr ? 'الوضع الداكن' : 'Passer en mode sombre'),
-                      onTap: themeCtrl.toggleTheme,
+                      icon: icon,
+                      title: title,
+                      onTap: () => _openThemeModeSheet(themeCtrl),
                     ),
                   );
                 }),
@@ -958,7 +1022,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: AppTypography.sans(
               size: 12.5,
               weight: active ? FontWeight.w700 : FontWeight.w500,
-              color: active ? Colors.white : AppColors.subTextOf(context),
+              color: active
+                  ? AppColors.onAccent
+                  : AppColors.subTextOf(context),
             ),
           ),
         ),
@@ -974,7 +1040,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             number,
             style: AppTypography.serif(
               size: 20,
-              color: highlight ? AppColors.accent : AppColors.inkOf(context),
+              color: highlight
+                  ? AppColors.accentTextOf(context)
+                  : AppColors.inkOf(context),
             ),
           ),
           const SizedBox(height: 2),
@@ -993,6 +1061,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Color? iconColor,
     Color? titleColor,
   }) {
+    final effectiveIconColor = iconColor ?? AppColors.accentTextOf(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1008,10 +1077,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: (iconColor ?? AppColors.accent).withValues(alpha: 0.12),
+                color: effectiveIconColor.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 18, color: iconColor ?? AppColors.accent),
+              child: Icon(icon, size: 18, color: effectiveIconColor),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1034,11 +1103,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildMyListings() {
     if (_listings.isMyListingsLoading.value) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 28),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28),
         child: Center(
           child: CircularProgressIndicator(
-              color: AppColors.accent, strokeWidth: 2.5),
+              color: AppColors.accentTextOf(context), strokeWidth: 2.5),
         ),
       );
     }
@@ -1189,7 +1258,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ? AppColors.error
                 : isExpired
                     ? AppColors.subTextOf(context)
-                    : AppColors.accent;
+                    : AppColors.accentTextOf(context);
 
         return GestureDetector(
           onTap: () async {

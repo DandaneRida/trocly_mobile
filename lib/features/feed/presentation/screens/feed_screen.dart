@@ -98,7 +98,10 @@ class _FeedScreenState extends State<FeedScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2),
+                            CircularProgressIndicator(
+                              color: AppColors.accentTextOf(context),
+                              strokeWidth: 2,
+                            ),
                             const SizedBox(height: 12),
                             TextButton(
                               onPressed: () => _listingsController.fetchCities(),
@@ -107,7 +110,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                 style: AppTypography.sans(
                                   size: 13,
                                   weight: FontWeight.w700,
-                                  color: AppColors.accent,
+                                  color: AppColors.accentTextOf(context),
                                 ),
                               ),
                             ),
@@ -150,12 +153,17 @@ class _FeedScreenState extends State<FeedScreen> {
                                     style: AppTypography.sans(
                                       size: 14.5,
                                       weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      color: isSelected ? AppColors.accent : AppColors.inkOf(context),
+                                      color: isSelected
+                                          ? AppColors.accentTextOf(context)
+                                          : AppColors.inkOf(context),
                                     ),
                                   ),
                                   if (isSelected)
-                                    const Icon(Icons.check_circle_rounded,
-                                        size: 19, color: AppColors.accent),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 19,
+                                      color: AppColors.accentTextOf(context),
+                                    ),
                                 ],
                               ),
                             ),
@@ -191,7 +199,7 @@ class _FeedScreenState extends State<FeedScreen> {
               await _listingsController.fetchListings();
               await _listingsController.fetchSmartMatches();
             },
-            color: AppColors.accent,
+            color: AppColors.accentTextOf(context),
             child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -240,7 +248,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                         style: AppTypography.sans(
                                           size: 13,
                                           weight: FontWeight.w700,
-                                          color: Colors.white,
+                                          color: AppColors.onAccent,
                                         ),
                                       ),
                                     ),
@@ -328,8 +336,11 @@ class _FeedScreenState extends State<FeedScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.location_on_rounded,
-                                  size: 15, color: AppColors.accent),
+                              Icon(
+                                Icons.location_on_rounded,
+                                size: 15,
+                                color: AppColors.accentTextOf(context),
+                              ),
                               const SizedBox(width: 5),
                               Obx(() => Text(
                                     ArabicContentHelper.translateCity(
@@ -387,7 +398,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                             'hero_title'.tr,
                                             style: AppTypography.serif(
                                               size: 18,
-                                              color: Colors.white,
+                                              color: AppColors.ink,
                                               height: 1.18,
                                             ),
                                           ),
@@ -396,7 +407,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                             'hero_sub'.tr,
                                             style: AppTypography.sans(
                                               size: 11.5,
-                                              color: Colors.white.withValues(alpha: 0.9),
+                                              color: AppColors.ink.withValues(alpha: 0.9),
                                             ),
                                           ),
                                         ],
@@ -488,7 +499,9 @@ class _FeedScreenState extends State<FeedScreen> {
                             style: AppTypography.sans(
                               size: 13,
                               weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? Colors.white : AppColors.inkOf(context),
+                              color: isSelected
+                                  ? AppColors.onAccent
+                                  : AppColors.inkOf(context),
                             ),
                           ),
                         ),
@@ -512,8 +525,11 @@ class _FeedScreenState extends State<FeedScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
                         child: Row(
                           children: [
-                            const Icon(Icons.auto_awesome_rounded,
-                                size: 18, color: AppColors.accent),
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 18,
+                              color: AppColors.accentTextOf(context),
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
@@ -581,7 +597,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                               style: AppTypography.sans(
                                                 size: 10.5,
                                                 weight: FontWeight.w700,
-                                                color: AppColors.accent,
+                                                color: AppColors.onAccent,
                                               ),
                                             ),
                                           ),
@@ -664,10 +680,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                 color: AppColors.accentLight,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.hub_rounded,
                                 size: 20,
-                                color: AppColors.accent,
+                                color: AppColors.accentTextOf(context),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -703,7 +719,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                           child: Text(
                                             '$count',
                                             style: const TextStyle(
-                                              color: Colors.white,
+                                              color: AppColors.onAccent,
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w800,
                                             ),
@@ -727,10 +743,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
                               size: 19,
-                              color: AppColors.accent,
+                              color: AppColors.accentTextOf(context),
                             ),
                           ],
                         ),
@@ -837,7 +853,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 if (!_listingsController.isLoadingMore.value) {
                   return const SliverToBoxAdapter(child: SizedBox.shrink());
                 }
-                return const SliverToBoxAdapter(
+                return SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Center(
@@ -845,7 +861,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
-                          color: AppColors.accent,
+                          color: AppColors.accentTextOf(context),
                           strokeWidth: 2.2,
                         ),
                       ),

@@ -21,6 +21,8 @@ class AppColors {
   static const Color accent           = Color(0xFFEB764E); // corail sunset (pilules & CTA)
   static const Color accentDark       = Color(0xFFD96139);
   static const Color accentLight      = Color(0xFFFDECE5); // pêche tendre
+  static const Color onAccent         = ink;
+  static const Color accentTextLight = Color(0xFFB74728);
 
   // ── Texte (contraste renforcé pour une lecture nette) ────
   static const Color textPrimary      = ink;
@@ -97,6 +99,12 @@ class AppColors {
   static Color subTextOf(BuildContext context) =>
       isDark(context) ? const Color(0xFFBDB3AC) : textSecondary;
 
+  static Color accentTextOf(BuildContext context) =>
+      isDark(context) ? accent : accentTextLight;
+
   static Color lineOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF332D28) : line;
+
+  static Color borderStrongOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF81766E) : borderStrong;
 }

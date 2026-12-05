@@ -79,7 +79,7 @@ class TroclyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        themeMode: themeCtrl.isDark.value ? ThemeMode.dark : ThemeMode.light,
+        themeMode: themeCtrl.mode.value,
         translations: AppTranslations(),
         locale: localeCtrl.isArabic.value
             ? const Locale('ar', 'MA')

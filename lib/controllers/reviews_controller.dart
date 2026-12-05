@@ -44,7 +44,7 @@ class UserStatsModel {
   final double averageRating;
   final int totalReviews;
   final int completedExchanges;
-  final int trustScore;
+  final int? trustScore;
   final List<ReviewModel> reviews;
 
   UserStatsModel({
@@ -52,7 +52,7 @@ class UserStatsModel {
     required this.averageRating,
     required this.totalReviews,
     this.completedExchanges = 0,
-    this.trustScore = 75,
+    this.trustScore,
     required this.reviews,
   });
 
@@ -63,7 +63,7 @@ class UserStatsModel {
       totalReviews: json['totalReviews'] is int ? json['totalReviews'] : 0,
       completedExchanges:
           json['completedExchanges'] is int ? json['completedExchanges'] : 0,
-      trustScore: json['trustScore'] is int ? json['trustScore'] : 75,
+      trustScore: json['trustScore'] is int ? json['trustScore'] as int : null,
       reviews: (json['reviews'] as List? ?? [])
           .map((r) => ReviewModel.fromJson(r))
           .toList(),

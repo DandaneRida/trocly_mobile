@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -54,7 +56,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       }
     }
     if (bytes == null) {
-      Get.snackbar('Photo requise', 'Ajoutez d\'abord une photo depuis votre appareil.');
+      Get.snackbar(
+        'listing_create_photo_required_title'.tr,
+        'listing_create_photo_required_body'.tr,
+      );
       return;
     }
     setState(() => _isAnalyzing = true);
@@ -63,7 +68,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     setState(() => _isAnalyzing = false);
     if (res == null) {
       Get.snackbar(
-        'Assistant IA',
+        'listing_create_ai_title'.tr,
         _listingsController.errorMessage.value,
         backgroundColor: Colors.red.shade700,
         colorText: Colors.white,
@@ -78,18 +83,21 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final cat = (res['category'] ?? '').toString();
       if (_categories.contains(cat)) _selectedCategory = cat;
       final cond = (res['condition'] ?? '').toString();
-      if (_conditionOptions.any((c) => c['key'] == cond)) _selectedCondition = cond;
+      if (_conditionOptions.any((c) => c['key'] == cond))
+        _selectedCondition = cond;
       final brand = (res['brand'] ?? '').toString();
       if (brand.isNotEmpty) _brandController.text = brand;
-      if (_wishController.text.trim().isEmpty && res['suggestedWishes'] is List) {
-        _wishController.text =
-            (res['suggestedWishes'] as List).map((e) => e.toString()).join(', ');
+      if (_wishController.text.trim().isEmpty &&
+          res['suggestedWishes'] is List) {
+        _wishController.text = (res['suggestedWishes'] as List)
+            .map((e) => e.toString())
+            .join(', ');
       }
     });
     _scheduleDraftSave();
     Get.snackbar(
-      'Annonce pré-remplie ✨',
-      'Vérifiez le titre, la catégorie et l\'état à l\'étape suivante.',
+      'listing_create_ai_photo_success_title'.tr,
+      'listing_create_ai_photo_success_body'.tr,
       backgroundColor: Colors.green.shade700,
       colorText: Colors.white,
     );
@@ -106,7 +114,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Future<void> _runAiSuggestFromTitle() async {
     final title = _titleController.text.trim();
     if (title.length < 2) {
-      Get.snackbar('Titre requis', 'Saisissez d\'abord le nom de votre objet (ex. iPhone 13).');
+      Get.snackbar(
+        'listing_create_title_required_title'.tr,
+        'listing_create_title_required_body'.tr,
+      );
       return;
     }
     setState(() => _isSuggestingText = true);
@@ -114,25 +125,30 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     if (!mounted) return;
     setState(() => _isSuggestingText = false);
     if (res == null) {
-      Get.snackbar('Assistant IA', 'Suggestion indisponible pour le moment.');
+      Get.snackbar(
+        'listing_create_ai_title'.tr,
+        'listing_create_ai_unavailable'.tr,
+      );
       return;
     }
     setState(() {
       final cat = (res['category'] ?? '').toString();
       if (_categories.contains(cat)) _selectedCategory = cat;
       final cond = (res['condition'] ?? '').toString();
-      if (_conditionOptions.any((c) => c['key'] == cond)) _selectedCondition = cond;
+      if (_conditionOptions.any((c) => c['key'] == cond))
+        _selectedCondition = cond;
       final desc = (res['descriptionFr'] ?? '').toString();
       if (desc.isNotEmpty) _descController.text = desc;
       if (res['suggestedWishesFr'] is List) {
-        _wishController.text =
-            (res['suggestedWishesFr'] as List).map((e) => e.toString()).join(', ');
+        _wishController.text = (res['suggestedWishesFr'] as List)
+            .map((e) => e.toString())
+            .join(', ');
       }
     });
     _scheduleDraftSave();
     Get.snackbar(
-      'Suggestion IA appliquée ✨',
-      'Catégorie, description et 3 idées d\'échange ont été pré-remplies.',
+      'listing_create_ai_suggest_success_title'.tr,
+      'listing_create_ai_suggest_success_body'.tr,
       backgroundColor: AppColors.success,
       colorText: Colors.white,
     );
@@ -155,28 +171,28 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final List<Map<String, String>> _conditionOptions = const [
     {
       'key': 'neuf',
-      'label': 'Neuf',
-      'desc': 'Jamais utilisé, encore dans son emballage ou avec étiquette',
+      'labelKey': 'listing_create_condition_new',
+      'descKey': 'listing_create_condition_new_desc',
     },
     {
       'key': 'comme_neuf',
-      'label': 'Comme neuf',
-      'desc': 'Utilisé quelques fois, aucune trace visible',
+      'labelKey': 'listing_create_condition_like_new',
+      'descKey': 'listing_create_condition_like_new_desc',
     },
     {
       'key': 'tres_bon',
-      'label': 'Très bon état',
-      'desc': 'Légères traces d\'usage, fonctionne parfaitement',
+      'labelKey': 'listing_create_condition_very_good',
+      'descKey': 'listing_create_condition_very_good_desc',
     },
     {
       'key': 'bon',
-      'label': 'Bon état',
-      'desc': 'Signes d\'utilisation normaux, entièrement fonctionnel',
+      'labelKey': 'listing_create_condition_good',
+      'descKey': 'listing_create_condition_good_desc',
     },
     {
       'key': 'use',
-      'label': 'Usé',
-      'desc': 'Marques visibles ou petits défauts à préciser',
+      'labelKey': 'listing_create_condition_worn',
+      'descKey': 'listing_create_condition_worn_desc',
     },
   ];
 
@@ -216,7 +232,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     }
 
     final userId = _authController.userId.value;
-    _draftStorageKey = 'trocly_listing_draft_${userId.isEmpty ? 'guest' : userId}';
+    _draftStorageKey =
+        'trocly_listing_draft_${userId.isEmpty ? 'guest' : userId}';
     _titleController.addListener(_scheduleDraftSave);
     _descController.addListener(_scheduleDraftSave);
     _wishController.addListener(_scheduleDraftSave);
@@ -244,14 +261,21 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           throw const FormatException('Listing draft must be a JSON object.');
         }
 
-        _titleController.text = decoded['title'] is String ? decoded['title'] as String : '';
-        _descController.text =
-            decoded['description'] is String ? decoded['description'] as String : '';
-        _wishController.text =
-            decoded['wishes'] is String ? decoded['wishes'] as String : '';
-        _brandController.text = decoded['brand'] is String ? decoded['brand'] as String : '';
-        _neighborhoodController.text =
-            decoded['neighborhood'] is String ? decoded['neighborhood'] as String : '';
+        _titleController.text = decoded['title'] is String
+            ? decoded['title'] as String
+            : '';
+        _descController.text = decoded['description'] is String
+            ? decoded['description'] as String
+            : '';
+        _wishController.text = decoded['wishes'] is String
+            ? decoded['wishes'] as String
+            : '';
+        _brandController.text = decoded['brand'] is String
+            ? decoded['brand'] as String
+            : '';
+        _neighborhoodController.text = decoded['neighborhood'] is String
+            ? decoded['neighborhood'] as String
+            : '';
 
         final category = decoded['category'];
         if (category is String && _categories.contains(category)) {
@@ -326,8 +350,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     } catch (e) {
       debugPrint('Could not clear listing draft: $e');
       Get.snackbar(
-        'Brouillon',
-        'Impossible de supprimer le brouillon enregistré.',
+        'listing_create_draft_error_title'.tr,
+        'listing_create_draft_error_body'.tr,
         backgroundColor: AppColors.error,
         colorText: Colors.white,
       );
@@ -351,14 +375,32 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String _conditionLabel(String key) {
     final found = _conditionOptions.firstWhere(
       (c) => c['key'] == key,
-      orElse: () => {'label': key},
+      orElse: () => {'labelKey': key},
     );
-    return found['label'] ?? key;
+    return found['labelKey']?.tr ?? key;
   }
 
-  Future<void> _pickAndUploadImage({ImageSource source = ImageSource.gallery}) async {
+  String _categoryLabel(String category) {
+    const translationKeys = {
+      'Vêtements': 'cat_vetements',
+      'Électronique': 'cat_electronique',
+      'Maison': 'cat_maison',
+      'Véhicules': 'cat_vehicules',
+      'Sport': 'cat_sport',
+      'Livres': 'cat_livres',
+      'Bricolage': 'cat_bricolage',
+    };
+    return (translationKeys[category] ?? category).tr;
+  }
+
+  Future<void> _pickAndUploadImage({
+    ImageSource source = ImageSource.gallery,
+  }) async {
     if (_uploadedPhotoUrls.length >= 5) {
-      Get.snackbar('Limite atteinte', 'Maximum 5 photos par annonce.');
+      Get.snackbar(
+        'listing_create_photo_limit_title'.tr,
+        'listing_create_photo_limit_body'.tr,
+      );
       return;
     }
 
@@ -381,15 +423,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           _scheduleDraftSave();
         } else {
           Get.snackbar(
-            'Échec de l\'envoi',
+            'listing_create_upload_error_title'.tr,
             _listingsController.errorMessage.value.isNotEmpty
                 ? _listingsController.errorMessage.value
-                : 'Impossible d\'envoyer la photo.',
+                : 'listing_create_upload_error_body'.tr,
           );
         }
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Sélection impossible : $e');
+      Get.snackbar(
+        'error'.tr,
+        'listing_create_photo_select_error'.trParams({'error': e.toString()}),
+      );
     } finally {
       if (mounted) setState(() => _isUploadingPhoto = false);
     }
@@ -405,7 +450,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   void _nextStep() {
     if (_step == 2 && _titleController.text.trim().length < 3) {
-      setState(() => _duplicateError = 'Indiquez un titre d\'au moins 3 caractères.');
+      setState(
+        () => _duplicateError = 'listing_create_title_too_short'.tr,
+      );
       return;
     }
     setState(() => _duplicateError = null);
@@ -431,7 +478,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
     final token = _authController.authToken.value;
     if (token.isEmpty) {
-      Get.snackbar('Connexion requise', 'Connectez-vous pour publier une annonce.');
+      Get.snackbar(
+        'listing_create_login_required_title'.tr,
+        'listing_create_login_required_body'.tr,
+      );
       Get.toNamed('/login');
       return;
     }
@@ -458,10 +508,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               attributes: attrs,
               wishes: _wishController.text.trim().isNotEmpty
                   ? _wishController.text
-                      .split(',')
-                      .map((s) => s.trim())
-                      .where((s) => s.isNotEmpty)
-                      .toList()
+                        .split(',')
+                        .map((s) => s.trim())
+                        .where((s) => s.isNotEmpty)
+                        .toList()
                   : ['Ouvert aux propositions'],
             )
           : await _listingsController.publishListingEnhanced(
@@ -475,31 +525,34 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               attributes: attrs,
               wishes: _wishController.text.trim().isNotEmpty
                   ? _wishController.text
-                      .split(',')
-                      .map((s) => s.trim())
-                      .where((s) => s.isNotEmpty)
-                      .toList()
+                        .split(',')
+                        .map((s) => s.trim())
+                        .where((s) => s.isNotEmpty)
+                        .toList()
                   : ['Ouvert aux propositions'],
             );
       if (success && mounted) {
         if (!_isEditing) await _clearDraft();
-        Get.offNamed('/my-listings', arguments: {
-          'justPublished': true,
-          'isEdited': _isEditing,
-          'city': _selectedCity,
-          'title': _titleController.text.trim(),
-        });
+        Get.offNamed(
+          '/my-listings',
+          arguments: {
+            'justPublished': true,
+            'isEdited': _isEditing,
+            'city': _selectedCity,
+            'title': _titleController.text.trim(),
+          },
+        );
         Get.snackbar(
           _isEditing ? 'updated_banner'.tr : 'tab_pending_review'.tr,
-          _isEditing
-              ? 'updated_banner'.tr
-              : 'pending_review_banner'.tr,
+          _isEditing ? 'updated_banner'.tr : 'pending_review_banner'.tr,
           backgroundColor: AppColors.success,
           colorText: Colors.white,
           duration: const Duration(seconds: 4),
         );
       } else if (mounted && _listingsController.errorMessage.value.isNotEmpty) {
-        setState(() => _duplicateError = _listingsController.errorMessage.value);
+        setState(
+          () => _duplicateError = _listingsController.errorMessage.value,
+        );
       }
     } finally {
       if (mounted) setState(() => _isPublishing = false);
@@ -520,10 +573,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 2),
       appBar: AppBar(
         leading: IconButton(
-          icon: Icon(_step == 1 ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: Icon(
+            _step == 1 ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded,
+            size: 20,
+          ),
           onPressed: _prevStep,
         ),
-        title: TroclyAppBarTitle(pageTitle: 'Étape $_step/$_totalSteps'),
+        title: TroclyAppBarTitle(
+          pageTitle: 'listing_create_step'.trParams({
+            'step': '$_step',
+            'total': '$_totalSteps',
+          }),
+        ),
         centerTitle: false,
       ),
       body: Column(
@@ -535,8 +596,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               child: LinearProgressIndicator(
                 value: _step / _totalSteps,
                 minHeight: 4,
-                backgroundColor: AppColors.line,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
+                backgroundColor: AppColors.lineOf(context),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppColors.accent,
+                ),
               ),
             ),
           ),
@@ -549,15 +612,17 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.surfaceOf(context),
-              border: const Border(top: BorderSide(color: AppColors.line)),
+              border: Border(top: BorderSide(color: AppColors.lineOf(context))),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: SafeArea(
               top: false,
               child: PrimaryButton(
                 label: _step == _totalSteps
-                    ? (_isEditing ? 'Enregistrer les modifications' : 'Publier l\'annonce')
-                    : 'Continuer',
+                    ? (_isEditing
+                          ? 'listing_create_save_changes'.tr
+                          : 'listing_create_publish'.tr)
+                    : 'listing_create_continue'.tr,
                 isLoading: _isPublishing,
                 onPressed: _isPublishing ? null : _nextStep,
               ),
@@ -585,11 +650,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Ajoutez des photos', style: AppTypography.serif(size: 26)),
+        Text(
+          'listing_create_photos_title'.tr,
+          style: AppTypography.serif(size: 26),
+        ),
         const SizedBox(height: 6),
         Text(
-          'Des photos nettes à la lumière naturelle attirent davantage de propositions. Jusqu\'à 5 photos.',
-          style: AppTypography.sans(size: 13, color: AppColors.textSecondary, height: 1.45),
+          'listing_create_photos_subtitle'.tr,
+          style: AppTypography.sans(
+            size: 13,
+            color: AppColors.subTextOf(context),
+            height: 1.45,
+          ),
         ),
         const SizedBox(height: 20),
         Wrap(
@@ -621,14 +693,22 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       bottom: 5,
                       left: 5,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: AppColors.inkOf(context).withValues(alpha: 0.7),
+                          color: AppColors.inkOf(context)
+                              .withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          'Couverture',
-                          style: AppTypography.sans(size: 9.5, weight: FontWeight.w600, color: Colors.white),
+                          'listing_create_photo_cover'.tr,
+                          style: AppTypography.sans(
+                            size: 9.5,
+                            weight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -665,7 +745,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.borderStrong, width: 1.2),
+                    border: Border.all(
+                      color: AppColors.borderStrongOf(context),
+                      width: 1.2,
+                    ),
                   ),
                   child: _isUploadingPhoto
                       ? Center(
@@ -681,11 +764,30 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.photo_camera_outlined, size: 24, color: AppColors.textSecondary),
+                            Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 23,
+                              color: AppColors.subTextOf(context),
+                            ),
                             const SizedBox(height: 6),
                             Text(
-                              '${_uploadedPhotoUrls.length} / 5',
-                              style: AppTypography.sans(size: 11.5, color: AppColors.textSecondary),
+                              'listing_create_photo_add'.tr,
+                              style: AppTypography.sans(
+                                size: 11.5,
+                                weight: FontWeight.w600,
+                                color: AppColors.inkOf(context),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Text(
+                                '${_uploadedPhotoUrls.length} / 5',
+                                style: AppTypography.sans(
+                                  size: 10.5,
+                                  color: AppColors.subTextOf(context),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -702,17 +804,28 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               onPressed: _isAnalyzing ? null : _runAiAutofill,
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.accent, width: 1.3),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(23),
+                ),
               ),
               icon: _isAnalyzing
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.accent,
+                      ),
                     )
-                  : const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.accent),
+                  : const Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 18,
+                      color: AppColors.accent,
+                    ),
               label: Text(
-                _isAnalyzing ? 'Analyse de la photo…' : 'Remplir avec l\'IA ✨',
+                _isAnalyzing
+                    ? 'listing_create_photo_analyzing'.tr
+                    : 'listing_create_photo_ai_fill'.tr,
                 style: AppTypography.sans(
                   size: 13.5,
                   weight: FontWeight.w700,
@@ -725,17 +838,26 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.accentLight,
+            color: AppColors.isDark(context)
+                ? AppColors.surfaceOf(context)
+                : AppColors.accentLight,
             borderRadius: BorderRadius.circular(10),
+            border: AppColors.isDark(context)
+                ? Border.all(color: AppColors.lineOf(context))
+                : null,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.accent),
+              Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.accentTextOf(context),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Aucun prix n\'est affiché sur Trocly. Les échanges et soultes éventuelles se négocient dans les offres.',
+                  'listing_create_photo_price_note'.tr,
                   style: AppTypography.sans(
                     size: 12.5,
                     color: AppColors.inkOf(context),
@@ -754,14 +876,21 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Décrivez votre objet', style: AppTypography.serif(size: 26)),
+        Text(
+          'listing_create_item_title'.tr,
+          style: AppTypography.serif(size: 26),
+        ),
         const SizedBox(height: 6),
         Text(
-          'Un titre précis et un état honnête évitent les mauvaises surprises lors du rendez-vous.',
-          style: AppTypography.sans(size: 13, color: AppColors.textSecondary, height: 1.45),
+          'listing_create_item_subtitle'.tr,
+          style: AppTypography.sans(
+            size: 13,
+            color: AppColors.subTextOf(context),
+            height: 1.45,
+          ),
         ),
         const SizedBox(height: 22),
-        _fieldLabel('Titre'),
+        _fieldLabel(context, 'listing_create_title_label'.tr),
         TextField(
           controller: _titleController,
           maxLength: 60,
@@ -769,7 +898,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             if (_duplicateError != null) setState(() => _duplicateError = null);
           },
           decoration: InputDecoration(
-            hintText: 'ex. VTT Btwin Rockrider 520, taille M',
+            hintText: 'listing_create_title_hint'.tr,
             errorText: _duplicateError,
           ),
         ),
@@ -782,13 +911,20 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ? const SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.accent,
+                    ),
                   )
-                : const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.accent),
+                : const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 16,
+                    color: AppColors.accent,
+                  ),
             label: Text(
               _isSuggestingText
-                  ? 'Génération IA en cours…'
-                  : 'Suggérer catégorie, description & souhaits (IA ✨)',
+                  ? 'listing_create_ai_suggest_loading'.tr
+                  : 'listing_create_ai_suggest'.tr,
               style: AppTypography.sans(
                 size: 12.5,
                 weight: FontWeight.w700,
@@ -798,13 +934,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        _fieldLabel('Catégorie'),
+        _fieldLabel(context, 'listing_create_category_label'.tr),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: AppColors.lineOf(context)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -812,7 +948,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               isExpanded: true,
               dropdownColor: AppColors.surfaceOf(context),
               items: _categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(_categoryLabel(c)),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) {
                 if (v != null) {
@@ -824,12 +965,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        _fieldLabel('État'),
+        _fieldLabel(context, 'listing_create_condition_label'.tr),
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: AppColors.lineOf(context)),
           ),
           child: Column(
             children: List.generate(_conditionOptions.length, (i) {
@@ -843,7 +984,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                       _scheduleDraftSave();
                     },
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -856,7 +1000,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                               border: Border.all(
                                 color: selected
                                     ? AppColors.inkOf(context)
-                                    : AppColors.borderStrong,
+                                    : AppColors.borderStrongOf(context),
                                 width: selected ? 5.5 : 1.4,
                               ),
                             ),
@@ -867,16 +1011,21 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  opt['label']!,
+                                  opt['labelKey']!.tr,
                                   style: AppTypography.sans(
                                     size: 13.5,
-                                    weight: selected ? FontWeight.w600 : FontWeight.w400,
+                                    weight: selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  opt['desc']!,
-                                  style: AppTypography.sans(size: 11.5, color: AppColors.textHint),
+                                  opt['descKey']!.tr,
+                                  style: AppTypography.sans(
+                                    size: 11.5,
+                                    color: AppColors.subTextOf(context),
+                                  ),
                                 ),
                               ],
                             ),
@@ -898,7 +1047,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Widget _step3DetailsAndWish(BuildContext context) {
     final cityNames = _listingsController.cities.isNotEmpty
         ? _listingsController.cities.map((c) => c.name).toList()
-        : const ['Meknès', 'Fès', 'Rabat', 'Casablanca', 'Marrakech', 'Tanger', 'Agadir'];
+        : const [
+            'Meknès',
+            'Fès',
+            'Rabat',
+            'Casablanca',
+            'Marrakech',
+            'Tanger',
+            'Agadir',
+          ];
     if (!cityNames.contains(_selectedCity)) {
       _selectedCity = cityNames.first;
     }
@@ -906,38 +1063,43 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Détails et souhait d\'échange', style: AppTypography.serif(size: 26)),
+        Text(
+          'listing_create_details_title'.tr,
+          style: AppTypography.serif(size: 26),
+        ),
         const SizedBox(height: 20),
-        _fieldLabel('Description'),
+        _fieldLabel(context, 'listing_create_description_label'.tr),
         TextField(
           controller: _descController,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'Taille, accessoires fournis, défauts éventuels, quartier…',
+          decoration: InputDecoration(
+            hintText: 'listing_create_description_hint'.tr,
           ),
         ),
         const SizedBox(height: 16),
-        _fieldLabel('Marque (facultatif)'),
+        _fieldLabel(context, 'listing_create_brand_label'.tr),
         TextField(
           controller: _brandController,
-          decoration: const InputDecoration(hintText: 'ex. Btwin, Sony, Apple…'),
-        ),
-        const SizedBox(height: 16),
-        _fieldLabel('Ce que vous recherchez en échange'),
-        TextField(
-          controller: _wishController,
-          decoration: const InputDecoration(
-            hintText: 'ex. Console de jeux, appareil photo (séparés par des virgules)',
+          decoration: InputDecoration(
+            hintText: 'listing_create_brand_hint'.tr,
           ),
         ),
         const SizedBox(height: 16),
-        _fieldLabel('Ville'),
+        _fieldLabel(context, 'listing_create_wish_label'.tr),
+        TextField(
+          controller: _wishController,
+          decoration: InputDecoration(
+            hintText: 'listing_create_wish_hint'.tr,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _fieldLabel(context, 'listing_create_city_label'.tr),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.line),
+            border: Border.all(color: AppColors.lineOf(context)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -957,11 +1119,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _fieldLabel('Quartier / Zone (facultatif — affiché sur la carte)'),
+        _fieldLabel(context, 'listing_create_neighborhood_label'.tr),
         TextField(
           controller: _neighborhoodController,
-          decoration: const InputDecoration(
-            hintText: 'ex. Hamria, Agdal, Maarif, Guéliz…',
+          decoration: InputDecoration(
+            hintText: 'listing_create_neighborhood_hint'.tr,
             prefixIcon: Icon(Icons.location_on_outlined, size: 18),
           ),
         ),
@@ -970,14 +1132,25 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   }
 
   Widget _step4Review(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final errorText = isDark ? const Color(0xFFFFB4AB) : AppColors.error;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Vérifiez votre annonce', style: AppTypography.serif(size: 26)),
+        Text(
+          'listing_create_review_title'.tr,
+          style: AppTypography.serif(size: 26),
+        ),
         const SizedBox(height: 6),
         Text(
-          'Elle sera visible immédiatement dans le fil de $_selectedCity.',
-          style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+          'listing_create_review_subtitle'.trParams({
+            'city': _selectedCity,
+          }),
+          style: AppTypography.sans(
+            size: 13,
+            color: AppColors.subTextOf(context),
+          ),
         ),
         const SizedBox(height: 20),
         if (_uploadedPhotoUrls.isNotEmpty) ...[
@@ -988,11 +1161,18 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               itemCount: _uploadedPhotoUrls.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
-                final bytes = i < _previewBytes.length ? _previewBytes[i] : null;
+                final bytes = i < _previewBytes.length
+                    ? _previewBytes[i]
+                    : null;
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: bytes != null
-                      ? Image.memory(bytes, width: 84, height: 84, fit: BoxFit.cover)
+                      ? Image.memory(
+                          bytes,
+                          width: 84,
+                          height: 84,
+                          fit: BoxFit.cover,
+                        )
                       : TroclyImage(
                           url: _uploadedPhotoUrls[i],
                           width: 84,
@@ -1006,22 +1186,45 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           const SizedBox(height: 18),
         ],
         const Divider(),
-        _reviewRow('Titre', _titleController.text.trim()),
-        const Divider(),
-        _reviewRow('Catégorie', _selectedCategory),
-        const Divider(),
-        _reviewRow('État', _conditionLabel(_selectedCondition)),
-        const Divider(),
-        _reviewRow('Ville', _selectedCity),
-        const Divider(),
         _reviewRow(
-          'Recherche en échange',
-          _wishController.text.trim().isNotEmpty
-              ? _wishController.text.trim()
-              : 'Ouvert aux propositions',
+          context,
+          'listing_create_review_title_label'.tr,
+          _titleController.text.trim(),
         ),
         const Divider(),
-        _reviewRow('Photos', '${_uploadedPhotoUrls.length} ajoutée(s)'),
+        _reviewRow(
+          context,
+          'listing_create_review_category_label'.tr,
+          _categoryLabel(_selectedCategory),
+        ),
+        const Divider(),
+        _reviewRow(
+          context,
+          'listing_create_review_condition_label'.tr,
+          _conditionLabel(_selectedCondition),
+        ),
+        const Divider(),
+        _reviewRow(
+          context,
+          'listing_create_review_city_label'.tr,
+          _selectedCity,
+        ),
+        const Divider(),
+        _reviewRow(
+          context,
+          'listing_create_review_wish_label'.tr,
+          _wishController.text.trim().isNotEmpty
+              ? _wishController.text.trim()
+              : 'listing_create_review_open_wishes'.tr,
+        ),
+        const Divider(),
+        _reviewRow(
+          context,
+          'listing_create_review_photos_label'.tr,
+          'listing_create_review_photos_added'.trParams({
+            'count': '${_uploadedPhotoUrls.length}',
+          }),
+        ),
         const Divider(),
         if (_duplicateError != null) ...[
           const SizedBox(height: 16),
@@ -1029,25 +1232,27 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.errorLight,
+              color: isDark ? const Color(0xFF3A2220) : AppColors.errorLight,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.error),
+              border: Border.all(
+                color: isDark ? const Color(0xFF6E3932) : AppColors.error,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Annonce similaire détectée (Règle B2)',
+                  'listing_create_duplicate_title'.tr,
                   style: AppTypography.sans(
                     size: 13,
                     weight: FontWeight.w700,
-                    color: AppColors.error,
+                    color: errorText,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _duplicateError!,
-                  style: AppTypography.sans(size: 12.5, color: AppColors.error),
+                  style: AppTypography.sans(size: 12.5, color: errorText),
                 ),
               ],
             ),
@@ -1057,7 +1262,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     );
   }
 
-  Widget _fieldLabel(String text) {
+  Widget _fieldLabel(BuildContext context, String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
@@ -1065,13 +1270,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         style: AppTypography.sans(
           size: 12.5,
           weight: FontWeight.w500,
-          color: AppColors.textSecondary,
+          color: AppColors.subTextOf(context),
         ),
       ),
     );
   }
 
-  Widget _reviewRow(String label, String value) {
+  Widget _reviewRow(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
@@ -1079,7 +1284,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         children: [
           SizedBox(
             width: 135,
-            child: Text(label, style: AppTypography.sans(size: 13, color: AppColors.textSecondary)),
+            child: Text(
+              label,
+              style: AppTypography.sans(
+                size: 13,
+                color: AppColors.subTextOf(context),
+              ),
+            ),
           ),
           Expanded(
             child: Text(

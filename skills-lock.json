@@ -1,0 +1,11 @@
+{
+  "skills": {
+    "trocly-ux-craft": {
+      "computedHash": "c2834d3e678545d105ba91dc402720bf859b14b286217886fe294e5cca31f163",
+      "installMode": "copy",
+      "source": "./trocly-ux-craft",
+      "sourceType": "local"
+    }
+  },
+  "version": 2
+}

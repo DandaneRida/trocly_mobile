@@ -27,21 +27,22 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isOutlined) {
-      final fg = textColor ?? AppColors.ink;
+      final fg = textColor ?? AppColors.inkOf(context);
+      final surface = AppColors.surfaceOf(context);
       return Container(
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: surface,
           borderRadius: BorderRadius.circular(28),
           boxShadow: AppColors.pillShadow,
         ),
         child: OutlinedButton(
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.surface,
+            backgroundColor: surface,
             side: BorderSide(
-              color: backgroundColor ?? AppColors.borderLight,
+              color: backgroundColor ?? AppColors.lineOf(context),
               width: 1.2,
             ),
             shape: RoundedRectangleBorder(
@@ -83,7 +84,8 @@ class PrimaryButton extends StatelessWidget {
     }
 
     final bg = backgroundColor ?? AppColors.accent;
-    final fg = textColor ?? Colors.white;
+    final fg = textColor ??
+        (bg == AppColors.accent ? AppColors.onAccent : Colors.white);
     final enabled = !isLoading && onPressed != null;
 
     return Container(

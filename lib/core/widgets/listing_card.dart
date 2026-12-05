@@ -113,10 +113,10 @@ class ListingCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_rounded,
                           size: 11,
-                          color: AppColors.accent,
+                          color: AppColors.accentTextOf(context),
                         ),
                         const SizedBox(width: 2),
                         Text(
@@ -169,7 +169,9 @@ class ListingCard extends StatelessWidget {
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
                             size: 16,
-                            color: liked ? AppColors.accent : ink,
+                            color: liked
+                                ? AppColors.accentTextOf(context)
+                                : ink,
                           ),
                         ),
                       );
@@ -204,7 +206,7 @@ class ListingCard extends StatelessWidget {
                                 child: const Icon(
                                   Icons.swap_horiz_rounded,
                                   size: 13,
-                                  color: Colors.white,
+                                  color: AppColors.onAccent,
                                 ),
                               ),
                               const SizedBox(width: 5),
@@ -248,7 +250,9 @@ class ListingCard extends StatelessWidget {
               Icon(
                 Icons.auto_awesome_rounded,
                 size: 12,
-                color: isSpecificWish ? AppColors.accent : sub,
+                color: isSpecificWish
+                    ? AppColors.accentTextOf(context)
+                    : sub,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -259,7 +263,9 @@ class ListingCard extends StatelessWidget {
                   style: AppTypography.sans(
                     size: 11.5,
                     weight: isSpecificWish ? FontWeight.w600 : FontWeight.w500,
-                    color: isSpecificWish ? AppColors.accent : sub,
+                    color: isSpecificWish
+                        ? AppColors.accentTextOf(context)
+                        : sub,
                   ),
                 ),
               ),

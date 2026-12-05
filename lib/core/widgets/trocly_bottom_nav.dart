@@ -164,7 +164,7 @@ class _PillNavItem extends StatelessWidget {
                   isActive ? activeIcon : icon,
                   size: 21,
                   color:
-                      isActive ? Colors.white : AppColors.subTextOf(context),
+                      isActive ? AppColors.onAccent : AppColors.subTextOf(context),
                 ),
                 if (badgeCount > 0)
                   Positioned(
@@ -174,7 +174,7 @@ class _PillNavItem extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE53935),
+                        color: const Color(0xFFC62828),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: isActive
@@ -217,7 +217,7 @@ class _PillNavItem extends StatelessWidget {
                 style: AppTypography.sans(
                   size: 12.5,
                   weight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.onAccent,
                 ),
               ),
             ],

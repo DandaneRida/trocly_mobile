@@ -5,24 +5,69 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_colors.dart';
 
 class ThemeController extends GetxController {
-  static const _kDarkKey = 'trocly_dark_mode';
-  final isDark = false.obs;
+  static const _kThemeModeKey = 'trocly_theme_mode';
+  static const _kLegacyDarkKey = 'trocly_dark_mode';
+  final mode = ThemeMode.system.obs;
 
   Future<void> loadSavedTheme() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      isDark.value = prefs.getBool(_kDarkKey) ?? false;
-    } catch (_) {}
+      final savedMode = prefs.getString(_kThemeModeKey);
+      if (savedMode != null) {
+        mode.value = _parseMode(savedMode);
+        return;
+      }
+
+      final legacyDarkMode = prefs.getBool(_kLegacyDarkKey);
+      mode.value = legacyDarkMode == null
+          ? ThemeMode.system
+          : legacyDarkMode
+              ? ThemeMode.dark
+              : ThemeMode.light;
+      if (legacyDarkMode != null) {
+        final migrated = await prefs.setString(_kThemeModeKey, mode.value.name);
+        if (!migrated) throw const ThemePreferenceException();
+      }
+    } on Exception catch (error, stackTrace) {
+      debugPrint('[ThemePreference] Failed to load preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> setMode(ThemeMode selectedMode) async {
+    if (mode.value == selectedMode) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(_kThemeModeKey, selectedMode.name);
+    if (!saved) throw const ThemePreferenceException();
+
+    mode.value = selectedMode;
   }
 
   Future<void> toggleTheme() async {
-    isDark.value = !isDark.value;
-    Get.changeThemeMode(isDark.value ? ThemeMode.dark : ThemeMode.light);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_kDarkKey, isDark.value);
-    } catch (_) {}
+    await setMode(mode.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
   }
+
+  ThemeMode _parseMode(String savedMode) {
+    switch (savedMode) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+        return ThemeMode.system;
+      default:
+        debugPrint('[ThemePreference] Unknown saved mode "$savedMode"; using system.');
+        return ThemeMode.system;
+    }
+  }
+}
+
+class ThemePreferenceException implements Exception {
+  const ThemePreferenceException();
+
+  @override
+  String toString() => 'Unable to save theme preference.';
 }
 
 class AppTypography {
@@ -100,7 +145,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: const ColorScheme.light(
         primary: AppColors.accent,
-        onPrimary: Colors.white,
+        onPrimary: AppColors.onAccent,
         secondary: AppColors.ink,
         onSecondary: Colors.white,
         surface: AppColors.surface,
@@ -155,10 +200,13 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.error),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.accentTextLight),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.accent,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onAccent,
           elevation: 0,
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
@@ -214,7 +262,7 @@ class AppTheme {
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
-        onPrimary: Colors.white,
+        onPrimary: AppColors.onAccent,
         secondary: darkText,
         onSecondary: darkBg,
         surface: darkSurface,
@@ -265,6 +313,9 @@ class AppTheme {
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AppColors.accent, width: 1.6),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.accent),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: darkSurface,
