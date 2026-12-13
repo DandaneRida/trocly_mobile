@@ -59,13 +59,17 @@ void main() async {
       Get.put<FavoritesController>(FavoritesController(), permanent: true);
   favs.loadFavorites();
 
-  if (authController.authToken.value.isNotEmpty) {
-    FcmService.initAndSyncToken();
-  }
-  DeepLinkService.init();
   final seenOnboarding = await OnboardingScreen.hasSeen();
 
   runApp(TroclyApp(seenOnboarding: seenOnboarding));
+
+  // Defer deep-link & push initialization until GetMaterialApp navigator is mounted
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (authController.authToken.value.isNotEmpty) {
+      FcmService.initAndSyncToken();
+    }
+    DeepLinkService.init();
+  });
 }
 
 class TroclyApp extends StatelessWidget {

@@ -19,6 +19,7 @@ class MeetingModel {
   final String status;
   final String? qrPayloadInitiator;
   final String? qrPayloadResponder;
+  final String? myQrPayloadField;
   final DateTime? initiatorScannedAt;
   final DateTime? responderScannedAt;
   final String? cancelReason;
@@ -37,6 +38,7 @@ class MeetingModel {
     required this.status,
     this.qrPayloadInitiator,
     this.qrPayloadResponder,
+    this.myQrPayloadField,
     this.initiatorScannedAt,
     this.responderScannedAt,
     this.cancelReason,
@@ -66,8 +68,12 @@ class MeetingModel {
   String partnerName(String uid) =>
       isInitiator(uid) ? responderName : initiatorName;
 
-  String? myQrPayload(String uid) =>
-      isInitiator(uid) ? qrPayloadInitiator : qrPayloadResponder;
+  String? myQrPayload(String uid) {
+    if (myQrPayloadField != null && myQrPayloadField!.isNotEmpty) {
+      return myQrPayloadField;
+    }
+    return isInitiator(uid) ? qrPayloadInitiator : qrPayloadResponder;
+  }
 
   bool iScannedPartner(String uid) =>
       isInitiator(uid) ? initiatorScannedAt != null : responderScannedAt != null;
@@ -94,8 +100,9 @@ class MeetingModel {
       scheduledAt: scheduled,
       expiresAt: expires,
       status: json['status'] ?? 'proposed',
-      qrPayloadInitiator: json['qrPayloadInitiator'],
-      qrPayloadResponder: json['qrPayloadResponder'],
+      qrPayloadInitiator: json['qrPayloadInitiator']?.toString(),
+      qrPayloadResponder: json['qrPayloadResponder']?.toString(),
+      myQrPayloadField: json['myQrPayload']?.toString(),
       initiatorScannedAt: json['initiatorScannedAt'] != null
           ? DateTime.tryParse(json['initiatorScannedAt'].toString())?.toLocal()
           : null,

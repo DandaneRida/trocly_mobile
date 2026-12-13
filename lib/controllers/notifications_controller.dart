@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'auth_controller.dart';
-import '../core/constants/api_constants.dart';
+import '../core/network/trocly_http.dart';
 
 class NotificationItem {
   final String id;
@@ -53,25 +52,13 @@ class NotificationsController extends GetxController {
   final unreadCount = 0.obs;
   final isLoading = false.obs;
 
-  String get _apiUrl => ApiConstants.baseUrl;
   AuthController get _auth => Get.find<AuthController>();
-
-  Map<String, String> _headers() {
-    final token = _auth.authToken.value;
-    return {
-      'Content-Type': 'application/json',
-      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-    };
-  }
 
   Future<void> fetchNotifications() async {
     if (_auth.authToken.value.isEmpty) return;
     isLoading.value = true;
     try {
-      final resp = await http.get(
-        Uri.parse('$_apiUrl/notifications'),
-        headers: _headers(),
-      );
+      final resp = await TroclyHttp.get('/notifications');
       if (resp.statusCode == 200) {
         final List list = jsonDecode(resp.body);
         notifications.value =
@@ -88,10 +75,7 @@ class NotificationsController extends GetxController {
   Future<void> fetchUnreadCount() async {
     if (_auth.authToken.value.isEmpty) return;
     try {
-      final resp = await http.get(
-        Uri.parse('$_apiUrl/notifications/unread-count'),
-        headers: _headers(),
-      );
+      final resp = await TroclyHttp.get('/notifications/unread-count');
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         unreadCount.value = data['unreadCount'] ?? 0;
@@ -102,10 +86,7 @@ class NotificationsController extends GetxController {
   Future<void> markAsRead(String id) async {
     if (_auth.authToken.value.isEmpty) return;
     try {
-      await http.patch(
-        Uri.parse('$_apiUrl/notifications/$id/read'),
-        headers: _headers(),
-      );
+      await TroclyHttp.patch('/notifications/$id/read');
       await fetchNotifications();
     } catch (_) {}
   }
@@ -113,10 +94,7 @@ class NotificationsController extends GetxController {
   Future<void> markAllAsRead() async {
     if (_auth.authToken.value.isEmpty) return;
     try {
-      await http.patch(
-        Uri.parse('$_apiUrl/notifications/read-all'),
-        headers: _headers(),
-      );
+      await TroclyHttp.patch('/notifications/read-all');
       await fetchNotifications();
     } catch (_) {}
   }
@@ -124,10 +102,9 @@ class NotificationsController extends GetxController {
   Future<void> registerDeviceToken(String fcmToken, {String platform = 'android'}) async {
     if (_auth.authToken.value.isEmpty || fcmToken.isEmpty) return;
     try {
-      await http.post(
-        Uri.parse('$_apiUrl/notifications/device-token'),
-        headers: _headers(),
-        body: jsonEncode({'token': fcmToken, 'platform': platform}),
+      await TroclyHttp.post(
+        '/notifications/device-token',
+        body: {'token': fcmToken, 'platform': platform},
       );
     } catch (_) {}
   }

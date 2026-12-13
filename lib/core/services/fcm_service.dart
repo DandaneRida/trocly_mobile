@@ -4,10 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../controllers/notifications_controller.dart';
 
-/// Service FCM non-bloquant (100% gratuit via Firebase Cloud Messaging V1)
-/// S'initialise automatiquement sur Android/iOS lorsque google-services.json est présent.
+/// Non-blocking Firebase Cloud Messaging (FCM v1) integration for Android and iOS.
+///
+/// Registers the device push token with `trocly_api` and ensures notification stream
+/// listeners are bound at most once across login/logout lifecycles.
 class FcmService {
   static bool _initialized = false;
+  static bool _listenersRegistered = false;
 
   static Future<void> initAndSyncToken() async {
     if (kIsWeb) return;
@@ -35,33 +38,36 @@ class FcmService {
             .registerDeviceToken(token, platform: platform);
       }
 
-      messaging.onTokenRefresh.listen((newToken) {
-        if (Get.isRegistered<NotificationsController>()) {
-          Get.find<NotificationsController>()
-              .registerDeviceToken(newToken, platform: platform);
-        }
-      });
-
-      FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
-        final notif = msg.notification;
-        if (notif != null && (notif.title != null || notif.body != null)) {
-          Get.snackbar(
-            notif.title ?? 'Trocly',
-            notif.body ?? '',
-          );
+      if (!_listenersRegistered) {
+        _listenersRegistered = true;
+        messaging.onTokenRefresh.listen((newToken) {
           if (Get.isRegistered<NotificationsController>()) {
-            Get.find<NotificationsController>().fetchUnreadCount();
+            Get.find<NotificationsController>()
+                .registerDeviceToken(newToken, platform: platform);
           }
+        });
+
+        FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
+          final notif = msg.notification;
+          if (notif != null && (notif.title != null || notif.body != null)) {
+            Get.snackbar(
+              notif.title ?? 'Trocly',
+              notif.body ?? '',
+            );
+            if (Get.isRegistered<NotificationsController>()) {
+              Get.find<NotificationsController>().fetchUnreadCount();
+            }
+          }
+        });
+
+        FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
+          _navigateFromNotification(msg.data);
+        });
+
+        final initialMsg = await messaging.getInitialMessage();
+        if (initialMsg != null) {
+          _navigateFromNotification(initialMsg.data);
         }
-      });
-
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
-        _navigateFromNotification(msg.data);
-      });
-
-      final initialMsg = await messaging.getInitialMessage();
-      if (initialMsg != null) {
-        _navigateFromNotification(initialMsg.data);
       }
     } catch (e) {
       debugPrint('FCM init skipped or unavailable: $e');

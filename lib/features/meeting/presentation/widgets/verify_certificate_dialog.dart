@@ -5,7 +5,10 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Boîte de dialogue de vérification publique d'un certificat d'échange `TRC-XXXX`.
+/// Opens the public swap certificate verification dialog (`TRC-XXXXXXXX`).
+///
+/// Queries `GET /meetings/verify/:ref` with URL-encoded input and a 15-second timeout,
+/// displaying masked participant names and verified Safe Zone details.
 Future<void> showVerifyCertificateDialog(BuildContext context) async {
   final isAr = ArabicContentHelper.isArabic;
   final ctrl = TextEditingController();
@@ -50,15 +53,22 @@ Future<void> showVerifyCertificateDialog(BuildContext context) async {
                     if (ref.isEmpty) return;
                     setModalState(() => checking = true);
                     try {
-                      final res = await http.get(
-                        Uri.parse('${ApiConstants.baseUrl}/meetings/verify/$ref'),
-                      );
+                      final res = await http
+                          .get(
+                            Uri.parse(
+                              '${ApiConstants.baseUrl}/meetings/verify/${Uri.encodeComponent(ref)}',
+                            ),
+                          )
+                          .timeout(const Duration(seconds: 15));
                       final data = jsonDecode(res.body);
                       if (res.statusCode == 200 && data['verified'] == true) {
+                        final who = data['participantsMasked'] ??
+                            data['participants'] ??
+                            '';
                         setModalState(() {
                           resultText = isAr
-                              ? 'صالح: ${data['participants'] ?? ''} (${data['location'] ?? 'مكان آمن'})'
-                              : 'Valide : ${data['participants'] ?? ''} (${data['location'] ?? 'Lieu sûr'})';
+                              ? 'صالح: $who (${data['location'] ?? 'مكان آمن'})'
+                              : 'Valide : $who (${data['location'] ?? 'Lieu sûr'})';
                           checking = false;
                         });
                       } else {

@@ -54,39 +54,48 @@ class _OfflineBannerShellState extends State<OfflineBannerShell> {
     final isAr = ArabicContentHelper.isArabic;
     return Column(
       children: [
-        AnimatedContainer(
+        AnimatedSize(
           duration: const Duration(milliseconds: 220),
-          height: _isOffline ? 34 : 0,
-          width: double.infinity,
-          color: AppColors.ink,
+          curve: Curves.easeOut,
           child: _isOffline
-              ? SafeArea(
-                  bottom: false,
-                  child: Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.wifi_off_rounded,
-                          size: 14,
-                          color: Colors.amberAccent,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isAr
-                              ? 'وضع عدم الاتصال · عرض البيانات المحفوظة'
-                              : 'Mode hors-ligne · Affichage des données en cache',
-                          style: AppTypography.sans(
-                            size: 11.5,
-                            weight: FontWeight.w600,
-                            color: Colors.white,
+              ? Container(
+                  width: double.infinity,
+                  color: AppColors.ink,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            size: 14,
+                            color: Colors.amberAccent,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              isAr
+                                  ? 'وضع عدم الاتصال · عرض البيانات المحفوظة'
+                                  : 'Mode hors-ligne · Affichage des données en cache',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.sans(
+                                size: 11.5,
+                                weight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 )
-              : null,
+              : const SizedBox.shrink(),
         ),
         Expanded(child: widget.child),
       ],

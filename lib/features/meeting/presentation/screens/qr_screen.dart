@@ -98,8 +98,13 @@ class _QrScreenState extends State<QrScreen> {
       if (_meetingId != null) {
         _meetingController.fetchMeeting(_meetingId!);
         if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
-          _syncTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+          // Real-time updates flow via Socket.IO; poll every 12s only as a fallback when disconnected
+          _syncTimer = Timer.periodic(const Duration(seconds: 12), (_) async {
             if (!mounted || _meetingId == null) return;
+            if (Get.isRegistered<ChatController>() &&
+                Get.find<ChatController>().isConnected.value) {
+              return;
+            }
             final prev = _meetingController.currentMeeting.value;
             if (prev != null &&
                 (prev.status == 'cancelled' ||
@@ -686,17 +691,25 @@ class _QrScreenState extends State<QrScreen> {
                                         );
                                       }),
                                       if (myQr != null && myQr.isNotEmpty)
-                                        QrImageView(
-                                          data: myQr,
-                                          version: QrVersions.auto,
-                                          size: 185,
-                                          eyeStyle: const QrEyeStyle(
-                                            eyeShape: QrEyeShape.square,
-                                            color: AppColors.ink,
+                                        Container(
+                                          padding: const EdgeInsets.all(14),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(18),
                                           ),
-                                          dataModuleStyle: const QrDataModuleStyle(
-                                            dataModuleShape: QrDataModuleShape.square,
-                                            color: AppColors.ink,
+                                          child: QrImageView(
+                                            data: myQr,
+                                            version: QrVersions.auto,
+                                            size: 185,
+                                            backgroundColor: Colors.white,
+                                            eyeStyle: const QrEyeStyle(
+                                              eyeShape: QrEyeShape.square,
+                                              color: Color(0xFF1F1C1A),
+                                            ),
+                                            dataModuleStyle: const QrDataModuleStyle(
+                                              dataModuleShape: QrDataModuleShape.square,
+                                              color: Color(0xFF1F1C1A),
+                                            ),
                                           ),
                                         ),
                                       const SizedBox(height: 10),
@@ -767,7 +780,7 @@ class _QrScreenState extends State<QrScreen> {
                                     : 'Réf : ${_shortRef(meeting.id)}\nLieu : ${meeting.proposedLocation}\nPartenaire : $partnerName\nDate : ${dt.day}/${dt.month}/${dt.year} à ${_hhmm(dt)}',
                                 style: AppTypography.sans(
                                   size: 12.5,
-                                  color: AppColors.inkOf(context),
+                                  color: const Color(0xFF1F1C1A),
                                   height: 1.5,
                                 ),
                               ),

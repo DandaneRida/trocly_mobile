@@ -26,6 +26,23 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Trocly utilise la caméra pour photographier vos objets à troquer et scanner les codes QR de rencontre.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Trocly accède à votre photothèque pour ajouter des photos à vos annonces et conversations.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.ensam.trocly</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>trocly</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

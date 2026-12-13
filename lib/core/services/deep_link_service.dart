@@ -2,12 +2,33 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import '../../controllers/auth_controller.dart';
 import '../router/app_router.dart';
 
-/// Gestionnaire de Deep Links (`trocly://listing/<id>`, `https://trocly.ma/listing/<id>`).
+/// Deep-link router for custom scheme (`trocly://...`) and universal links (`https://trocly.ma/...`).
+///
+/// Validates resource identifiers strictly against RFC 4122 UUID format before
+/// navigating and enforces authentication on private routes (`/chat`, `/cycles`).
 class DeepLinkService {
   DeepLinkService._();
   static StreamSubscription<Uri>? _sub;
+  static final RegExp _uuidRe = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static bool _isValidUuid(String raw) => _uuidRe.hasMatch(raw.trim());
+
+  static void _navigateAuthProtected(String route) {
+    if (Get.isRegistered<AuthController>()) {
+      final auth = Get.find<AuthController>();
+      if (auth.authToken.value.isEmpty) {
+        auth.setPendingRedirect(route);
+        Get.toNamed(AppRouter.login);
+        return;
+      }
+    }
+    Get.toNamed(route);
+  }
 
   static Future<void> init() async {
     if (kIsWeb) return;
@@ -31,20 +52,23 @@ class DeepLinkService {
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     // trocly://listing/<id> -> host == 'listing', segments == ['<id>']
     if (uri.host == 'listing' && segments.isNotEmpty) {
-      Get.toNamed('/listing/${segments.first}');
+      final id = segments.first.trim();
+      if (_isValidUuid(id)) Get.toNamed('/listing/$id');
       return;
     }
     // https://trocly.ma/listing/<id> -> segments == ['listing', '<id>']
     if (segments.length >= 2 && segments[0] == 'listing') {
-      Get.toNamed('/listing/${segments[1]}');
+      final id = segments[1].trim();
+      if (_isValidUuid(id)) Get.toNamed('/listing/$id');
       return;
     }
     if (uri.host == 'cycles' || (segments.isNotEmpty && segments[0] == 'cycles')) {
-      Get.toNamed(AppRouter.cycles);
+      _navigateAuthProtected(AppRouter.cycles);
       return;
     }
     if (uri.host == 'chat' && segments.isNotEmpty) {
-      Get.toNamed('/chat/${segments.first}');
+      final id = segments.first.trim();
+      if (_isValidUuid(id)) _navigateAuthProtected('/chat/$id');
     }
   }
 }

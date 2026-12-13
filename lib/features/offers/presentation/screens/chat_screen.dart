@@ -877,10 +877,28 @@ class _ChatScreenState extends State<ChatScreen> {
                           if (msg.content.startsWith('[PHOTO:') &&
                               msg.content.endsWith(']')) ...[
                             Builder(builder: (_) {
-                              final raw = msg.content.substring(7, msg.content.length - 1);
+                              final raw = msg.content.substring(7, msg.content.length - 1).trim();
                               final full = raw.startsWith('http')
                                   ? raw
                                   : '${ApiConstants.baseUrl}${raw.startsWith('/') ? raw : '/$raw'}';
+                              final uri = Uri.tryParse(full);
+                              final apiHost = Uri.tryParse(ApiConstants.baseUrl)?.host ?? '';
+                              final isTrusted = uri != null &&
+                                  (uri.scheme == 'https' || uri.scheme == 'http') &&
+                                  (uri.host == apiHost ||
+                                      uri.host == 'res.cloudinary.com' ||
+                                      uri.host.endsWith('.cloudinary.com'));
+                              if (!isTrusted) {
+                                return Text(
+                                  ArabicContentHelper.isArabic
+                                      ? 'رابط صورة غير موثوق'
+                                      : 'Image non autorisée',
+                                  style: AppTypography.sans(
+                                    size: 12,
+                                    color: isMe ? Colors.white70 : AppColors.subTextOf(context),
+                                  ),
+                                );
+                              }
                               return ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
                                 child: TroclyImage(

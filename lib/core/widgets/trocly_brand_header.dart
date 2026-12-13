@@ -82,36 +82,52 @@ class TroclyCircleIconBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = AppColors.surfaceOf(context);
-    final btn = GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: surface,
-          shape: BoxShape.circle,
-          boxShadow: AppColors.pillShadow,
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Icon(icon, size: 20, color: iconColor ?? AppColors.inkOf(context)),
-            if (badgeCount > 0)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: surface, width: 1.5),
-                  ),
+    final shouldMirror = icon == Icons.arrow_back_ios_new_rounded ||
+        icon == Icons.arrow_forward_rounded ||
+        icon == Icons.chevron_right_rounded;
+    final btn = Semantics(
+      button: true,
+      label: tooltip ?? 'Action',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: surface,
+            shape: BoxShape.circle,
+            boxShadow: AppColors.pillShadow,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Transform.flip(
+                flipX: shouldMirror &&
+                    Directionality.of(context) == TextDirection.rtl,
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: iconColor ?? AppColors.inkOf(context),
                 ),
               ),
-          ],
+              if (badgeCount > 0)
+                PositionedDirectional(
+                  top: 7,
+                  end: 7,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: surface, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,8 @@ import '../theme/app_theme.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/chat_controller.dart';
 
-/// Barre de navigation moderne avec pilule corail extensible sur l'onglet actif
+/// Adaptive bottom navigation bar with an expandable coral pill on the active tab.
+/// Uses sibling replacement (`Get.offNamed`) across top-level tabs to prevent unbounded route stacking.
 class TroclyBottomNav extends StatelessWidget {
   final int currentIndex;
 
@@ -25,7 +26,7 @@ class TroclyBottomNav extends StatelessWidget {
         Get.offAllNamed('/feed');
         break;
       case 1:
-        Get.toNamed('/search');
+        Get.offNamed('/search');
         break;
       case 2:
         if (!isLoggedIn) {
@@ -36,10 +37,10 @@ class TroclyBottomNav extends StatelessWidget {
         }
         break;
       case 3:
-        Get.toNamed('/messages');
+        Get.offNamed('/messages');
         break;
       case 4:
-        Get.toNamed('/profile');
+        Get.offNamed('/profile');
         break;
     }
   }

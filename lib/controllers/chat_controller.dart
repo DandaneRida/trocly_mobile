@@ -378,7 +378,6 @@ class ChatController extends GetxController {
         if (_activeOfferId != offerId) {
           unreadCount.value = unreadCount.value + 1;
           _updateConversationPreview(offerId, content, incrementUnread: true);
-          fetchConversations();
           InAppToast.show(
             title: senderName,
             body: formatPreviewText(content),
@@ -453,6 +452,32 @@ class ChatController extends GetxController {
           typingUsers.value = List<String>.from(data['typingUsers'])
               .where((u) => u != _currentUserId)
               .toList();
+        }
+      });
+
+      socket.on('messages-read', (data) {
+        if (data is Map && data['userId']?.toString() != _currentUserId) {
+          messages.value = messages
+              .map((m) => m.isMe && !m.isRead
+                  ? ChatMessage(
+                      id: m.id,
+                      offerId: m.offerId,
+                      senderId: m.senderId,
+                      senderName: m.senderName,
+                      content: m.content,
+                      createdAt: m.createdAt,
+                      isMe: m.isMe,
+                      isRead: true,
+                    )
+                  : m)
+              .toList();
+        }
+      });
+
+      socket.on('error', (data) {
+        final msg = (data is Map ? data['message'] : data)?.toString() ?? '';
+        if (msg.isNotEmpty) {
+          Get.snackbar('Chat', msg);
         }
       });
 
@@ -574,9 +599,7 @@ class ChatController extends GetxController {
       _socket!.emit('leave-offer', {'offerId': _activeOfferId});
     }
     _activeOfferId = null;
-    if (!silent) {
-      typingUsers.clear();
-    }
+    typingUsers.clear();
   }
 
   void disconnectGlobalSocket() {

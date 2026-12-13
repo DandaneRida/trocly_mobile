@@ -678,30 +678,25 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                           ),
                         ] else if (c.status == 'accepted') ...[
                           const SizedBox(height: 14),
-                          OutlinedButton.icon(
-                            onPressed: () => _openCycleQrSheet(c),
-                            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                            label: Text(
-                              isAr
-                                  ? 'رمز QR ونقطة اللقاء الثلاثية (${c.qrScansCount}/3)'
-                                  : 'QR Code & Point de RDV à 3 (${c.qrScansCount}/3)',
-                            ),
-                          ),
-                          const SizedBox(height: 10),
                           PrimaryButton(
                             label: isAr
-                                ? 'تأكيد إتمام التبادل الثلاثي'
-                                : 'Confirmer l\'échange à 3 effectué',
+                                ? 'مسح رموز QR الثلاثية (${c.qrScansCount}/3)'
+                                : 'Scanner les QR à 3 (${c.qrScansCount}/3)',
                             backgroundColor: AppColors.success,
-                            icon: Icons.verified_rounded,
+                            icon: Icons.qr_code_2_rounded,
                             isLoading: _cyclesCtrl.isSubmitting.value,
-                            onPressed: () async {
-                              final updated =
-                                  await _cyclesCtrl.completeCycle(c.id);
-                              if (updated?.status == 'completed' && mounted) {
-                                await _celebrateCycleCompletion();
-                              }
-                            },
+                            onPressed: () => _openCycleQrSheet(c),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            isAr
+                                ? 'تكتمل المقايضة الثلاثية تلقائياً بعد مسح رموز الأطراف الثلاثة على أرض الواقع.'
+                                : 'L\'échange à 3 se valide automatiquement une fois les 3 QR scannés sur place.',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.sans(
+                              size: 11.5,
+                              color: AppColors.subTextOf(context),
+                            ),
                           ),
                         ],
                       ],
@@ -949,10 +944,27 @@ class _CycleDetailScreenState extends State<CycleDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      QrImageView(
-                        data: payload,
-                        version: QrVersions.auto,
-                        size: 165,
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE8DED6)),
+                        ),
+                        child: QrImageView(
+                          data: payload,
+                          version: QrVersions.auto,
+                          size: 165,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: Color(0xFF1F1C1A),
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: Color(0xFF1F1C1A),
+                          ),
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: () {

@@ -92,11 +92,63 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
       );
     }
 
-    final offeredSum = myItems
-        .where((i) => _selectedIds.contains(i.id))
-        .fold<double>(0, (s, i) => s + (i.estimatedValue > 0 ? i.estimatedValue : 300));
-    final targetVal =
-        _targetListing!.estimatedValue > 0 ? _targetListing!.estimatedValue : 300.0;
+    final selectedItems =
+        myItems.where((i) => _selectedIds.contains(i.id)).toList();
+    final bool hasRealValues = _targetListing!.estimatedValue > 0 &&
+        selectedItems.every((i) => i.estimatedValue > 0);
+
+    if (!hasRealValues) {
+      final count = selectedItems.length;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final bg = isDark ? const Color(0xFF2B241F) : AppColors.accentLight;
+      return Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.swap_horiz_rounded, size: 18, color: AppColors.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isAr
+                        ? (count > 1 ? 'مقايضة متعددة ($count مقابل 1)' : 'مقايضة مباشرة (1 مقابل 1)')
+                        : (count > 1 ? 'Troc multi-objets ($count contre 1)' : 'Troc direct (1 contre 1)'),
+                    style: AppTypography.sans(
+                      size: 13,
+                      weight: FontWeight.w800,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    isAr
+                        ? 'بدون أسعار — اتفق مع الطرف الآخر أو فعّل خيار الفرق المالي أدناه.'
+                        : 'Échange sans prix — discutez librement ou activez « Soulte possible » ci-dessous.',
+                    style: AppTypography.sans(
+                      size: 11.5,
+                      color: AppColors.subTextOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final offeredSum = selectedItems.fold<double>(
+      0,
+      (s, i) => s + i.estimatedValue,
+    );
+    final targetVal = _targetListing!.estimatedValue;
     final ratio = (offeredSum / targetVal).clamp(0.15, 2.0);
     final int score = (100 - ((ratio - 1.0).abs() * 70)).round().clamp(30, 99);
 

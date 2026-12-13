@@ -19,14 +19,14 @@ class ChatQuickRepliesBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 36,
+      height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: _phraseKeys.map((key) {
           final phrase = key.tr;
           return Padding(
-            padding: const EdgeInsets.only(right: 8, bottom: 4),
+            padding: const EdgeInsetsDirectional.only(end: 8, bottom: 4),
             child: Semantics(
               button: true,
               label: phrase,

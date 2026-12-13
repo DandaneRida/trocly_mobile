@@ -7,6 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
 import '../core/i18n/app_translations.dart';
 import '../core/services/fcm_service.dart';
+import 'chat_controller.dart';
+import 'cycles_controller.dart';
+import 'favorites_controller.dart';
+import 'listings_controller.dart';
+import 'meeting_controller.dart';
+import 'notifications_controller.dart';
+import 'offers_controller.dart';
+import 'reviews_controller.dart';
+import 'wishlist_controller.dart';
 
 String get apiUrl => ApiConstants.baseUrl;
 
@@ -20,9 +29,15 @@ class AuthController extends GetxController {
   var userPhoto = ''.obs;
   var selectedCity = 'Meknès'.obs;
   var whatsappVerified = false.obs;
+  var userRole = 'user'.obs;
   var authToken = ''.obs;
   var refreshToken = ''.obs;
   var errorMessage = ''.obs;
+
+  /// Ephemeral in-memory token for incomplete OTP signups (never persisted as authenticated session).
+  String _pendingProfileToken = '';
+
+  bool get isAdmin => userRole.value.toLowerCase() == 'admin';
 
   /// Route & arguments to restore immediately after login/registration/OTP
   /// (e.g. returning to the exact listing the guest clicked in the feed).
@@ -87,7 +102,8 @@ class AuthController extends GetxController {
     'Tétouan': 10,
   };
 
-  /// Persist session reliably in SharedPreferences (Web + Mobile) and SecureStorage (Mobile)
+  /// Persist JWT tokens securely in FlutterSecureStorage on mobile (never plaintext SharedPreferences),
+  /// while keeping non-sensitive profile display fields in SharedPreferences.
   Future<void> _persistSession({
     required String access,
     String? refresh,
@@ -99,9 +115,15 @@ class AuthController extends GetxController {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (access.isNotEmpty) await prefs.setString(_kAccess, access);
-      if (refresh != null && refresh.isNotEmpty) {
-        await prefs.setString(_kRefresh, refresh);
+      if (kIsWeb) {
+        if (access.isNotEmpty) await prefs.setString(_kAccess, access);
+        if (refresh != null && refresh.isNotEmpty) {
+          await prefs.setString(_kRefresh, refresh);
+        }
+      } else {
+        // Never keep raw JWTs in plaintext SharedPreferences on mobile devices
+        await prefs.remove(_kAccess);
+        await prefs.remove(_kRefresh);
       }
       if (id != null && id.isNotEmpty) await prefs.setString(_kUserId, id);
       if (name != null && name.isNotEmpty) {
@@ -172,6 +194,9 @@ class AuthController extends GetxController {
         if (payload['email'] != null) {
           email.value = payload['email'].toString();
         }
+        if (payload['role'] != null) {
+          userRole.value = payload['role'].toString();
+        }
       }
     } catch (e) {
       debugPrint('JWT decode warning: $e');
@@ -184,6 +209,7 @@ class AuthController extends GetxController {
     if (u['photo'] != null) userPhoto.value = u['photo'].toString();
     if (u['email'] != null) email.value = u['email'].toString();
     if (u['whatsappNumber'] != null) phone.value = u['whatsappNumber'].toString();
+    if (u['role'] != null) userRole.value = u['role'].toString();
     if (u['whatsappVerified'] is bool) {
       whatsappVerified.value = u['whatsappVerified'] as bool;
     }
@@ -559,8 +585,16 @@ class AuthController extends GetxController {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         final data = jsonDecode(response.body);
-
         final token = (data['accessToken'] ?? data['tempToken'] ?? '').toString();
+
+        if (data['isNewUser'] == true || data['requiresProfile'] == true) {
+          // Keep temporary onboarding token in memory only so Back navigation cannot bypass profile completion
+          _pendingProfileToken = token;
+          Get.toNamed('/complete-profile');
+          return;
+        }
+
+        _pendingProfileToken = '';
         authToken.value = token;
         if (token.isNotEmpty) _hydrateFromJwt(token);
 
@@ -582,13 +616,9 @@ class AuthController extends GetxController {
           city: selectedCity.value,
         );
 
-        if (data['isNewUser'] == true || data['requiresProfile'] == true) {
-          Get.toNamed('/complete-profile');
-        } else {
-          whatsappVerified.value = true;
-          FcmService.initAndSyncToken();
-          await _navigateAfterAuth();
-        }
+        whatsappVerified.value = true;
+        FcmService.initAndSyncToken();
+        await _navigateAfterAuth();
       } else {
         final error = jsonDecode(response.body);
         errorMessage.value = error['message']?.toString() ?? 'Code invalide';
@@ -614,11 +644,13 @@ class AuthController extends GetxController {
     }
 
     try {
+      final bearer =
+          _pendingProfileToken.isNotEmpty ? _pendingProfileToken : authToken.value;
       final response = await client.post(
         Uri.parse('$apiUrl/auth/complete-profile'),
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${authToken.value}',
+          'Authorization': 'Bearer $bearer',
         },
         body: jsonEncode({
           'displayName': userName.value.trim(),
@@ -627,6 +659,7 @@ class AuthController extends GetxController {
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        _pendingProfileToken = '';
         final data = jsonDecode(response.body);
         await _applyAuthSuccess(data);
       } else {
@@ -657,13 +690,71 @@ class AuthController extends GetxController {
 
     authToken.value = '';
     refreshToken.value = '';
+    _pendingProfileToken = '';
     userId.value = '';
     userName.value = '';
+    userPhoto.value = '';
     email.value = '';
     phone.value = '';
+    userRole.value = 'user';
     whatsappVerified.value = false;
     clearPendingRedirect();
     await _clearSession();
+
+    // Purge user-scoped state across active GetX controllers so a subsequent sign-in never sees stale data
+    try {
+      if (Get.isRegistered<ChatController>()) {
+        final c = Get.find<ChatController>();
+        c.disconnect();
+        c.messages.clear();
+        c.conversations.clear();
+        c.typingUsers.clear();
+      }
+      if (Get.isRegistered<OffersController>()) {
+        final o = Get.find<OffersController>();
+        o.receivedOffers.clear();
+        o.sentOffers.clear();
+      }
+      if (Get.isRegistered<MeetingController>()) {
+        final m = Get.find<MeetingController>();
+        m.myMeetings.clear();
+        m.offerMeetings.clear();
+        m.currentMeeting.value = null;
+      }
+      if (Get.isRegistered<CyclesController>()) {
+        final cy = Get.find<CyclesController>();
+        cy.discoveredCycles.clear();
+        cy.myCycles.clear();
+        cy.activeCycle.value = null;
+      }
+      if (Get.isRegistered<NotificationsController>()) {
+        final n = Get.find<NotificationsController>();
+        n.notifications.clear();
+        n.unreadCount.value = 0;
+      }
+      if (Get.isRegistered<FavoritesController>()) {
+        final f = Get.find<FavoritesController>();
+        f.favoriteIds.clear();
+        f.favoriteListings.clear();
+      }
+      if (Get.isRegistered<WishlistController>()) {
+        final w = Get.find<WishlistController>();
+        w.wishlists.clear();
+        w.recommendations.clear();
+      }
+      if (Get.isRegistered<ReviewsController>()) {
+        Get.find<ReviewsController>().userStats.value = null;
+      }
+      if (Get.isRegistered<ListingsController>()) {
+        final l = Get.find<ListingsController>();
+        l.myListings.clear();
+        l.smartMatches.clear();
+        l.blockedUserIds.clear();
+      }
+    } catch (e) {
+      debugPrint('Cross-controller logout cleanup warning: $e');
+    }
+
     Get.offAllNamed('/feed');
   }
 
@@ -730,26 +821,43 @@ class AuthController extends GetxController {
       String? savedId;
       String? savedCity;
 
-      // 1. Primary: SharedPreferences (reliable on Flutter Web + Mobile)
+      // 1. On mobile, read JWTs primarily from FlutterSecureStorage and migrate/purge any legacy plaintext tokens
       try {
         final prefs = await SharedPreferences.getInstance();
-        token = prefs.getString(_kAccess);
-        rt = prefs.getString(_kRefresh);
         savedName = prefs.getString(_kUserName);
         savedEmail = prefs.getString(_kUserEmail);
         savedPhone = prefs.getString(_kUserPhone);
         savedId = prefs.getString(_kUserId);
         savedCity = prefs.getString(_kUserCity);
-      } catch (_) {}
 
-      // 2. Fallback: FlutterSecureStorage (for users upgrading from previous build on mobile)
-      if ((token == null || token.isEmpty) && !kIsWeb) {
-        try {
+        if (kIsWeb) {
+          token = prefs.getString(_kAccess);
+          rt = prefs.getString(_kRefresh);
+        } else {
           token = await storage.read(key: 'accessToken');
-          rt ??= await storage.read(key: 'refreshToken');
+          rt = await storage.read(key: 'refreshToken');
           savedName ??= await storage.read(key: 'userName');
-        } catch (_) {}
-      }
+
+          final legacyAccess = prefs.getString(_kAccess);
+          final legacyRefresh = prefs.getString(_kRefresh);
+          if ((token == null || token.isEmpty) &&
+              legacyAccess != null &&
+              legacyAccess.isNotEmpty) {
+            token = legacyAccess;
+            await storage.write(key: 'accessToken', value: legacyAccess);
+          }
+          if ((rt == null || rt.isEmpty) &&
+              legacyRefresh != null &&
+              legacyRefresh.isNotEmpty) {
+            rt = legacyRefresh;
+            await storage.write(key: 'refreshToken', value: legacyRefresh);
+          }
+          if (legacyAccess != null || legacyRefresh != null) {
+            await prefs.remove(_kAccess);
+            await prefs.remove(_kRefresh);
+          }
+        }
+      } catch (_) {}
 
       if (rt != null && rt.isNotEmpty) refreshToken.value = rt;
       if (savedName != null && savedName.isNotEmpty) userName.value = savedName;
@@ -763,8 +871,18 @@ class AuthController extends GetxController {
       if (token != null && token.isNotEmpty) {
         authToken.value = token;
         _hydrateFromJwt(token);
-        if (_isJwtExpiringSoon(token) && refreshToken.value.isNotEmpty) {
-          await refreshAccessToken();
+        if (_isJwtExpiringSoon(token)) {
+          final refreshed = refreshToken.value.isNotEmpty
+              ? await refreshAccessToken()
+              : false;
+          if (!refreshed) {
+            // Clear zombie expired session cleanly rather than keeping an invalid bearer token
+            authToken.value = '';
+            refreshToken.value = '';
+            userId.value = '';
+            userRole.value = 'user';
+            await _clearSession();
+          }
         }
       }
     } catch (e) {

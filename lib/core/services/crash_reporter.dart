@@ -5,8 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_constants.dart';
 
-/// Enregistre les erreurs critiques localement (10 dernières) et envoie une
-/// télémétrie non bloquante vers `/health/client-crash` en production.
+/// Captures uncaught Flutter/platform exceptions locally (rolling 10-entry buffer)
+/// and optionally forwards non-blocking crash reports to `POST /health/client-crash`.
 class CrashReporterService {
   CrashReporterService._();
 

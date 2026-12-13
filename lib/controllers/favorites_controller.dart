@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_controller.dart';
 import 'listings_controller.dart';
-import '../core/constants/api_constants.dart';
+import '../core/network/trocly_http.dart';
 
 /// Phase 1.3 — Contrôleur des Favoris (synchronisé PostgreSQL + cache local hors-ligne)
 class FavoritesController extends GetxController {
@@ -13,16 +12,7 @@ class FavoritesController extends GetxController {
   final favoriteListings = <ListingModel>[].obs;
   final isLoading = false.obs;
 
-  String get _apiUrl => ApiConstants.baseUrl;
   AuthController get _auth => Get.find<AuthController>();
-
-  Map<String, String> _headers() {
-    final token = _auth.authToken.value;
-    return {
-      'Content-Type': 'application/json',
-      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-    };
-  }
 
   bool isFavorite(String listingId) => favoriteIds.contains(listingId);
 
@@ -36,10 +26,7 @@ class FavoritesController extends GetxController {
     if (_auth.authToken.value.isEmpty) return;
     isLoading.value = true;
     try {
-      final resp = await http.get(
-        Uri.parse('$_apiUrl/favorites'),
-        headers: _headers(),
-      );
+      final resp = await TroclyHttp.get('/favorites');
       if (resp.statusCode == 200) {
         final List data = jsonDecode(resp.body);
         final parsed = data.map((e) => ListingModel.fromJson(e)).toList();
@@ -78,11 +65,10 @@ class FavoritesController extends GetxController {
     if (_auth.authToken.value.isEmpty) return;
 
     try {
-      final uri = Uri.parse('$_apiUrl/favorites/${item.id}');
       if (exists) {
-        await http.delete(uri, headers: _headers());
+        await TroclyHttp.delete('/favorites/${item.id}');
       } else {
-        await http.post(uri, headers: _headers());
+        await TroclyHttp.post('/favorites/${item.id}');
       }
     } catch (e) {
       debugPrint('toggleFavorite sync error: $e');

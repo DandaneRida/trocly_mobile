@@ -7,7 +7,6 @@ import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 
 class _SafeZoneSpot {
@@ -185,7 +184,34 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
   @override
   void dispose() {
     _customPlaceController.dispose();
+    _mapController.dispose();
     super.dispose();
+  }
+
+  bool _isSlotInPast(int h, int m) {
+    final now = DateTime.now();
+    final candidate = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+      h,
+      m,
+    );
+    return candidate.isBefore(now.add(const Duration(minutes: 15)));
+  }
+
+  void _ensureFutureSlotSelected() {
+    if (!_isSlotInPast(_selectedHour, _selectedMinute)) return;
+    final nextSlot = _slots.firstWhereOrNull((s) => !_isSlotInPast(s[0], s[1]));
+    if (nextSlot != null) {
+      _selectedHour = nextSlot[0];
+      _selectedMinute = nextSlot[1];
+    } else {
+      // No remaining slots today: advance to tomorrow at first slot
+      _selectedDate = DateTime.now().add(const Duration(days: 1));
+      _selectedHour = _slots.first[0];
+      _selectedMinute = _slots.first[1];
+    }
   }
 
   String _formatSlot(int h, int m) =>
@@ -239,7 +265,6 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgOf(context),
-      bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
@@ -301,7 +326,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.accentLight,
+                        color: AppColors.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                             color: AppColors.accent.withValues(alpha: 0.35)),
@@ -547,7 +572,10 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                         lastDate: DateTime.now().add(const Duration(days: 30)),
                       );
                       if (picked != null) {
-                        setState(() => _selectedDate = picked);
+                        setState(() {
+                          _selectedDate = picked;
+                          _ensureFutureSlotSelected();
+                        });
                       }
                     },
                     borderRadius: BorderRadius.circular(18),
@@ -597,35 +625,42 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: _slots.map((s) {
-                      final active =
-                          _selectedHour == s[0] && _selectedMinute == s[1];
+                      final disabled = _isSlotInPast(s[0], s[1]);
+                      final active = !disabled &&
+                          _selectedHour == s[0] &&
+                          _selectedMinute == s[1];
                       return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedHour = s[0];
-                            _selectedMinute = s[1];
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: active
-                                ? AppColors.accent
-                                : AppColors.surfaceOf(context),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: active
-                                ? AppColors.coralShadow
-                                : AppColors.pillShadow,
-                          ),
-                          child: Text(
-                            _formatSlot(s[0], s[1]),
-                            style: AppTypography.sans(
-                              size: 13,
-                              weight: FontWeight.w700,
+                        onTap: disabled
+                            ? null
+                            : () {
+                                setState(() {
+                                  _selectedHour = s[0];
+                                  _selectedMinute = s[1];
+                                });
+                              },
+                        child: Opacity(
+                          opacity: disabled ? 0.38 : 1.0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
                               color: active
-                                  ? Colors.white
-                                  : AppColors.inkOf(context),
+                                  ? AppColors.accent
+                                  : AppColors.surfaceOf(context),
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: active
+                                  ? AppColors.coralShadow
+                                  : AppColors.pillShadow,
+                            ),
+                            child: Text(
+                              _formatSlot(s[0], s[1]),
+                              style: AppTypography.sans(
+                                size: 13,
+                                weight: FontWeight.w700,
+                                color: active
+                                    ? Colors.white
+                                    : AppColors.inkOf(context),
+                              ),
                             ),
                           ),
                         ),
@@ -637,7 +672,7 @@ class _ProposeMeetingScreenState extends State<ProposeMeetingScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.accentLight,
+                      color: AppColors.accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(

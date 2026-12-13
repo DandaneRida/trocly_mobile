@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'auth_controller.dart';
 import 'listings_controller.dart';
-import '../core/constants/api_constants.dart';
 import '../core/i18n/app_translations.dart';
+import '../core/network/trocly_http.dart';
 
 class WishlistItemModel {
   final String id;
@@ -55,13 +54,6 @@ class WishlistController extends GetxController {
   final errorMessage = ''.obs;
 
   AuthController get _auth => Get.find<AuthController>();
-  String get _apiUrl => ApiConstants.baseUrl;
-
-  Map<String, String> _headers() => {
-        'Content-Type': 'application/json',
-        if (_auth.authToken.value.isNotEmpty)
-          'Authorization': 'Bearer ${_auth.authToken.value}',
-      };
 
   Future<void> loadAll() async {
     if (_auth.authToken.value.isEmpty) return;
@@ -76,10 +68,7 @@ class WishlistController extends GetxController {
   Future<void> fetchMyWishlists() async {
     if (_auth.authToken.value.isEmpty) return;
     try {
-      final res = await http.get(
-        Uri.parse('$_apiUrl/wishlists/me'),
-        headers: _headers(),
-      );
+      final res = await TroclyHttp.get('/wishlists/me');
       if (res.statusCode == 200) {
         final List data = jsonDecode(res.body);
         wishlists.value = data.map((e) => WishlistItemModel.fromJson(e)).toList();
@@ -92,10 +81,7 @@ class WishlistController extends GetxController {
   Future<void> fetchRecommendations() async {
     if (_auth.authToken.value.isEmpty) return;
     try {
-      final res = await http.get(
-        Uri.parse('$_apiUrl/wishlists/recommendations?limit=12'),
-        headers: _headers(),
-      );
+      final res = await TroclyHttp.get('/wishlists/recommendations?limit=12');
       if (res.statusCode == 200) {
         final List data = jsonDecode(res.body);
         recommendations.value = data.map((e) => ListingModel.fromJson(e)).toList();
@@ -113,14 +99,13 @@ class WishlistController extends GetxController {
     isSaving.value = true;
     errorMessage.value = '';
     try {
-      final res = await http.post(
-        Uri.parse('$_apiUrl/wishlists'),
-        headers: _headers(),
-        body: jsonEncode({
+      final res = await TroclyHttp.post(
+        '/wishlists',
+        body: {
           'title': title.trim(),
           if (category != null && category.isNotEmpty) 'category': category,
           'priority': priority,
-        }),
+        },
       );
       if (res.statusCode == 200 || res.statusCode == 201) {
         await loadAll();
@@ -145,10 +130,7 @@ class WishlistController extends GetxController {
 
   Future<void> deleteWishlist(String id) async {
     try {
-      final res = await http.delete(
-        Uri.parse('$_apiUrl/wishlists/$id'),
-        headers: _headers(),
-      );
+      final res = await TroclyHttp.delete('/wishlists/${Uri.encodeComponent(id)}');
       if (res.statusCode == 200) {
         wishlists.removeWhere((w) => w.id == id);
         await fetchRecommendations();

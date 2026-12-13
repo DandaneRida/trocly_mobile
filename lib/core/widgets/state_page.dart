@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../i18n/app_translations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'primary_button.dart';
@@ -48,41 +49,57 @@ class StatePage extends StatelessWidget {
 
   String _title() {
     if (customTitle != null) return customTitle!;
+    final isAr = ArabicContentHelper.isArabic;
     switch (type) {
       case StatePageType.offline:
-        return 'Aucune connexion internet';
+        return isAr ? 'لا يوجد اتصال بالإنترنت' : 'Aucune connexion internet';
       case StatePageType.emptyCity:
-        return 'Rien dans cette ville pour l\'instant';
+        return isAr
+            ? 'لا توجد إعلانات في هذه المدينة حالياً'
+            : 'Rien dans cette ville pour l\'instant';
       case StatePageType.emptyResults:
-        return 'Aucun résultat';
+        return isAr ? 'لا توجد نتائج' : 'Aucun résultat';
       case StatePageType.offerExpired:
-        return 'Cette offre a expiré';
+        return isAr ? 'انتهت صلاحية هذا العرض' : 'Cette offre a expiré';
       case StatePageType.meetingExpired:
-        return 'Rendez-vous expiré';
+        return isAr ? 'انتهت صلاحية الموعد' : 'Rendez-vous expiré';
       case StatePageType.qrFailed:
-        return 'Échec du scan';
+        return isAr ? 'فشل مسح الرمز' : 'Échec du scan';
       case StatePageType.loading:
-        return 'Chargement…';
+        return isAr ? 'جارٍ التحميل…' : 'Chargement…';
     }
   }
 
   String _message() {
     if (customMessage != null) return customMessage!;
+    final isAr = ArabicContentHelper.isArabic;
     switch (type) {
       case StatePageType.offline:
-        return 'Vérifiez votre connexion et réessayez.';
+        return isAr
+            ? 'تحقق من اتصالك بالشبكة وأعد المحاولة.'
+            : 'Vérifiez votre connexion et réessayez.';
       case StatePageType.emptyCity:
-        return 'Publiez le premier objet ou changez de ville pour élargir la recherche.';
+        return isAr
+            ? 'كن أول من ينشر غرضاً أو غيّر المدينة لتوسيع البحث.'
+            : 'Publiez le premier objet ou changez de ville pour élargir la recherche.';
       case StatePageType.emptyResults:
-        return 'Essayez d\'assouplir vos filtres ou de chercher un autre terme.';
+        return isAr
+            ? 'جرّب تخفيف الفلاتر أو البحث بكلمة أخرى.'
+            : 'Essayez d\'assouplir vos filtres ou de chercher un autre terme.';
       case StatePageType.offerExpired:
-        return 'Le délai de réponse est dépassé. Vous pouvez soumettre une nouvelle proposition.';
+        return isAr
+            ? 'انقضت مهلة الرد. يمكنك تقديم عرض جديد.'
+            : 'Le délai de réponse est dépassé. Vous pouvez soumettre une nouvelle proposition.';
       case StatePageType.meetingExpired:
-        return 'Le créneau est dépassé de plus de 2 heures sans double scan.';
+        return isAr
+            ? 'تجاوز الموعد أكثر من ساعتين دون مسح مزدوج.'
+            : 'Le créneau est dépassé de plus de 2 heures sans double scan.';
       case StatePageType.qrFailed:
-        return 'Le code scanné n\'a pas pu être validé. Réessayez face au code de l\'autre participant.';
+        return isAr
+            ? 'تعذّر التحقق من الرمز الممسوح. أعد المحاولة أمام رمز الطرف الآخر.'
+            : 'Le code scanné n\'a pas pu être validé. Réessayez face au code de l\'autre participant.';
       case StatePageType.loading:
-        return 'Récupération des données en cours.';
+        return isAr ? 'جارٍ استرجاع البيانات.' : 'Récupération des données en cours.';
     }
   }
 

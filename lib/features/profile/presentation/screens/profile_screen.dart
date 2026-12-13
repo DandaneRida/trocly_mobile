@@ -497,12 +497,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : 'Confidentialité & Conditions',
                 onTap: () => Get.toNamed(AppRouter.legal),
               ),
-              const SizedBox(height: 10),
-              _menuCardTile(
-                icon: Icons.admin_panel_settings_outlined,
-                title: 'admin_panel'.tr,
-                onTap: () => Get.toNamed('/admin'),
-              ),
+              if (_auth.isAdmin) ...[
+                const SizedBox(height: 10),
+                _menuCardTile(
+                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'admin_panel'.tr,
+                  onTap: () => Get.toNamed('/admin'),
+                ),
+              ],
               const SizedBox(height: 10),
               _menuCardTile(
                 icon: Icons.logout_rounded,

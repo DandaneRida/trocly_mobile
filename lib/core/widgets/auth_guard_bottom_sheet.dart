@@ -34,7 +34,7 @@ class AuthGuardBottomSheet extends StatelessWidget {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       builder: (ctx) => AuthGuardBottomSheet(
         customTitle: customTitle,
         customSubtitle: customSubtitle,
@@ -94,7 +94,7 @@ class AuthGuardBottomSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTypography.sans(
                 size: 13,
-                color: AppColors.textSecondary,
+                color: AppColors.subTextOf(context),
                 height: 1.45,
               ),
             ),
@@ -154,7 +154,7 @@ class AuthGuardBottomSheet extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 isAr ? 'لاحقاً' : 'Plus tard',
-                style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+                style: AppTypography.sans(size: 13, color: AppColors.subTextOf(context)),
               ),
             ),
           ],

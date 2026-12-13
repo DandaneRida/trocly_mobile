@@ -32,11 +32,11 @@ jobs:
       - name: Static Analysis
         run: flutter analyze --no-fatal-infos
 
-      - name: Run Unit & Widget Tests
-        run: flutter test test/trocly_test.dart
+      - name: Run All Unit & Widget Tests
+        run: flutter test
 
       - name: Build Release APK (connected to Live Cloud API)
-        run: flutter build apk --release --dart-define=API_URL=https://teriyaki-functional-whale.abasthan.app
+        run: flutter build apk --release --dart-define=API_URL=https://troclyapi-production.up.railway.app
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
