@@ -8,7 +8,17 @@ import 'package:google_sign_in/google_sign_in.dart';
 const String kGoogleClientId = String.fromEnvironment(
   'GOOGLE_CLIENT_ID',
   defaultValue:
-      '789135336452-e4o96rkgb81n734ef0fv08a1fsa078i2.apps.googleusercontent.com',
+      '757080878174-ghspp1pio70ra3b6nnqfptggheq9sh5m.apps.googleusercontent.com',
+);
+
+/// Google OAuth Web client ID (`client_type: 3`) inside the Firebase Android
+/// project `trocly-35030` (`google-services.json`), used as `serverClientId` on
+/// native mobile so Google Sign-In issues an ID token matching Android SHA-1.
+/// Override at build time with: --dart-define=GOOGLE_ANDROID_SERVER_CLIENT_ID=...
+const String kGoogleAndroidServerClientId = String.fromEnvironment(
+  'GOOGLE_ANDROID_SERVER_CLIENT_ID',
+  defaultValue:
+      '757080878174-ghspp1pio70ra3b6nnqfptggheq9sh5m.apps.googleusercontent.com',
 );
 
 class GoogleAuthResult {
@@ -49,7 +59,7 @@ class RealGoogleAuthGateway implements GoogleAuthGateway {
     return _initFuture ??= GoogleSignIn.instance
         .initialize(
           clientId: kIsWeb ? kGoogleClientId : null,
-          serverClientId: kIsWeb ? null : kGoogleClientId,
+          serverClientId: kIsWeb ? null : kGoogleAndroidServerClientId,
         )
         .catchError((Object err, StackTrace st) {
           _initFuture = null;

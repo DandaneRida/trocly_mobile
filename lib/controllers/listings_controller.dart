@@ -195,6 +195,7 @@ class ListingsController extends GetxController {
   var conditions = <String>[].obs;
   var cities = <CityModel>[].obs;
   var errorMessage = ''.obs;
+  final isShowingCachedFeed = false.obs;
 
   final client = http.Client();
 
@@ -213,6 +214,7 @@ class ListingsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _restoreCachedFeed();
     fetchCities();
     fetchCategories();
     fetchConditions();
@@ -384,6 +386,7 @@ class ListingsController extends GetxController {
             .toList();
         if (page == 1) {
           listings.value = parsed;
+          isShowingCachedFeed.value = false;
           if (search == null && condition == null && (category == null || category == 'Tous')) {
             try {
               final prefs = await SharedPreferences.getInstance();
@@ -418,11 +421,15 @@ class ListingsController extends GetxController {
       final raw = prefs.getString('trocly_cached_feed');
       if (raw != null && raw.isNotEmpty) {
         final List decoded = jsonDecode(raw);
-        listings.value = decoded
+        final restored = decoded
             .whereType<Map>()
             .map((e) => ListingModel.fromJson(Map<String, dynamic>.from(e)))
             .where((l) => !blockedUserIds.contains(l.userId))
             .toList();
+        if (restored.isNotEmpty) {
+          listings.value = restored;
+          isShowingCachedFeed.value = true;
+        }
       }
     } catch (_) {}
   }

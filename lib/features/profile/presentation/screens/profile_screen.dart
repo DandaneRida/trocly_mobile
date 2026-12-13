@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/favorites_controller.dart';
 import '../../../../controllers/listings_controller.dart';
@@ -10,6 +12,7 @@ import '../../../../controllers/reviews_controller.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/referral_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/state_page.dart';
@@ -465,6 +468,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   );
                 }),
+              _menuCardTile(
+                icon: Icons.card_giftcard_outlined,
+                title: ArabicContentHelper.isArabic
+                    ? 'ادعُ صديقاً (شارة الرائد)'
+                    : 'Inviter un ami (Badge Pionnier)',
+                onTap: () => _showReferralSheet(
+                  context,
+                  _auth.userId.value.isNotEmpty
+                      ? _auth.userId.value
+                      : _auth.userName.value,
+                ),
+              ),
+              const SizedBox(height: 10),
               _menuCardTile(
                 icon: Icons.workspace_premium_rounded,
                 title: ArabicContentHelper.isArabic
@@ -939,6 +955,118 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  void _showReferralSheet(BuildContext context, String userSeed) {
+    final isAr = ArabicContentHelper.isArabic;
+    final code = ReferralService.codeForUser(userSeed);
+    final url = ReferralService.inviteUrl(code);
+    final message = ReferralService.shareMessage(code: code, isArabic: isAr);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.lineOf(ctx),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              isAr ? 'ادعُ صديقاً إلى تروكلي' : 'Inviter un ami sur Trocly',
+              style: AppTypography.sans(
+                size: 18,
+                weight: FontWeight.w800,
+                color: AppColors.inkOf(ctx),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isAr
+                  ? 'شارك رابطك على واتساب واحصل على شارة الرائد ونقاط ثقة إضافية بعد أول مقايضة لصديقك.'
+                  : 'Partagez votre code sur WhatsApp et débloquez le badge Pionnier + un bonus de confiance dès le 1er troc validé de votre filleul.',
+              style: AppTypography.sans(
+                size: 13,
+                color: AppColors.subTextOf(ctx),
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.bgOf(ctx),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.lineOf(ctx)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          code,
+                          style: AppTypography.sans(
+                            size: 18,
+                            weight: FontWeight.w800,
+                            color: AppColors.accentTextOf(ctx),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          url,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.sans(
+                            size: 11,
+                            color: AppColors.subTextOf(ctx),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy_rounded),
+                    tooltip: isAr ? 'نسخ الرمز' : 'Copier le code',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: code));
+                      Get.snackbar(
+                        isAr ? 'تم النسخ' : 'Copié',
+                        isAr
+                            ? 'تم نسخ رمز الدعوة $code'
+                            : 'Code $code copié dans le presse-papiers',
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: isAr ? 'مشاركة الدعوة' : 'Partager mon invitation',
+              onPressed: () {
+                Share.share(message);
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

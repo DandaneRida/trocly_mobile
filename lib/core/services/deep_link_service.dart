@@ -3,7 +3,9 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../controllers/auth_controller.dart';
+import '../i18n/app_translations.dart';
 import '../router/app_router.dart';
+import 'referral_service.dart';
 
 /// Deep-link router for custom scheme (`trocly://...`) and universal links (`https://trocly.ma/...`).
 ///
@@ -49,7 +51,31 @@ class DeepLinkService {
   }
 
   static void _handleUri(Uri uri) {
+    final refParam = uri.queryParameters['ref']?.trim();
+    if (refParam != null && refParam.isNotEmpty) {
+      ReferralService.savePendingReferral(refParam);
+      Get.snackbar(
+        ArabicContentHelper.isArabic ? 'دعوة تروكلي' : 'Invitation Trocly',
+        ArabicContentHelper.isArabic
+            ? 'تم حفظ رمز الدعوة $refParam'
+            : 'Code d’invitation $refParam enregistré !',
+      );
+      return;
+    }
+
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    // trocly://invite/<code> -> host == 'invite', segments == ['<code>']
+    if (uri.host == 'invite' && segments.isNotEmpty) {
+      final code = segments.first;
+      ReferralService.savePendingReferral(code);
+      Get.snackbar(
+        ArabicContentHelper.isArabic ? 'دعوة تروكلي' : 'Invitation Trocly',
+        ArabicContentHelper.isArabic
+            ? 'تم حفظ رمز الدعوة $code'
+            : 'Code d’invitation $code enregistré !',
+      );
+      return;
+    }
     // trocly://listing/<id> -> host == 'listing', segments == ['<id>']
     if (uri.host == 'listing' && segments.isNotEmpty) {
       final id = segments.first.trim();

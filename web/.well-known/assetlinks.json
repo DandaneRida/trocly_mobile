@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ensam.trocly",
+      "sha256_cert_fingerprints": [
+        "4D:B6:55:42:0B:3F:06:C7:1B:91:E4:55:6C:60:5F:9B:7B:A2:F2:E5:B9:EF:28:FE:87:81:2D:0C:AF:BE:F0:99"
+      ]
+    }
+  }
+]
