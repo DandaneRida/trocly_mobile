@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/services/crash_reporter.dart';
+import 'package:trocly_mobile/core/services/referral_service.dart';
 import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
@@ -255,5 +256,17 @@ void main() {
     expect(stored, isNotEmpty);
     expect(stored.first['message'], contains('Bad state: boom'));
     expect(stored.first['route'], '/feed');
+  });
+
+  test('ReferralService generates deterministic code and persists pending invite', () async {
+    SharedPreferences.setMockInitialValues({});
+    final code = ReferralService.codeForUser('user-abc-123');
+    expect(code, 'TRC-USERAB');
+    expect(ReferralService.inviteUrl(code), contains('ref=TRC-USERAB'));
+    expect(ReferralService.shareMessage(code: code, isArabic: false), contains(code));
+    expect(ReferralService.shareMessage(code: code, isArabic: true), contains(code));
+
+    await ReferralService.savePendingReferral('trc-friend1');
+    expect(await ReferralService.getPendingReferral(), 'TRC-FRIEND1');
   });
 }
