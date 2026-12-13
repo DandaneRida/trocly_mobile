@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'auth_controller.dart';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 
 class ReviewModel {
   final String id;
@@ -109,19 +110,29 @@ class ReviewsController extends GetxController {
       );
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         Get.snackbar(
-          'Avis publié',
-          'Merci ! Il sera visible dès que votre partenaire aura aussi noté (ou sous 7 jours).',
+          ArabicContentHelper.msg('Avis publié', 'تم نشر التقييم'),
+          ArabicContentHelper.msg(
+            'Merci ! Il sera visible dès que votre partenaire aura aussi noté (ou sous 7 jours).',
+            'شكراً! سيظهر التقييم فور تقييم الطرف الآخر أو بعد 7 أيام.',
+          ),
         );
         return true;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'Envoi impossible';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg('Envoi impossible', 'تعذر الإرسال');
+        Get.snackbar('error'.tr, errorMessage.value);
         return false;
       }
     } catch (e) {
       errorMessage.value = e.toString();
-      Get.snackbar('Erreur réseau', 'Impossible d\'envoyer votre avis.');
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        ArabicContentHelper.msg(
+          'Impossible d\'envoyer votre avis.',
+          'تعذر إرسال تقييمك.',
+        ),
+      );
       return false;
     } finally {
       isLoading.value = false;

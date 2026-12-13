@@ -658,7 +658,7 @@ class ListingsController extends GetxController {
       }
     } catch (e) {
       Get.snackbar(
-        'Erreur réseau',
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
         e.toString(),
         backgroundColor: Colors.red,
         colorText: Colors.white,
@@ -703,17 +703,30 @@ class ListingsController extends GetxController {
       );
 
       if (response.statusCode == 200) {
-        Get.snackbar('Succès', 'Statut de l\'annonce mis à jour ($newStatus)');
+        Get.snackbar(
+          ArabicContentHelper.msg('Succès', 'تم بنجاح'),
+          ArabicContentHelper.msg(
+            'Statut de l\'annonce mis à jour ($newStatus)',
+            'تم تحديث حالة الإعلان ($newStatus)',
+          ),
+        );
         await fetchMyListings();
         await fetchListings();
         return true;
       } else {
         final err = jsonDecode(response.body);
-        Get.snackbar('Erreur', err['message'] ?? 'Action impossible');
+        Get.snackbar(
+          'error'.tr,
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('Action impossible', 'تعذر تنفيذ العملية'),
+        );
         return false;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return false;
     }
   }
@@ -765,14 +778,20 @@ class ListingsController extends GetxController {
         return true;
       } else {
         final err = jsonDecode(response.body);
-        errorMessage.value =
-            err['message']?.toString() ?? 'Modification impossible';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg(
+              'Modification impossible',
+              'تعذر التعديل',
+            );
+        Get.snackbar('error'.tr, errorMessage.value);
         return false;
       }
     } catch (e) {
       errorMessage.value = e.toString();
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return false;
     } finally {
       isLoading.value = false;
@@ -837,17 +856,30 @@ class ListingsController extends GetxController {
       );
 
       if (response.statusCode == 200) {
-        Get.snackbar('Succès', 'Annonce supprimée avec succès');
+        Get.snackbar(
+          ArabicContentHelper.msg('Succès', 'تم بنجاح'),
+          ArabicContentHelper.msg(
+            'Annonce supprimée avec succès',
+            'تم حذف الإعلان بنجاح',
+          ),
+        );
         await fetchMyListings();
         await fetchListings();
         return true;
       } else {
         final err = jsonDecode(response.body);
-        Get.snackbar('Erreur', err['message'] ?? 'Suppression impossible');
+        Get.snackbar(
+          'error'.tr,
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('Suppression impossible', 'تعذر الحذف'),
+        );
         return false;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return false;
     }
   }

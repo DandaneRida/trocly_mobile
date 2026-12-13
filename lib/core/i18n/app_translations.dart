@@ -40,6 +40,8 @@ class ArabicContentHelper {
     return false;
   }
 
+  static String msg(String fr, String ar) => isArabic ? ar : fr;
+
   static const Map<String, String> _cityMap = {
     'Meknès': 'مكناس',
     'Meknes': 'مكناس',

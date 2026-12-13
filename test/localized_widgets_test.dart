@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
+import 'package:trocly_mobile/core/services/crash_reporter.dart';
+import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
 import 'package:trocly_mobile/core/widgets/trocly_brand_header.dart';
@@ -11,6 +14,7 @@ import 'package:trocly_mobile/core/widgets/profile_verification_status.dart';
 import 'package:trocly_mobile/core/widgets/trust_score_explanation_button.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/onboarding_screen.dart';
 import 'package:trocly_mobile/features/offers/presentation/widgets/chat_quick_replies_bar.dart';
+import 'package:trocly_mobile/features/profile/presentation/screens/legal_screen.dart';
 
 Widget _localizedApp(Widget child, {Locale locale = const Locale('fr', 'MA')}) {
   return GetMaterialApp(
@@ -208,5 +212,48 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  test('WCAG AA 4.5:1 contrast ratio holds for light and dark text palettes', () {
+    expect(AppColors.contrastRatio(AppColors.ink, AppColors.paper), greaterThanOrEqualTo(4.5));
+    expect(AppColors.contrastRatio(AppColors.textSecondary, AppColors.paper), greaterThanOrEqualTo(4.5));
+    expect(AppColors.contrastRatio(AppColors.accentTextLight, AppColors.paper), greaterThanOrEqualTo(4.5));
+    expect(AppColors.contrastRatio(const Color(0xFFFAF5F0), const Color(0xFF141210)), greaterThanOrEqualTo(4.5));
+    expect(AppColors.contrastRatio(const Color(0xFFBDB3AC), const Color(0xFF1F1B18)), greaterThanOrEqualTo(4.5));
+    expect(AppColors.contrastRatio(AppColors.accent, const Color(0xFF1F1B18)), greaterThanOrEqualTo(4.5));
+  });
+
+  testWidgets('LegalScreen renders bilingual privacy and terms in French and Arabic', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        Theme(
+          data: AppTheme.dark,
+          child: const LegalScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1. Principe du troc sans prix fixe'), findsOneWidget);
+
+    Get.updateLocale(const Locale('ar', 'MA'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. مبدأ المقايضة بدون أسعار ثابتة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('CrashReporterService stores recent crash reports locally without network timers', () async {
+    SharedPreferences.setMockInitialValues({});
+    await CrashReporterService.report(
+      StateError('boom'),
+      StackTrace.current,
+      context: '/feed',
+      sendRemote: false,
+    );
+    final stored = await CrashReporterService.getStoredCrashes();
+    expect(stored, isNotEmpty);
+    expect(stored.first['message'], contains('Bad state: boom'));
+    expect(stored.first['route'], '/feed');
   });
 }

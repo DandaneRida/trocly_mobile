@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         leading: IconButton(
@@ -144,9 +144,9 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: AppColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line),
+                  border: Border.all(color: AppColors.lineOf(context)),
                 ),
                 child: Row(
                   children: [
@@ -335,9 +335,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.line),
+                        border: Border.all(color: AppColors.lineOf(context)),
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -368,9 +368,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.line),
+                    border: Border.all(color: AppColors.lineOf(context)),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
@@ -455,7 +455,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

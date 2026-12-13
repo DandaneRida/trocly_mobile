@@ -476,7 +476,7 @@ class _SearchScreenState extends State<SearchScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.94),
+              color: AppColors.surfaceOf(context).withValues(alpha: 0.94),
               borderRadius: BorderRadius.circular(18),
               boxShadow: AppColors.cardShadow,
             ),
@@ -514,7 +514,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -553,7 +553,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     const SizedBox(height: 3),
                     Text(
                       '${item.localizedCategory} · $zoneLabel${km > 0 ? ' · ~${km.toStringAsFixed(1)} km' : ''}',
-                      style: AppTypography.sans(size: 12, color: AppColors.textSecondary),
+                      style: AppTypography.sans(
+                          size: 12, color: AppColors.subTextOf(context)),
                     ),
                     const SizedBox(height: 8),
                     ElevatedButton(
@@ -586,46 +587,49 @@ class _SearchScreenState extends State<SearchScreen> {
     required ValueChanged<T?> onChanged,
   }) {
     final active = value != null && value != 'Tous' && value != 'Toutes';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: active ? AppColors.accent : AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: active ? AppColors.coralShadow : AppColors.pillShadow,
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          hint: Text(
-            hint,
-            style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
-          ),
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 16,
-            color: active ? Colors.white : AppColors.textSecondary,
-          ),
-          dropdownColor: AppColors.surface,
-          style: AppTypography.sans(
-            size: 12.5,
-            weight: FontWeight.w500,
-            color: AppColors.ink,
-          ),
-          selectedItemBuilder: (ctx) => items
-              .map((item) => Align(
-                    alignment: Alignment.centerLeft,
-                    child: DefaultTextStyle(
-                      style: AppTypography.sans(
-                        size: 12.5,
-                        weight: FontWeight.w500,
-                        color: active ? Colors.white : AppColors.ink,
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: active ? AppColors.accent : AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: active ? AppColors.coralShadow : AppColors.pillShadow,
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            hint: Text(
+              hint,
+              style: AppTypography.sans(
+                  size: 12.5, color: AppColors.subTextOf(context)),
+            ),
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: active ? Colors.white : AppColors.subTextOf(context),
+            ),
+            dropdownColor: AppColors.surfaceOf(context),
+            style: AppTypography.sans(
+              size: 12.5,
+              weight: FontWeight.w500,
+              color: AppColors.inkOf(context),
+            ),
+            selectedItemBuilder: (ctx) => items
+                .map((item) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: DefaultTextStyle(
+                        style: AppTypography.sans(
+                          size: 12.5,
+                          weight: FontWeight.w500,
+                          color: active ? Colors.white : AppColors.inkOf(ctx),
+                        ),
+                        child: item.child,
                       ),
-                      child: item.child,
-                    ),
-                  ))
-              .toList(),
-          items: items,
-          onChanged: onChanged,
+                    ))
+                .toList(),
+            items: items,
+            onChanged: onChanged,
+          ),
         ),
       ),
     );

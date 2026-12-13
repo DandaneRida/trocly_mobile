@@ -68,7 +68,7 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         leading: IconButton(
@@ -103,7 +103,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       child: Text(
                         '${'otp_sent_to'.tr} ${_authController.phone.value}',
                         style: AppTypography.sans(
-                            size: 13.5, color: AppColors.textSecondary),
+                            size: 13.5, color: AppColors.subTextOf(context)),
                       ),
                     ),
                     GestureDetector(

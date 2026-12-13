@@ -66,7 +66,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
   Widget build(BuildContext context) {
     final isAr = ArabicContentHelper.isArabic;
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         leading: IconButton(
@@ -87,7 +87,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: AppColors.cardShadow,
               ),
@@ -135,9 +135,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
-                            color: AppColors.paper,
+                            color: AppColors.bgOf(context),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.line),
+                            border: Border.all(color: AppColors.lineOf(context)),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
@@ -168,12 +168,12 @@ class _WishlistScreenState extends State<WishlistScreen> {
                           style: AppTypography.sans(
                             size: 12,
                             weight: FontWeight.w600,
-                            color: _priority == 3 ? Colors.white : AppColors.ink,
+                            color: _priority == 3 ? Colors.white : AppColors.inkOf(context),
                           ),
                         ),
                         selected: _priority == 3,
                         selectedColor: AppColors.accent,
-                        backgroundColor: AppColors.paper,
+                        backgroundColor: AppColors.bgOf(context),
                         onSelected: (sel) =>
                             setState(() => _priority = sel ? 3 : 2),
                       ),
@@ -214,13 +214,15 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
                         decoration: BoxDecoration(
                           color: w.priority >= 3
-                              ? AppColors.accentLight
-                              : AppColors.surface,
+                              ? (AppColors.isDark(context)
+                                  ? AppColors.accent.withValues(alpha: 0.22)
+                                  : AppColors.accentLight)
+                              : AppColors.surfaceOf(context),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: w.priority >= 3
                                 ? AppColors.accent
-                                : AppColors.line,
+                                : AppColors.lineOf(context),
                           ),
                         ),
                         child: Row(
@@ -236,14 +238,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
                               style: AppTypography.sans(
                                 size: 12.5,
                                 weight: FontWeight.w600,
-                                color: AppColors.ink,
+                                color: AppColors.inkOf(context),
                               ),
                             ),
                             const SizedBox(width: 6),
                             GestureDetector(
                               onTap: () => _ctrl.deleteWishlist(w.id),
-                              child: const Icon(Icons.close_rounded,
-                                  size: 15, color: AppColors.textSecondary),
+                              child: Icon(Icons.close_rounded,
+                                  size: 15, color: AppColors.subTextOf(context)),
                             ),
                           ],
                         ),

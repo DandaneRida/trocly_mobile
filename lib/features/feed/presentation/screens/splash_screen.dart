@@ -13,7 +13,7 @@ class SplashScreen extends StatelessWidget {
     final auth = Get.find<AuthController>();
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
@@ -77,7 +77,7 @@ class SplashScreen extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface
+                                  color: AppColors.surfaceOf(context)
                                       .withValues(alpha: 0.94),
                                   borderRadius: BorderRadius.circular(20),
                                   boxShadow: AppColors.pillShadow,
@@ -104,7 +104,7 @@ class SplashScreen extends StatelessWidget {
                                       style: AppTypography.sans(
                                         size: 12,
                                         weight: FontWeight.w700,
-                                        color: AppColors.ink,
+                                        color: AppColors.inkOf(context),
                                       ),
                                     ),
                                   ],
@@ -124,7 +124,7 @@ class SplashScreen extends StatelessWidget {
                           'Proposez un ou plusieurs objets près de chez vous, discutez en direct et validez la rencontre par double scan QR.',
                           style: AppTypography.sans(
                             size: 13.5,
-                            color: AppColors.textSecondary,
+                            color: AppColors.subTextOf(context),
                             height: 1.5,
                           ),
                         ),
@@ -199,7 +199,7 @@ class _FeatureCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(18),
         boxShadow: AppColors.cardShadow,
       ),
@@ -228,7 +228,7 @@ class _FeatureCard extends StatelessWidget {
                   subtitle,
                   style: AppTypography.sans(
                     size: 12,
-                    color: AppColors.textSecondary,
+                    color: AppColors.subTextOf(context),
                   ),
                 ),
               ],

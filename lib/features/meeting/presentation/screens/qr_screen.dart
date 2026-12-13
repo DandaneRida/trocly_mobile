@@ -1,14 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/constants/api_constants.dart';
+import '../widgets/verify_certificate_dialog.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/chat_controller.dart';
 import '../../../../controllers/meeting_controller.dart';
@@ -308,7 +306,7 @@ class _QrScreenState extends State<QrScreen> {
           IconButton(
             icon: const Icon(Icons.verified_user_outlined, size: 21),
             tooltip: 'qr_verify_cert_title'.tr,
-            onPressed: _showVerifyCertDialog,
+            onPressed: () => showVerifyCertificateDialog(context),
           ),
         ],
       ),
@@ -969,90 +967,6 @@ class _QrScreenState extends State<QrScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Future<void> _showVerifyCertDialog() async {
-    final isAr = ArabicContentHelper.isArabic;
-    final ctrl = TextEditingController();
-    String? resultText;
-    bool checking = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text(isAr ? 'التحقق من الشهادة' : 'Vérifier un certificat'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: ctrl,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  hintText: 'Ex: TRC-A1B2C3',
-                  labelText: isAr ? 'رقم الشهادة' : 'Référence du certificat',
-                ),
-              ),
-              if (resultText != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  resultText!,
-                  style: AppTypography.sans(size: 12.5, weight: FontWeight.w600),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(isAr ? 'إغلاق' : 'Fermer'),
-            ),
-            ElevatedButton(
-              onPressed: checking
-                  ? null
-                  : () async {
-                      final ref = ctrl.text.trim();
-                      if (ref.isEmpty) return;
-                      setModalState(() => checking = true);
-                      try {
-                        final res = await http.get(
-                          Uri.parse('${ApiConstants.baseUrl}/meetings/verify/$ref'),
-                        );
-                        final data = jsonDecode(res.body);
-                        if (res.statusCode == 200 && data['verified'] == true) {
-                          setModalState(() {
-                            resultText = isAr
-                                ? 'صالح: ${data['participants'] ?? ''} (${data['location'] ?? 'مكان آمن'})'
-                                : 'Valide : ${data['participants'] ?? ''} (${data['location'] ?? 'Lieu sûr'})';
-                            checking = false;
-                          });
-                        } else {
-                          setModalState(() {
-                            resultText = isAr
-                                ? 'الشهادة غير موجودة أو غير مصادق عليها.'
-                                : 'Certificat introuvable ou non validé.';
-                            checking = false;
-                          });
-                        }
-                      } catch (_) {
-                        setModalState(() {
-                          resultText = isAr
-                              ? 'خطأ في الشبكة أثناء التحقق.'
-                              : 'Erreur réseau lors de la vérification.';
-                          checking = false;
-                        });
-                      }
-                    },
-              child: Text(
-                checking
-                    ? (isAr ? 'جاري التحقق…' : 'Vérification…')
-                    : (isAr ? 'تحقق' : 'Vérifier'),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

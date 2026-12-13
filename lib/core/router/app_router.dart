@@ -24,6 +24,7 @@ import '../../features/profile/presentation/screens/report_screen.dart';
 import '../../features/profile/presentation/screens/favorites_screen.dart';
 import '../../features/profile/presentation/screens/wishlist_screen.dart';
 import '../../features/profile/presentation/screens/admin_moderation_screen.dart';
+import '../../features/profile/presentation/screens/legal_screen.dart';
 
 class AppRouter {
   static const String splash = '/';
@@ -57,6 +58,7 @@ class AppRouter {
   static const String favorites = '/favorites';
   static const String wishlist = '/wishlist';
   static const String admin = '/admin';
+  static const String legal = '/legal';
 
   static final List<GetPage> routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
@@ -90,5 +92,6 @@ class AppRouter {
     GetPage(name: favorites, page: () => const FavoritesScreen()),
     GetPage(name: wishlist, page: () => const WishlistScreen()),
     GetPage(name: admin, page: () => const AdminModerationScreen()),
+    GetPage(name: legal, page: () => const LegalScreen()),
   ];
 }

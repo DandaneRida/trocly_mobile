@@ -420,8 +420,9 @@ class CyclesController extends GetxController {
       } else {
         final err = jsonDecode(resp.body);
         Get.snackbar(
-          'Erreur QR',
-          err['message']?.toString() ?? 'QR code invalide',
+          ArabicContentHelper.msg('Erreur QR', 'خطأ في رمز QR'),
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('QR code invalide', 'رمز QR غير صالح'),
           backgroundColor: Get.theme.colorScheme.error,
           colorText: Get.theme.colorScheme.onError,
         );

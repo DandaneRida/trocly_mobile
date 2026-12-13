@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 
 String get apiUrl => ApiConstants.baseUrl;
 
@@ -35,14 +36,30 @@ class ReportController extends GetxController {
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        Get.snackbar('Success', 'Report submitted. Thank you!');
+        Get.snackbar(
+          ArabicContentHelper.msg('Succès', 'تم بنجاح'),
+          ArabicContentHelper.msg(
+            'Signalement envoyé. Merci !',
+            'تم إرسال البلاغ بنجاح. شكراً لك!',
+          ),
+        );
         Get.back();
       } else {
         final error = jsonDecode(response.body);
-        Get.snackbar('Error', error['message'] ?? 'Failed to submit report');
+        Get.snackbar(
+          'error'.tr,
+          error['message']?.toString() ??
+              ArabicContentHelper.msg(
+                'Impossible d\'envoyer le signalement',
+                'تعذر إرسال البلاغ',
+              ),
+        );
       }
     } catch (e) {
-      Get.snackbar('Error', 'Network error: $e');
+      Get.snackbar(
+        'error'.tr,
+        ArabicContentHelper.msg('Erreur réseau : $e', 'خطأ في الشبكة: $e'),
+      );
     } finally {
       isLoading.value = false;
     }

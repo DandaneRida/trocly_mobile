@@ -231,8 +231,14 @@ class OffersController extends GetxController {
     String? message,
   }) async {
     if (offeringListingIds.isEmpty) {
-      errorMessage.value = 'Veuillez sélectionner au moins un objet à échanger.';
-      Get.snackbar('Attention', errorMessage.value);
+      errorMessage.value = ArabicContentHelper.msg(
+        'Veuillez sélectionner au moins un objet à échanger.',
+        'يرجى اختيار غرض واحد على الأقل للمقايضة.',
+      );
+      Get.snackbar(
+        ArabicContentHelper.msg('Attention', 'تنبيه'),
+        errorMessage.value,
+      );
       return null;
     }
 
@@ -254,13 +260,20 @@ class OffersController extends GetxController {
         return offer;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'Envoi impossible';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg('Envoi impossible', 'تعذر الإرسال');
+        Get.snackbar('error'.tr, errorMessage.value);
         return null;
       }
     } catch (e) {
       errorMessage.value = e.toString();
-      Get.snackbar('Erreur réseau', 'Impossible d\'envoyer la proposition.');
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        ArabicContentHelper.msg(
+          'Impossible d\'envoyer la proposition.',
+          'تعذر إرسال العرض.',
+        ),
+      );
       return null;
     } finally {
       isLoading.value = false;
@@ -276,15 +289,28 @@ class OffersController extends GetxController {
         headers: _headers(),
       );
       if (resp.statusCode == 200) {
-        Get.snackbar('Offre acceptée', 'Vous pouvez maintenant planifier le rendez-vous QR.');
+        Get.snackbar(
+          ArabicContentHelper.msg('Offre acceptée', 'تم قبول العرض'),
+          ArabicContentHelper.msg(
+            'Vous pouvez maintenant planifier le rendez-vous QR.',
+            'يمكنك الآن تحديد موعد رمز QR.',
+          ),
+        );
         return true;
       } else {
         final err = jsonDecode(resp.body);
-        Get.snackbar('Erreur', err['message']?.toString() ?? 'Action impossible');
+        Get.snackbar(
+          'error'.tr,
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('Action impossible', 'تعذر تنفيذ العملية'),
+        );
         return false;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return false;
     } finally {
       isLoading.value = false;
@@ -300,15 +326,28 @@ class OffersController extends GetxController {
         headers: _headers(),
       );
       if (resp.statusCode == 200) {
-        Get.snackbar('Offre refusée', 'La proposition a été déclinée.');
+        Get.snackbar(
+          ArabicContentHelper.msg('Offre refusée', 'تم رفض العرض'),
+          ArabicContentHelper.msg(
+            'La proposition a été déclinée.',
+            'تم رفض المقترح.',
+          ),
+        );
         return true;
       } else {
         final err = jsonDecode(resp.body);
-        Get.snackbar('Erreur', err['message']?.toString() ?? 'Action impossible');
+        Get.snackbar(
+          'error'.tr,
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('Action impossible', 'تعذر تنفيذ العملية'),
+        );
         return false;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return false;
     } finally {
       isLoading.value = false;
@@ -338,15 +377,28 @@ class OffersController extends GetxController {
       );
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final offer = OfferModel.fromJson(jsonDecode(resp.body));
-        Get.snackbar('Contre-offre envoyée', 'Votre proposition modifiée a été transmise.');
+        Get.snackbar(
+          ArabicContentHelper.msg('Contre-offre envoyée', 'تم إرسال العرض المقابل'),
+          ArabicContentHelper.msg(
+            'Votre proposition modifiée a été transmise.',
+            'تم إرسال مقترحك المعدّل.',
+          ),
+        );
         return offer;
       } else {
         final err = jsonDecode(resp.body);
-        Get.snackbar('Erreur', err['message']?.toString() ?? 'Envoi impossible');
+        Get.snackbar(
+          'error'.tr,
+          err['message']?.toString() ??
+              ArabicContentHelper.msg('Envoi impossible', 'تعذر الإرسال'),
+        );
         return null;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return null;
     } finally {
       isLoading.value = false;

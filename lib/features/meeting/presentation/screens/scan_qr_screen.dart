@@ -76,7 +76,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -92,7 +92,8 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
             const SizedBox(height: 6),
             Text(
               'Utile sur navigateur ou si la caméra est indisponible. Collez le code affiché sur le téléphone du partenaire.',
-              style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary),
+              style: AppTypography.sans(
+                  size: 12.5, color: AppColors.subTextOf(context)),
             ),
             const SizedBox(height: 14),
             TextField(

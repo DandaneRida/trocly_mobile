@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/i18n/app_translations.dart';
+import 'core/services/crash_reporter.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/fcm_service.dart';
 import 'features/feed/presentation/screens/onboarding_screen.dart';
@@ -20,13 +21,18 @@ import 'controllers/favorites_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  CrashReporterService.enableNetworkReporting = true;
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    debugPrint('[TroclyCrash] ${details.exceptionAsString()}');
+    CrashReporterService.report(
+      details.exception,
+      details.stack,
+      context: details.context?.toDescription(),
+    );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint('[TroclyAsyncCrash] $error');
+    CrashReporterService.report(error, stack, context: 'async');
     return true;
   };
 

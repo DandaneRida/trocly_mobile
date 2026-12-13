@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Trocly Modern Design System — Warm Peach Cream, Crisp White Cards & Sunset Coral Pills
@@ -107,4 +108,24 @@ class AppColors {
 
   static Color borderStrongOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF81766E) : borderStrong;
+
+  // ── WCAG 2.1 Contrast Utilities ─────────────────────────
+  static double _linearChannel(double c) => c <= 0.03928
+      ? c / 12.92
+      : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+  static double relativeLuminance(Color c) {
+    final r = _linearChannel(c.r);
+    final g = _linearChannel(c.g);
+    final b = _linearChannel(c.b);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  static double contrastRatio(Color a, Color b) {
+    final l1 = relativeLuminance(a);
+    final l2 = relativeLuminance(b);
+    final hi = math.max(l1, l2);
+    final lo = math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
 }

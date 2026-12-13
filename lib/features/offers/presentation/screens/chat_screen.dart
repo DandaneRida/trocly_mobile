@@ -13,6 +13,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/trocly_image.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
+import '../widgets/chat_meeting_banner.dart';
 import '../widgets/chat_quick_replies_bar.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -198,7 +199,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: AppTypography.eyebrow(color: AppColors.accent),
                   ),
                   const SizedBox(height: 8),
-                  ...initiatorItems.map((it) => _offerItemPreviewCard(it, ctx)),
+                  ...initiatorItems.map((it) =>
+                      ChatOfferItemPreviewCard(item: it, modalCtx: ctx)),
                   if (responderItems.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     Text(
@@ -206,7 +208,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       style: AppTypography.eyebrow(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 8),
-                    ...responderItems.map((it) => _offerItemPreviewCard(it, ctx)),
+                    ...responderItems.map((it) =>
+                        ChatOfferItemPreviewCard(item: it, modalCtx: ctx)),
                   ],
                   if (_isResponder && _offerStatus == 'pending') ...[
                     const SizedBox(height: 18),
@@ -256,77 +259,6 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _offerItemPreviewCard(OfferItemModel item, BuildContext modalCtx) {
-    final photo = item.photos.isNotEmpty ? item.photos.first : null;
-    return GestureDetector(
-      onTap: () {
-        Navigator.pop(modalCtx);
-        Get.toNamed('/listing/${item.id}', arguments: item.listingModel);
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceOf(context),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: AppColors.cardShadow,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                width: 82,
-                height: 82,
-                color: AppColors.imagePlaceholder,
-                child: photo != null && photo.isNotEmpty
-                    ? TroclyImage(url: photo, fit: BoxFit.cover)
-                    : const Icon(
-                        Icons.inventory_2_outlined,
-                        color: AppColors.textSecondary,
-                      ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.localizedTitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sans(
-                        size: 14, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${item.localizedCategory} · ${item.localizedCondition} · ${item.localizedCity}',
-                    style: AppTypography.sans(
-                        size: 11.5, color: AppColors.textSecondary),
-                  ),
-                  if (item.localizedDescription.trim().isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      item.localizedDescription.trim(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.sans(
-                          size: 12, color: AppColors.textSecondary),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded,
-                size: 18, color: AppColors.textHint),
-          ],
-        ),
-      ),
     );
   }
 
@@ -770,7 +702,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
                 const SizedBox(height: 11),
                 if (status == 'accepted')
-                  _buildMeetingBanner(otherName)
+                  ChatMeetingBanner(
+                    meetingController: _meetingController,
+                    authController: _authController,
+                    offerId: _offerId ?? '',
+                    otherUserId: _otherUserId,
+                    otherName: otherName,
+                  )
                 else if (status == 'rejected' || status == 'cancelled')
                   Container(
                     width: double.infinity,
@@ -1116,245 +1054,6 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
-  }
-
-  String _fmtMeetingSlot(DateTime dt) {
-    final hh = dt.hour.toString().padLeft(2, '0');
-    final mm = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')} · $hh:$mm';
-  }
-
-  Widget _buildMeetingBanner(String otherName) {
-    final mc = _meetingController;
-    final oid = _offerId ?? '';
-    if (mc == null || oid.isEmpty) {
-      return SizedBox(
-        height: 40,
-        width: double.infinity,
-        child: ElevatedButton.icon(
-          onPressed: () {
-            Get.toNamed('/plan-meeting/$_offerId', arguments: {
-              'offerId': _offerId,
-              'responderId': _otherUserId,
-              'otherUserName': otherName,
-            });
-          },
-          icon: const Icon(Icons.calendar_today_outlined, size: 15),
-          label: Text('plan_qr_meeting'.tr),
-        ),
-      );
-    }
-
-    return Obx(() {
-      final active = mc.activeMeetingForOffer(oid);
-      final uid = _authController.userId.value;
-
-      // 1. Aucun rendez-vous actif (NULL, CANCELLED, EXPIRED)
-      if (active == null) {
-        return SizedBox(
-          height: 40,
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              Get.toNamed('/plan-meeting/$oid', arguments: {
-                'offerId': oid,
-                'responderId': _otherUserId,
-                'otherUserName': otherName,
-              });
-            },
-            icon: const Icon(Icons.calendar_today_outlined, size: 15),
-            label: Text('plan_qr_meeting'.tr),
-          ),
-        );
-      }
-
-      // 2. Statut ACCEPTED (Confirmé) -> Voir mon QR Code / Rendez-vous
-      if (active.status == 'accepted') {
-        return SizedBox(
-          height: 42,
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.success,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Get.toNamed('/my-qr/${active.id}'),
-            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-            label: Text(
-              ArabicContentHelper.isArabic
-                  ? 'عرض رمز QR / الموعد'
-                  : 'Voir mon QR Code / Rendez-vous',
-            ),
-          ),
-        );
-      }
-
-      // 3. Statut PENDING ('proposed')
-      final isCreator = active.isInitiator(uid);
-      final slotText =
-          '${active.proposedLocation} · ${_fmtMeetingSlot(active.scheduledAt)}';
-
-      if (isCreator) {
-        // Pour le créateur (A): "En attente de confirmation..." + Voir détails + Annuler
-        return Container(
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: AppColors.accentLight,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.accent.withValues(alpha: 0.25)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.hourglass_top_rounded,
-                      size: 16, color: AppColors.accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      ArabicContentHelper.isArabic
-                          ? 'في انتظار التأكيد...'
-                          : 'En attente de confirmation...',
-                      style: AppTypography.sans(
-                        size: 12.5,
-                        weight: FontWeight.w700,
-                        color: AppColors.accent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                slotText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.sans(
-                  size: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 9),
-              Row(
-                children: [
-                  Expanded(
-                    child: _compactBtn(
-                      label: ArabicContentHelper.isArabic
-                          ? 'التفاصيل'
-                          : 'Voir détails',
-                      borderColor: AppColors.accent.withValues(alpha: 0.4),
-                      fg: AppColors.accent,
-                      onTap: () => Get.toNamed('/my-qr/${active.id}'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _compactBtn(
-                      label: ArabicContentHelper.isArabic ? 'إلغاء' : 'Annuler',
-                      borderColor: AppColors.error.withValues(alpha: 0.35),
-                      fg: AppColors.error,
-                      onTap: () async {
-                        await mc.cancelMeeting(
-                          active.id,
-                          reason: 'Annulé par le proposant',
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      }
-
-      // Pour le destinataire (B): Accepter ou Refuser / Proposer un autre créneau
-      return Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: AppColors.accentLight,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.event_available_rounded,
-                    size: 16, color: AppColors.accent),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    ArabicContentHelper.isArabic
-                        ? 'مقترح موعد QR جديد'
-                        : 'Proposition de rendez-vous QR reçue',
-                    style: AppTypography.sans(
-                      size: 12.5,
-                      weight: FontWeight.w700,
-                      color: AppColors.accent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              slotText,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.sans(
-                size: 12,
-                weight: FontWeight.w600,
-                color: AppColors.inkOf(context),
-              ),
-            ),
-            const SizedBox(height: 9),
-            Row(
-              children: [
-                Expanded(
-                  child: _compactBtn(
-                    label: ArabicContentHelper.isArabic
-                        ? 'وقت آخر / رفض'
-                        : 'Autre créneau',
-                    borderColor: AppColors.line,
-                    fg: AppColors.textSecondary,
-                    onTap: () async {
-                      final cancelled = await mc.cancelMeeting(
-                        active.id,
-                        reason: 'Autre créneau souhaité',
-                      );
-                      if (cancelled != null) {
-                        Get.toNamed('/plan-meeting/$oid', arguments: {
-                          'offerId': oid,
-                          'responderId': _otherUserId,
-                          'otherUserName': otherName,
-                        });
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _compactBtn(
-                    label: ArabicContentHelper.isArabic ? 'قبول' : 'Accepter',
-                    bg: AppColors.accent,
-                    fg: Colors.white,
-                    onTap: () async {
-                      final accepted = await mc.acceptMeeting(active.id);
-                      if (accepted != null) {
-                        Get.toNamed('/my-qr/${accepted.id}');
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    });
   }
 
   Widget _compactBtn({

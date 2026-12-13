@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 import '../core/services/fcm_service.dart';
 
 String get apiUrl => ApiConstants.baseUrl;
@@ -237,19 +238,29 @@ class AuthController extends GetxController {
         if (data['requiresWhatsappVerification'] == true) {
           Get.snackbar(
             'otp_step'.tr,
-            data['message']?.toString() ?? 'Vérifiez votre WhatsApp une seule fois.',
+            data['message']?.toString() ??
+                ArabicContentHelper.msg(
+                  'Vérifiez votre WhatsApp une seule fois.',
+                  'تحقق من واتساب لمرة واحدة.',
+                ),
           );
           Get.toNamed('/otp');
         } else if (data['accessToken'] != null) {
           await _applyAuthSuccess(data);
         }
       } else {
-        errorMessage.value =
-            data['message']?.toString() ?? 'Impossible de créer le compte.';
+        errorMessage.value = data['message']?.toString() ??
+            ArabicContentHelper.msg(
+              'Impossible de créer le compte.',
+              'تعذر إنشاء الحساب.',
+            );
         Get.snackbar('error'.tr, errorMessage.value);
       }
     } catch (e) {
-      errorMessage.value = 'Erreur réseau : $e';
+      errorMessage.value = ArabicContentHelper.msg(
+        'Erreur réseau : $e',
+        'خطأ في الشبكة: $e',
+      );
       Get.snackbar('error'.tr, errorMessage.value);
     } finally {
       isLoading.value = false;
@@ -278,19 +289,28 @@ class AuthController extends GetxController {
           Get.snackbar(
             'otp_step'.tr,
             data['message']?.toString() ??
-                'Vérifiez votre WhatsApp une seule fois.',
+                ArabicContentHelper.msg(
+                  'Vérifiez votre WhatsApp une seule fois.',
+                  'تحقق من واتساب لمرة واحدة.',
+                ),
           );
           Get.toNamed('/otp');
           return;
         }
         await _applyAuthSuccess(data);
       } else {
-        errorMessage.value =
-            data['message']?.toString() ?? 'E-mail ou mot de passe incorrect.';
+        errorMessage.value = data['message']?.toString() ??
+            ArabicContentHelper.msg(
+              'E-mail ou mot de passe incorrect.',
+              'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+            );
         Get.snackbar('error'.tr, errorMessage.value);
       }
     } catch (e) {
-      errorMessage.value = 'Erreur réseau : $e';
+      errorMessage.value = ArabicContentHelper.msg(
+        'Erreur réseau : $e',
+        'خطأ في الشبكة: $e',
+      );
       Get.snackbar('error'.tr, errorMessage.value);
     } finally {
       isLoading.value = false;
@@ -500,7 +520,13 @@ class AuthController extends GetxController {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         phone.value = formattedPhone;
-        Get.snackbar('success'.tr, 'Vérifiez votre WhatsApp pour le code à 6 chiffres.');
+        Get.snackbar(
+          'success'.tr,
+          ArabicContentHelper.msg(
+            'Vérifiez votre WhatsApp pour le code à 6 chiffres.',
+            'تحقق من واتساب للحصول على الرمز المكوّن من 6 أرقام.',
+          ),
+        );
         if (Get.currentRoute != '/otp') {
           Get.toNamed('/otp');
         }

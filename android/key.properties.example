@@ -1,0 +1,5 @@
+# Copy to android/key.properties (ignored by Git) before running `flutter build appbundle --release`
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=upload-keystore.jks

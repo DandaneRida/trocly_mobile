@@ -91,7 +91,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 2),
       appBar: AppBar(
         title: TroclyAppBarTitle(pageTitle: 'my_listings'.tr),
@@ -166,7 +166,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>
                       style: AppTypography.sans(
                         size: 12.5,
                         weight: FontWeight.w600,
-                        color: AppColors.ink,
+                        color: AppColors.inkOf(context),
                       ),
                     ),
                   ),
@@ -187,8 +187,13 @@ class _MyListingsScreenState extends State<MyListingsScreen>
   Widget _buildListingsList(String statusFilter) {
     return Obx(() {
       if (_listingsController.isMyListingsLoading.value) {
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.ink, strokeWidth: 2),
+        return Builder(
+          builder: (ctx) => Center(
+            child: CircularProgressIndicator(
+              color: AppColors.inkOf(ctx),
+              strokeWidth: 2,
+            ),
+          ),
         );
       }
 
@@ -214,10 +219,11 @@ class _MyListingsScreenState extends State<MyListingsScreen>
         );
       }
 
-      return RefreshIndicator(
-        onRefresh: () =>
-            _listingsController.fetchMyListings(status: statusFilter),
-        color: AppColors.ink,
+      return Builder(
+        builder: (ctx) => RefreshIndicator(
+          onRefresh: () =>
+              _listingsController.fetchMyListings(status: statusFilter),
+          color: AppColors.inkOf(ctx),
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           itemCount: list.length,
@@ -298,9 +304,9 @@ class _MyListingsScreenState extends State<MyListingsScreen>
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_horiz_rounded,
-                          color: AppColors.textSecondary),
-                      color: AppColors.surface,
+                      icon: Icon(Icons.more_horiz_rounded,
+                          color: AppColors.subTextOf(ctx)),
+                      color: AppColors.surfaceOf(ctx),
                       onSelected: (val) async {
                         if (val == 'edit') {
                           await Get.toNamed('/publish', arguments: item);
@@ -316,13 +322,13 @@ class _MyListingsScreenState extends State<MyListingsScreen>
                         } else if (val == 'delete') {
                           final confirmed = await Get.dialog<bool>(
                             AlertDialog(
-                              backgroundColor: AppColors.paper,
+                              backgroundColor: AppColors.bgOf(ctx),
                               title: Text('delete'.tr,
                                   style: AppTypography.serif(size: 20)),
                               content: Text(
                                 item.localizedTitle,
                                 style: AppTypography.sans(
-                                    size: 13.5, color: AppColors.textSecondary),
+                                    size: 13.5, color: AppColors.subTextOf(ctx)),
                               ),
                               actions: [
                                 TextButton(
@@ -372,6 +378,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>
               ),
             );
           },
+        ),
         ),
       );
     });

@@ -56,7 +56,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     final alreadyBlocked = listingsCtrl.blockedUserIds.contains(targetId);
     final confirm = await Get.dialog<bool>(
       AlertDialog(
-        backgroundColor: AppColors.paper,
+        backgroundColor: AppColors.bgOf(context),
         title: Text(
           alreadyBlocked
               ? (isAr ? 'إلغاء حظر المستخدم؟' : 'Débloquer cet utilisateur ?')
@@ -104,7 +104,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             : (isAr
                 ? 'تم إخفاء إعلاناته ومنع مراسلاته.'
                 : 'Ses annonces et messages sont désormais bloqués.'),
-        backgroundColor: AppColors.ink,
+        backgroundColor: AppColors.isDark(context)
+            ? const Color(0xFF2B2623)
+            : AppColors.ink,
         colorText: Colors.white,
       );
       if (!alreadyBlocked) Get.back();
@@ -252,7 +254,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       isAr
                           ? '${eco['co2SavedKg'] ?? 0} كغ CO₂ تم توفيرها · ${eco['wasteAvoidedKg'] ?? 0} كغ نفايات تم تجنبها · ${eco['itemsReused'] ?? 0} أغراض أُعيد استعمالها'
                           : '${eco['co2SavedKg'] ?? 0} kg CO₂ évités · ${eco['wasteAvoidedKg'] ?? 0} kg de déchets évités · ${eco['itemsReused'] ?? 0} objet(s) réutilisé(s)',
-                      style: AppTypography.sans(size: 12, color: AppColors.ink, height: 1.4),
+                      style: AppTypography.sans(
+                          size: 12, color: AppColors.inkOf(context), height: 1.4),
                     ),
                   ],
                 ),
@@ -269,7 +272,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         if (listings.isEmpty)
           Text(
             isAr ? 'لا توجد إعلانات نشطة.' : 'Aucune annonce active.',
-            style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+            style: AppTypography.sans(
+                size: 13, color: AppColors.subTextOf(context)),
           )
         else
           SizedBox(
@@ -348,7 +352,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
@@ -371,7 +375,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     const SizedBox(height: 4),
                     Text(
                       m['comment'].toString(),
-                      style: AppTypography.sans(size: 12.5, color: AppColors.textSecondary, height: 1.4),
+                      style: AppTypography.sans(
+                          size: 12.5,
+                          color: AppColors.subTextOf(context),
+                          height: 1.4),
                     ),
                   ],
                 ],

@@ -52,7 +52,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
       appBar: AppBar(
         leading: IconButton(
@@ -85,8 +85,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       body: Obx(() {
         if (_controller.isLoading.value && _controller.notifications.isEmpty) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.ink, strokeWidth: 2),
+          return Center(
+            child: CircularProgressIndicator(color: AppColors.inkOf(context), strokeWidth: 2),
           );
         }
 
@@ -101,7 +101,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
         return RefreshIndicator(
           onRefresh: _controller.fetchNotifications,
-          color: AppColors.ink,
+          color: AppColors.inkOf(context),
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             itemCount: _controller.notifications.length,
@@ -119,13 +119,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: item.isRead ? AppColors.bubble : AppColors.accentLight,
+                          color: item.isRead
+                              ? (AppColors.isDark(context)
+                                  ? const Color(0xFF2B2623)
+                                  : AppColors.bubble)
+                              : AppColors.accentLight,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           _iconForType(item.type),
                           size: 19,
-                          color: item.isRead ? AppColors.textSecondary : AppColors.accent,
+                          color: item.isRead
+                              ? AppColors.subTextOf(context)
+                              : AppColors.accent,
                         ),
                       ),
                       const SizedBox(width: 13),
@@ -160,7 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               item.body,
                               style: AppTypography.sans(
                                 size: 12.5,
-                                color: AppColors.textSecondary,
+                                color: AppColors.subTextOf(context),
                                 height: 1.4,
                               ),
                             ),

@@ -81,7 +81,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 3),
       appBar: AppBar(
         leading: IconButton(
@@ -94,7 +94,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             onPressed: () => Get.offAllNamed('/feed'),
             child: Text(
               'Plus tard',
-              style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+              style: AppTypography.sans(size: 13, color: AppColors.subTextOf(context)),
             ),
           ),
         ],
@@ -162,7 +162,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           child: Icon(
                             active ? Icons.star_rounded : Icons.star_outline_rounded,
                             size: 36,
-                            color: active ? AppColors.ink : AppColors.borderStrong,
+                            color: active
+                                ? AppColors.inkOf(context)
+                                : AppColors.borderStrongOf(context),
                           ),
                         ),
                       );
@@ -203,10 +205,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                           decoration: BoxDecoration(
-                            color: selected ? AppColors.ink : AppColors.surface,
+                            color: selected
+                                ? AppColors.inkOf(context)
+                                : AppColors.surfaceOf(context),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: selected ? AppColors.ink : AppColors.line,
+                              color: selected
+                                  ? AppColors.inkOf(context)
+                                  : AppColors.lineOf(context),
                             ),
                           ),
                           child: Text(
@@ -214,7 +220,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             style: AppTypography.sans(
                               size: 12.5,
                               weight: selected ? FontWeight.w600 : FontWeight.w400,
-                              color: selected ? Colors.white : AppColors.ink,
+                              color: selected
+                                  ? AppColors.bgOf(context)
+                                  : AppColors.inkOf(context),
                             ),
                           ),
                         ),
@@ -252,9 +260,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
 
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.paper,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.bgOf(context),
+              border: Border(top: BorderSide(color: AppColors.lineOf(context))),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: SafeArea(

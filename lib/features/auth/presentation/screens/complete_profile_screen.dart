@@ -55,7 +55,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -129,7 +129,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -156,7 +156,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               const SizedBox(height: 8),
               Text(
                 'Ces informations apparaîtront sur vos annonces et dans vos conversations.',
-                style: AppTypography.sans(size: 13.5, color: AppColors.textSecondary, height: 1.5),
+                style: AppTypography.sans(
+                    size: 13.5, color: AppColors.subTextOf(context), height: 1.5),
               ),
               const SizedBox(height: 28),
               Text(
@@ -164,7 +165,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 style: AppTypography.sans(
                   size: 12.5,
                   weight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: AppColors.subTextOf(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -179,7 +180,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 style: AppTypography.sans(
                   size: 12.5,
                   weight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: AppColors.subTextOf(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -190,9 +191,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   height: 48,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.line),
+                    border: Border.all(color: AppColors.lineOf(context)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

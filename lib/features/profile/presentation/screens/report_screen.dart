@@ -77,7 +77,7 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         leading: IconButton(
@@ -102,14 +102,15 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'report_confidential'.tr,
-                    style: AppTypography.sans(size: 13, color: AppColors.textSecondary),
+                    style: AppTypography.sans(
+                        size: 13, color: AppColors.subTextOf(context)),
                   ),
                   const SizedBox(height: 20),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.line),
+                      border: Border.all(color: AppColors.lineOf(context)),
                     ),
                     child: Column(
                       children: _reasonKeys.entries.map((entry) {
@@ -129,7 +130,9 @@ class _ReportScreenState extends State<ReportScreen> {
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: selected ? AppColors.ink : AppColors.borderStrong,
+                                          color: selected
+                                              ? AppColors.inkOf(context)
+                                              : AppColors.borderStrongOf(context),
                                           width: selected ? 5.5 : 1.4,
                                         ),
                                       ),
@@ -176,9 +179,9 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.paper,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: AppColors.bgOf(context),
+              border: Border(top: BorderSide(color: AppColors.lineOf(context))),
             ),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: SafeArea(

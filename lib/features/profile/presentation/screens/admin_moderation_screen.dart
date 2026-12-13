@@ -98,7 +98,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
         : '0';
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         leadingWidth: 64,
@@ -183,7 +183,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: AppColors.cardShadow,
                       ),
@@ -232,7 +232,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: AppColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: AppColors.cardShadow,
                       ),
@@ -240,7 +240,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                         child: Text(
                           'Aucun signalement en attente.',
                           style: AppTypography.sans(
-                              size: 13.5, color: AppColors.textSecondary),
+                              size: 13.5, color: AppColors.subTextOf(context)),
                         ),
                       ),
                     )
@@ -255,7 +255,7 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: AppColors.surfaceOf(context),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: AppColors.cardShadow,
                         ),
@@ -336,37 +336,39 @@ class _AdminModerationScreenState extends State<AdminModerationScreen> {
 
   Widget _kpiCard(String label, String value, IconData icon,
       {bool highlight = false}) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: highlight ? AppColors.accent : AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: highlight ? AppColors.coralShadow : AppColors.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon,
-              size: 20, color: highlight ? Colors.white : AppColors.accent),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: AppTypography.serif(
-              size: 24,
-              color: highlight ? Colors.white : AppColors.ink,
+    return Builder(
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: highlight ? AppColors.accent : AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: highlight ? AppColors.coralShadow : AppColors.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon,
+                size: 20, color: highlight ? Colors.white : AppColors.accent),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: AppTypography.serif(
+                size: 24,
+                color: highlight ? Colors.white : AppColors.inkOf(context),
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: AppTypography.sans(
-              size: 12,
-              color: highlight
-                  ? Colors.white.withValues(alpha: 0.9)
-                  : AppColors.textSecondary,
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: AppTypography.sans(
+                size: 12,
+                color: highlight
+                    ? Colors.white.withValues(alpha: 0.9)
+                    : AppColors.subTextOf(context),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

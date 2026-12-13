@@ -55,3 +55,6 @@ app.*.map.json
 .env.*
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+android/key.properties
+*.jks
+*.keystore

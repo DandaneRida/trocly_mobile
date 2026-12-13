@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'auth_controller.dart';
 import '../core/constants/api_constants.dart';
+import '../core/i18n/app_translations.dart';
 
 class MeetingModel {
   final String id;
@@ -221,13 +222,23 @@ class MeetingController extends GetxController {
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'Erreur lors de la création';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg(
+              'Erreur lors de la création',
+              'خطأ أثناء الإنشاء',
+            );
+        Get.snackbar('error'.tr, errorMessage.value);
         return null;
       }
     } catch (e) {
       errorMessage.value = e.toString();
-      Get.snackbar('Erreur réseau', 'Impossible de joindre le serveur.');
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        ArabicContentHelper.msg(
+          'Impossible de joindre le serveur.',
+          'تعذر الاتصال بالخادم.',
+        ),
+      );
       return null;
     } finally {
       isLoading.value = false;
@@ -294,12 +305,16 @@ class MeetingController extends GetxController {
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'Action impossible';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg('Action impossible', 'تعذر تنفيذ العملية');
+        Get.snackbar('error'.tr, errorMessage.value);
         return null;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', e.toString());
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        e.toString(),
+      );
       return null;
     } finally {
       isLoading.value = false;
@@ -327,12 +342,19 @@ class MeetingController extends GetxController {
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'Annulation impossible';
-        Get.snackbar('Erreur', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg('Annulation impossible', 'تعذر الإلغاء');
+        Get.snackbar('error'.tr, errorMessage.value);
         return null;
       }
     } catch (e) {
-      Get.snackbar('Erreur réseau', 'Impossible d\'annuler le rendez-vous.');
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        ArabicContentHelper.msg(
+          'Impossible d\'annuler le rendez-vous.',
+          'تعذر إلغاء الموعد.',
+        ),
+      );
       return null;
     } finally {
       isLoading.value = false;
@@ -377,23 +399,42 @@ class MeetingController extends GetxController {
         validationSuccess.value =
             meeting.status == 'validated' || meeting.status == 'completed';
         if (validationSuccess.value) {
-          Get.snackbar('Échange validé', 'Double scan confirmé !');
+          Get.snackbar(
+            ArabicContentHelper.msg('Échange validé', 'تم تأكيد المقايضة'),
+            ArabicContentHelper.msg(
+              'Double scan confirmé !',
+              'تم تأكيد المسح المزدوج!',
+            ),
+          );
         } else {
           Get.snackbar(
-            'Scan enregistré (1/2)',
-            'Demandez maintenant à votre partenaire de scanner votre QR.',
+            ArabicContentHelper.msg('Scan enregistré (1/2)', 'تم تسجيل المسح (1/2)'),
+            ArabicContentHelper.msg(
+              'Demandez maintenant à votre partenaire de scanner votre QR.',
+              'اطلب الآن من شريكك مسح رمز QR الخاص بك.',
+            ),
           );
         }
         return meeting;
       } else {
         final err = jsonDecode(resp.body);
-        errorMessage.value = err['message']?.toString() ?? 'QR code invalide';
-        Get.snackbar('Scan refusé', errorMessage.value);
+        errorMessage.value = err['message']?.toString() ??
+            ArabicContentHelper.msg('QR code invalide', 'رمز QR غير صالح');
+        Get.snackbar(
+          ArabicContentHelper.msg('Scan refusé', 'تم رفض المسح'),
+          errorMessage.value,
+        );
         return null;
       }
     } catch (e) {
       errorMessage.value = e.toString();
-      Get.snackbar('Erreur réseau', 'Impossible de valider le code QR.');
+      Get.snackbar(
+        ArabicContentHelper.msg('Erreur réseau', 'خطأ في الشبكة'),
+        ArabicContentHelper.msg(
+          'Impossible de valider le code QR.',
+          'تعذر التحقق من رمز QR.',
+        ),
+      );
       return null;
     } finally {
       isLoading.value = false;
