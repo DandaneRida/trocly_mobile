@@ -8,7 +8,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 const String kGoogleClientId = String.fromEnvironment(
   'GOOGLE_CLIENT_ID',
   defaultValue:
-      '789135336452-e4o96rkgb81n734ef0fv08a1fsa078i2.apps.googleusercontent.com',
+      '757080878174-ghspp1pio70ra3b6nnqfptggheq9sh5m.apps.googleusercontent.com',
 );
 
 /// Google OAuth Web client ID (`client_type: 3`) inside the Firebase Android
