@@ -80,6 +80,7 @@ class ChatMessage {
   });
 
   bool get isMe => isOwn;
+  bool get isRead => readAt != null;
 
   String get timestampStr =>
       '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
@@ -457,17 +458,17 @@ class ChatController extends GetxController {
 
       socket.on('messages-read', (data) {
         if (data is Map && data['userId']?.toString() != _currentUserId) {
+          final now = DateTime.now();
           messages.value = messages
-              .map((m) => m.isMe && !m.isRead
+              .map((m) => m.isOwn && m.readAt == null
                   ? ChatMessage(
                       id: m.id,
-                      offerId: m.offerId,
                       senderId: m.senderId,
                       senderName: m.senderName,
                       content: m.content,
-                      createdAt: m.createdAt,
-                      isMe: m.isMe,
-                      isRead: true,
+                      timestamp: m.timestamp,
+                      isOwn: m.isOwn,
+                      readAt: now,
                     )
                   : m)
               .toList();
@@ -601,6 +602,8 @@ class ChatController extends GetxController {
     _activeOfferId = null;
     typingUsers.clear();
   }
+
+  void disconnect() => disconnectGlobalSocket();
 
   void disconnectGlobalSocket() {
     _typingTimer?.cancel();
