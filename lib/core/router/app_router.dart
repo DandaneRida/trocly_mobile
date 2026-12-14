@@ -5,6 +5,7 @@ import '../../features/feed/presentation/screens/feed_screen.dart';
 import '../../features/feed/presentation/screens/listing_detail_screen.dart';
 import '../../features/feed/presentation/screens/search_screen.dart';
 import '../../features/feed/presentation/screens/notifications_screen.dart';
+import '../../features/feed/presentation/screens/ai_assistant_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/complete_profile_screen.dart';
@@ -33,6 +34,7 @@ class AppRouter {
   static const String listingDetail = '/listing/:id';
   static const String search = '/search';
   static const String notifications = '/notifications';
+  static const String aiAssistant = '/ai-assistant';
 
   static const String login = '/login';
   static const String otp = '/otp';
@@ -67,6 +69,7 @@ class AppRouter {
     GetPage(name: listingDetail, page: () => const ListingDetailScreen()),
     GetPage(name: search, page: () => const SearchScreen()),
     GetPage(name: notifications, page: () => const NotificationsScreen()),
+    GetPage(name: aiAssistant, page: () => const AiAssistantScreen()),
 
     GetPage(name: login, page: () => const LoginScreen()),
     GetPage(name: otp, page: () => const OtpScreen()),

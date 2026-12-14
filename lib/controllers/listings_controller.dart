@@ -164,8 +164,12 @@ class ListingModel {
       estimatedValue: json['estimatedValue'] != null
           ? double.tryParse(json['estimatedValue'].toString()) ?? 0.0
           : 0.0,
-      city: json['city']?['name'] ?? 'Inconnue',
-      cityId: json['city']?['id'] is int ? json['city']['id'] : null,
+      city: json['city'] is Map
+          ? (json['city']['name']?.toString() ?? 'Inconnue')
+          : (json['city']?.toString() ?? 'Inconnue'),
+      cityId: json['city'] is Map && json['city']['id'] is int
+          ? json['city']['id'] as int
+          : (json['cityId'] is int ? json['cityId'] as int : null),
       photos: fullPhotos,
       status: json['status'] ?? 'active',
       rejectionReason: (json['rejectionReason'] ?? json['rejection_reason'])?.toString(),

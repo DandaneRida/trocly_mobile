@@ -1,11 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trocly_mobile/controllers/ai_assistant_controller.dart';
 import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/services/crash_reporter.dart';
 import 'package:trocly_mobile/core/services/referral_service.dart';
+import 'package:trocly_mobile/core/services/voice_recorder_service.dart';
+import 'package:trocly_mobile/features/feed/presentation/screens/ai_assistant_screen.dart';
 import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
@@ -269,4 +277,121 @@ void main() {
     await ReferralService.savePendingReferral('trc-friend1');
     expect(await ReferralService.getPendingReferral(), 'TRC-FRIEND1');
   });
+
+  test('WavEncoder wraps PCM16 mono bytes in a valid 44-byte RIFF/WAVE header', () {
+    final pcm = Uint8List.fromList([0, 1, 2, 3, 4, 5, 6, 7]);
+    final wav = WavEncoder.wrapPcm16Mono(pcm, sampleRate: 16000);
+    expect(wav.length, 44 + 8);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+  });
+
+  testWidgets('AiAssistantScreen handles Darija/FR text & voice search and displays nearby listings', (tester) async {
+    final fakeRecorder = _FakeVoiceRecorder();
+    final mockHttp = MockClient((req) async {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      final isAudio = body['audioBase64'] != null;
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'reply': isAudio
+                ? 'لقيت ليك 1 إعلان ديال « كاسكيطة » قراب ليك فـ مكناس!'
+                : 'Voici 1 annonce pour « casquette » près de vous à Meknès !',
+            'transcript': isAudio
+                ? 'بغيت نبدل مع شي كاسكيطة قريبة ليا'
+                : (body['message'] ?? ''),
+            'language': isAudio ? 'darija' : 'fr',
+            'detectedQuery': 'casquette',
+            'effectiveCity': 'Meknès',
+            'suggestions': ['بغيت بيكالا فـ مكناس'],
+            'listings': [
+              {
+                'id': 'cap-1',
+                'title': 'Casquette Adidas vintage',
+                'titleAr': 'قبعة أديداس',
+                'description': 'Très bon état',
+                'category': 'Vêtements',
+                'condition': 'comme_neuf',
+                'estimatedValue': 0,
+                'city': 'Meknès',
+                'photos': <String>[],
+                'status': 'active',
+                'userId': 'u-1',
+                'sameCity': true,
+                'distanceKm': 1.4,
+                'attributes': {
+                  'wishes': ['Écouteurs'],
+                },
+              },
+            ],
+          }),
+        ),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    Get.put(AiAssistantController(client: mockHttp, recorder: fakeRecorder));
+
+    await tester.pumpWidget(_localizedApp(const AiAssistantScreen()));
+    await tester.pump();
+
+    // 1) Text search in French
+    await tester.enterText(
+      find.byType(TextField),
+      'Je veux troquer avec une casquette proche de moi',
+    );
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Voici 1 annonce pour « casquette » près de vous à Meknès !'),
+      findsOneWidget,
+    );
+    expect(find.text('Casquette Adidas vintage'), findsOneWidget);
+
+    // 2) Voice search in Darija
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.pump();
+    expect(fakeRecorder.started, isTrue);
+
+    await tester.tap(find.text('Envoyer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بغيت نبدل مع شي كاسكيطة قريبة ليا'), findsOneWidget);
+    expect(
+      find.text('لقيت ليك 1 إعلان ديال « كاسكيطة » قراب ليك فـ مكناس!'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _FakeVoiceRecorder implements VoiceRecorderGateway {
+  bool started = false;
+
+  @override
+  Future<bool> hasPermission() async => true;
+
+  @override
+  Future<void> start() async {
+    started = true;
+  }
+
+  @override
+  Future<RecordedVoiceClip?> stop() async {
+    started = false;
+    return RecordedVoiceClip(
+      bytes: WavEncoder.wrapPcm16Mono(Uint8List.fromList([1, 2, 3, 4])),
+      mimeType: 'audio/wav',
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  @override
+  Future<void> cancel() async {
+    started = false;
+  }
+
+  @override
+  Future<void> dispose() async {}
 }

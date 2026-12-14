@@ -178,6 +178,16 @@ class _SearchScreenState extends State<SearchScreen> {
         title: TroclyAppBarTitle(pageTitle: 'nav_explore'.tr),
         actions: [
           IconButton(
+            tooltip: ArabicContentHelper.isArabic
+                ? 'مساعد تروكلي الصوتي (Gemini)'
+                : 'Assistant IA Vocal (Darija / AR / FR)',
+            icon: const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.accent,
+            ),
+            onPressed: () => Get.toNamed('/ai-assistant'),
+          ),
+          IconButton(
             tooltip: _mapMode
                 ? (ArabicContentHelper.isArabic ? 'عرض القائمة' : 'Vue Liste')
                 : (ArabicContentHelper.isArabic ? 'خريطة تفاعلية' : 'Vue Carte'),
@@ -233,6 +243,29 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          avatar: const Icon(
+                            Icons.mic_rounded,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          label: Text(
+                            ArabicContentHelper.isArabic
+                                ? 'اسأل بصوتك (دارجة / عربي / FR)'
+                                : 'Parler à l’IA (Darija / AR / FR)',
+                            style: AppTypography.sans(
+                              size: 11.5,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          backgroundColor: AppColors.accent,
+                          side: BorderSide.none,
+                          onPressed: () => Get.toNamed('/ai-assistant'),
+                        ),
+                      ),
                       if (_searchController.text.trim().isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),

@@ -185,6 +185,21 @@ class _FeedScreenState extends State<FeedScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 0),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'trocly_ai_fab',
+        backgroundColor: AppColors.accent,
+        foregroundColor: Colors.white,
+        onPressed: () => Get.toNamed('/ai-assistant'),
+        icon: const Icon(Icons.mic_rounded, size: 20),
+        label: Text(
+          ArabicContentHelper.isArabic ? 'مساعد ذكي ✨' : 'Assistant IA ✨',
+          style: AppTypography.sans(
+            size: 13,
+            weight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: NotificationListener<ScrollNotification>(
           onNotification: (scrollInfo) {
@@ -303,6 +318,23 @@ class _FeedScreenState extends State<FeedScreen> {
                                   style: AppTypography.sans(
                                     size: 13.5,
                                     color: AppColors.subTextOf(context),
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () => Get.toNamed('/ai-assistant'),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  margin: const EdgeInsets.only(right: 6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accent.withValues(alpha: 0.14),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.mic_rounded,
+                                    size: 17,
+                                    color: AppColors.accent,
                                   ),
                                 ),
                               ),
