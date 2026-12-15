@@ -173,6 +173,107 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     '36', '37', '38', '39', '40', '41', '42', '43', '44', '45',
   ];
 
+  static const Map<String, List<String>> _exhaustiveWishesByCategory = {
+    'Vêtements': [
+      'Baskets / Sneakers',
+      'Casquette',
+      'Veste / Manteau',
+      'Sac à dos / Sac à main',
+      'Montre',
+      'Jean / Pantalon',
+      'Robe',
+      'Sweat / Hoodie',
+      'Lunettes de soleil',
+      'Parfum',
+      'Écouteurs Bluetooth',
+    ],
+    'Électronique': [
+      'Smartphone / iPhone',
+      'Tablette / iPad',
+      'Casque audio / AirPods',
+      'Montre connectée',
+      'Enceinte Bluetooth',
+      'PC Portable / MacBook',
+      'Console PS4 / PS5 / Switch',
+      'Manette / Accessoire gaming',
+      'Appareil photo / Caméra',
+      'Écran PC',
+      'Disque dur SSD / Clé USB',
+    ],
+    'Maison': [
+      'Machine à café / Espresso',
+      'Petit électroménager',
+      'Lampe / Luminaire',
+      'Décoration / Tableau',
+      'Tapis / Coussins',
+      'Vaisselle / Cuisine',
+      'Bureau / Chaise',
+      'Plantes d’intérieur',
+      'Miroir',
+      'Linge de maison',
+    ],
+    'Véhicules': [
+      'Trottinette électrique',
+      'Vélo VTT / Ville',
+      'Casque moto',
+      'Accessoires auto / moto',
+      'Support téléphone voiture',
+      'Compresseur / Outillage auto',
+      'Smartphone',
+      'Montre connectée',
+    ],
+    'Sport': [
+      'Vélo VTT',
+      'Haltères / Musculation',
+      'Tapis de sport / Yoga',
+      'Raquette Tennis / Padel',
+      'Ballon Football / Basket',
+      'Montre sport / GPS',
+      'Sac de sport / Randonnée',
+      'Baskets de running',
+      'Gants de boxe',
+    ],
+    'Livres': [
+      'Romans / Littérature',
+      'Mangas / Bandes dessinées',
+      'Manuels universitaires / ENSAM',
+      'Livres Développement personnel',
+      'Livres Informatique / IA',
+      'Dictionnaires / Langues',
+      'Jeux de société',
+      'Lampe de lecture',
+    ],
+    'Bricolage': [
+      'Perceuse / Visseuse',
+      'Coffret d’outillage',
+      'Meuleuse / Ponceuse',
+      'Échelle / Escabeau',
+      'Matériel jardinage',
+      'Multimètre / Électricité',
+      'Peinture / Accessoires',
+      'Petit électroménager',
+    ],
+  };
+
+  void _toggleWishSuggestion(String wish) {
+    final current = _wishController.text
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final existsIdx =
+        current.indexWhere((w) => w.toLowerCase() == wish.toLowerCase());
+    if (existsIdx != -1) {
+      current.removeAt(existsIdx);
+    } else {
+      current.add(wish);
+    }
+    setState(() {
+      _wishController.text = current.join(', ');
+    });
+    _scheduleDraftSave();
+  }
+
   List<String> _campusSuggestionsForCity(String city) {
     final c = city.toLowerCase();
     if (c.contains('mekn')) {
@@ -1209,9 +1310,54 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         _fieldLabel(context, 'listing_create_wish_label'.tr),
         TextField(
           controller: _wishController,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'listing_create_wish_hint'.tr,
           ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          Get.locale?.languageCode == 'ar'
+              ? 'اختر من القائمة الشاملة لفئة ${_categoryLabel(_selectedCategory)} :'
+              : 'Wishlist rapide (${_categoryLabel(_selectedCategory)}) — sélection multiple :',
+          style: AppTypography.sans(
+            size: 11.5,
+            weight: FontWeight.w700,
+            color: AppColors.subTextOf(context),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: (_exhaustiveWishesByCategory[_selectedCategory] ??
+                  _exhaustiveWishesByCategory['Vêtements']!)
+              .map((wish) {
+            final selectedList = _wishController.text
+                .split(',')
+                .map((s) => s.trim().toLowerCase())
+                .where((s) => s.isNotEmpty)
+                .toList();
+            final isSelected = selectedList.contains(wish.toLowerCase());
+            return FilterChip(
+              label: Text(wish),
+              selected: isSelected,
+              selectedColor: AppColors.accent,
+              checkmarkColor: Colors.white,
+              backgroundColor: AppColors.surfaceOf(context),
+              side: BorderSide(
+                color: isSelected
+                    ? AppColors.accent
+                    : AppColors.lineOf(context),
+              ),
+              labelStyle: AppTypography.sans(
+                size: 11.5,
+                weight: FontWeight.w700,
+                color: isSelected ? Colors.white : AppColors.inkOf(context),
+              ),
+              onSelected: (_) => _toggleWishSuggestion(wish),
+            );
+          }).toList(),
         ),
         const SizedBox(height: 16),
         _fieldLabel(context, 'listing_create_city_label'.tr),

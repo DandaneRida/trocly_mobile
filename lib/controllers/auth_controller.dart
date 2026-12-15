@@ -366,6 +366,10 @@ class AuthController extends GetxController {
 
     FcmService.initAndSyncToken();
     if (navigate) {
+      if (phone.value.trim().isEmpty) {
+        Get.offAllNamed('/complete-profile');
+        return;
+      }
       await _navigateAfterAuth();
     }
   }

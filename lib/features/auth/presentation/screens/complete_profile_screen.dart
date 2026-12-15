@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/listings_controller.dart';
+import '../../../../core/i18n/app_translations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -19,6 +20,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final AuthController _authController = Get.find<AuthController>();
   final ListingsController _listingsController = Get.find<ListingsController>();
   final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
   String _selectedCity = 'Meknès';
 
   final List<String> _fallbackCities = const [
@@ -37,6 +39,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   @override
   void initState() {
     super.initState();
+    if (_authController.userName.value.trim().isNotEmpty) {
+      _nameController.text = _authController.userName.value.trim();
+    }
+    if (_authController.phone.value.trim().isNotEmpty) {
+      _phoneController.text = _authController.phone.value.trim();
+    }
+    if (_authController.selectedCity.value.trim().isNotEmpty) {
+      _selectedCity = _authController.selectedCity.value.trim();
+    }
     if (_listingsController.cities.isEmpty) {
       _listingsController.fetchCities();
     }
@@ -45,6 +56,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -115,29 +127,69 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    final isAr = ArabicContentHelper.isArabic;
     final name = _nameController.text.trim();
     if (name.length < 2) {
-      Get.snackbar('Attention', 'Entrez un nom d\'affichage (au moins 2 caractères).');
+      Get.snackbar(
+        isAr ? 'تنبيه' : 'Attention',
+        isAr
+            ? 'أدخل اسماً لا يقل عن حرفين.'
+            : 'Entrez un nom d\'affichage (au moins 2 caractères).',
+      );
       return;
     }
+
+    final rawPhone = _phoneController.text.trim();
+    final formattedPhone = _authController.formatPhone(rawPhone);
+    if (!RegExp(r'^\+212[567]\d{8}$').hasMatch(formattedPhone)) {
+      Get.snackbar(
+        isAr ? 'رقم الهاتف مطلوب' : 'Numéro de téléphone requis',
+        isAr
+            ? 'أدخل رقم هاتف مغربي صحيح (مثال: 0612345678).'
+            : 'Entrez un numéro marocain valide (ex. 0612345678).',
+      );
+      return;
+    }
+
     _authController.userName.value = name;
+    _authController.phone.value = formattedPhone;
     _authController.selectedCity.value = _selectedCity;
-    _authController.completeProfile();
+
+    // Authenticated Google / Email user missing phone number -> update via PATCH /users/me
+    if (_authController.authToken.value.isNotEmpty) {
+      final ok = await _authController.updateOwnProfile(
+        displayName: name,
+        city: _selectedCity,
+        whatsappNumber: formattedPhone,
+      );
+      if (ok) {
+        await _authController.completePostAuthNavigation();
+      } else if (_authController.errorMessage.value.isNotEmpty) {
+        Get.snackbar('error'.tr, _authController.errorMessage.value);
+      }
+      return;
+    }
+
+    // Legacy OTP pending-profile flow
+    await _authController.completeProfile();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAr = ArabicContentHelper.isArabic;
     return Scaffold(
       backgroundColor: AppColors.bgOf(context),
       bottomNavigationBar: const TroclyBottomNav(currentIndex: 4),
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const TroclyAppBarTitle(pageTitle: 'Étape 3/3'),
+        title: TroclyAppBarTitle(
+          pageTitle: isAr ? 'إكمال الملف الشخصي' : 'Finaliser le profil',
+        ),
         centerTitle: false,
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,17 +203,25 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   valueColor: AlwaysStoppedAnimation<Color>(AppColors.accent),
                 ),
               ),
-              const SizedBox(height: 32),
-              Text('Présentez-vous', style: AppTypography.serif(size: 28)),
-              const SizedBox(height: 8),
-              Text(
-                'Ces informations apparaîtront sur vos annonces et dans vos conversations.',
-                style: AppTypography.sans(
-                    size: 13.5, color: AppColors.subTextOf(context), height: 1.5),
-              ),
               const SizedBox(height: 28),
               Text(
-                'Nom d\'affichage',
+                isAr ? 'أكمل معلوماتك' : 'Complétez votre profil',
+                style: AppTypography.serif(size: 28),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isAr
+                    ? 'رقم هاتفك المغربي ضروري لتنسيق لقاءات التبادل بأمان.'
+                    : 'Votre numéro de téléphone marocain est requis pour sécuriser vos échanges et rendez-vous.',
+                style: AppTypography.sans(
+                  size: 13.5,
+                  color: AppColors.subTextOf(context),
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                isAr ? 'الاسم المعروض' : 'Nom d\'affichage',
                 style: AppTypography.sans(
                   size: 12.5,
                   weight: FontWeight.w500,
@@ -176,7 +236,25 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Ville principale',
+                isAr ? 'رقم الهاتف (واتساب المغرب)' : 'Numéro de téléphone (WhatsApp)',
+                style: AppTypography.sans(
+                  size: 12.5,
+                  weight: FontWeight.w500,
+                  color: AppColors.subTextOf(context),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  hintText: '0612345678',
+                  prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                isAr ? 'المدينة الرئيسية' : 'Ville principale',
                 style: AppTypography.sans(
                   size: 12.5,
                   weight: FontWeight.w500,
@@ -204,10 +282,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(height: 28),
               Obx(
                 () => PrimaryButton(
-                  label: 'Commencer à échanger',
+                  label: isAr ? 'ابدأ المقايضة' : 'Commencer à échanger',
                   isLoading: _authController.isLoading.value,
                   onPressed: _submit,
                 ),

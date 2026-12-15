@@ -622,6 +622,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     return SafeArea(
       top: false,
       child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
         decoration: BoxDecoration(
           color: surface,
@@ -630,6 +631,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         child: Obx(() {
           if (_ctrl.isRecording.value) {
             return Row(
+              mainAxisSize: MainAxisSize.max,
               children: [
                 IconButton(
                   onPressed: () {
@@ -652,8 +654,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 Expanded(
                   child: Text(
                     isAr
-                        ? 'جاري التسجيل (${_formatTimer(_ctrl.recordingSeconds.value)}) — تحدث بالدارجة أو العربية أو الفرنسية...'
-                        : 'Écoute (${_formatTimer(_ctrl.recordingSeconds.value)}) — Parlez en Darija, Arabe ou Français…',
+                        ? 'جاري التسجيل (${_formatTimer(_ctrl.recordingSeconds.value)})...'
+                        : 'Écoute (${_formatTimer(_ctrl.recordingSeconds.value)}) — Parlez…',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.sans(
                       size: 12.5,
                       weight: FontWeight.w700,
