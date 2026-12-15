@@ -42,6 +42,9 @@ class ThemeController extends GetxController {
     if (!saved) throw const ThemePreferenceException();
 
     mode.value = selectedMode;
+    try {
+      Get.changeThemeMode(selectedMode);
+    } catch (_) {}
   }
 
   Future<void> toggleTheme() async {

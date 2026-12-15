@@ -83,28 +83,26 @@ class TroclyApp extends StatelessWidget {
     final themeCtrl = Get.isRegistered<ThemeController>()
         ? Get.find<ThemeController>()
         : Get.put<ThemeController>(ThemeController(), permanent: true);
-    return Obx(
-      () => GetMaterialApp(
-        title: 'Trocly',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: themeCtrl.mode.value,
-        translations: AppTranslations(),
-        locale: localeCtrl.isArabic.value
-            ? const Locale('ar', 'MA')
-            : const Locale('fr', 'MA'),
-        fallbackLocale: const Locale('fr', 'MA'),
-        builder: (context, child) => MediaQuery.withClampedTextScaling(
-          minScaleFactor: 1.0,
-          maxScaleFactor: 1.35,
-          child: OfflineBannerShell(child: child ?? const SizedBox.shrink()),
-        ),
-        initialRoute: authCtrl.authToken.value.isNotEmpty
-            ? AppRouter.feed
-            : (seenOnboarding ? AppRouter.splash : AppRouter.onboarding),
-        getPages: AppRouter.routes,
+    return GetMaterialApp(
+      title: 'Trocly',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeCtrl.mode.value,
+      translations: AppTranslations(),
+      locale: localeCtrl.isArabic.value
+          ? const Locale('ar', 'MA')
+          : const Locale('fr', 'MA'),
+      fallbackLocale: const Locale('fr', 'MA'),
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 1.0,
+        maxScaleFactor: 1.35,
+        child: OfflineBannerShell(child: child ?? const SizedBox.shrink()),
       ),
+      initialRoute: authCtrl.authToken.value.isNotEmpty
+          ? AppRouter.feed
+          : (seenOnboarding ? AppRouter.splash : AppRouter.onboarding),
+      getPages: AppRouter.routes,
     );
   }
 }
