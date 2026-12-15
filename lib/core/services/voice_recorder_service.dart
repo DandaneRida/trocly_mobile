@@ -72,6 +72,8 @@ class WavEncoder {
 abstract class VoiceRecorderGateway {
   Future<bool> hasPermission();
   Future<void> start();
+  Future<void> pause();
+  Future<void> resume();
   Future<RecordedVoiceClip?> stop();
   Future<void> cancel();
   Future<void> dispose();
@@ -82,6 +84,7 @@ class RealVoiceRecorderGateway implements VoiceRecorderGateway {
   StreamSubscription<Uint8List>? _streamSub;
   BytesBuilder? _pcmBuffer;
   bool _usingStream = false;
+  bool _isPaused = false;
   DateTime? _startedAt;
 
   AudioRecorder _ensureRecorder() => _recorder ??= AudioRecorder();
@@ -102,6 +105,7 @@ class RealVoiceRecorderGateway implements VoiceRecorderGateway {
     _startedAt = DateTime.now();
     _pcmBuffer = BytesBuilder(copy: false);
     _usingStream = false;
+    _isPaused = false;
 
     try {
       final stream = await rec.startStream(
@@ -114,7 +118,9 @@ class RealVoiceRecorderGateway implements VoiceRecorderGateway {
       _usingStream = true;
       await _streamSub?.cancel();
       _streamSub = stream.listen((chunk) {
-        _pcmBuffer?.add(chunk);
+        if (!_isPaused) {
+          _pcmBuffer?.add(chunk);
+        }
       });
     } catch (_) {
       // Fallback for browsers/devices where PCM stream is unavailable
@@ -123,6 +129,26 @@ class RealVoiceRecorderGateway implements VoiceRecorderGateway {
         const RecordConfig(encoder: AudioEncoder.opus),
         path: 'trocly_voice.webm',
       );
+    }
+  }
+
+  @override
+  Future<void> pause() async {
+    _isPaused = true;
+    if (!_usingStream) {
+      try {
+        await _recorder?.pause();
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    _isPaused = false;
+    if (!_usingStream) {
+      try {
+        await _recorder?.resume();
+      } catch (_) {}
     }
   }
 

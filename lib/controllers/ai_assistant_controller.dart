@@ -83,6 +83,7 @@ class AiAssistantController extends GetxController {
   final suggestions = <String>[].obs;
   final isSending = false.obs;
   final isRecording = false.obs;
+  final isRecordingPaused = false.obs;
   final recordingSeconds = 0.obs;
   final speakingMessageId = ''.obs;
   final errorMessage = ''.obs;
@@ -261,9 +262,11 @@ class AiAssistantController extends GetxController {
     try {
       await recorder.start();
       isRecording.value = true;
+      isRecordingPaused.value = false;
       recordingSeconds.value = 0;
       _recordTimer?.cancel();
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (isRecordingPaused.value) return;
         recordingSeconds.value++;
         if (recordingSeconds.value >= 25) {
           stopAndSendVoice();
@@ -278,10 +281,26 @@ class AiAssistantController extends GetxController {
     }
   }
 
+  Future<void> togglePauseVoiceRecording() async {
+    if (!isRecording.value) return;
+    if (isRecordingPaused.value) {
+      try {
+        await recorder.resume();
+        isRecordingPaused.value = false;
+      } catch (_) {}
+    } else {
+      try {
+        await recorder.pause();
+        isRecordingPaused.value = true;
+      } catch (_) {}
+    }
+  }
+
   Future<void> cancelVoiceRecording() async {
     _recordTimer?.cancel();
     _recordTimer = null;
     isRecording.value = false;
+    isRecordingPaused.value = false;
     recordingSeconds.value = 0;
     try {
       await recorder.cancel();
@@ -293,6 +312,7 @@ class AiAssistantController extends GetxController {
     _recordTimer?.cancel();
     _recordTimer = null;
     isRecording.value = false;
+    isRecordingPaused.value = false;
     final secs = recordingSeconds.value;
     recordingSeconds.value = 0;
 

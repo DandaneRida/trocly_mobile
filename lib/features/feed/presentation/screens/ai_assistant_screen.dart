@@ -630,6 +630,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         ),
         child: Obx(() {
           if (_ctrl.isRecording.value) {
+            final paused = _ctrl.isRecordingPaused.value;
             return Row(
               mainAxisSize: MainAxisSize.max,
               children: [
@@ -638,15 +639,17 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     TroclyHaptics.light();
                     _ctrl.cancelVoiceRecording();
                   },
-                  icon: const Icon(Icons.close_rounded, color: AppColors.error),
+                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                   tooltip: isAr ? 'إلغاء' : 'Annuler',
+                  constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                  padding: EdgeInsets.zero,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Container(
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
+                  decoration: BoxDecoration(
+                    color: paused ? Colors.amber.shade700 : AppColors.error,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -654,42 +657,72 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 Expanded(
                   child: Text(
                     isAr
-                        ? 'جاري التسجيل (${_formatTimer(_ctrl.recordingSeconds.value)})...'
-                        : 'Écoute (${_formatTimer(_ctrl.recordingSeconds.value)}) — Parlez…',
+                        ? (paused
+                            ? 'متوقف مؤقتاً (${_formatTimer(_ctrl.recordingSeconds.value)})'
+                            : 'جاري التسجيل (${_formatTimer(_ctrl.recordingSeconds.value)})')
+                        : (paused
+                            ? 'En pause (${_formatTimer(_ctrl.recordingSeconds.value)})'
+                            : 'Enregistrement (${_formatTimer(_ctrl.recordingSeconds.value)})'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.sans(
-                      size: 12.5,
+                      size: 13,
                       weight: FontWeight.w700,
                       color: ink,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                const SizedBox(width: 6),
+                Material(
+                  color: AppColors.bgOf(context),
+                  shape: CircleBorder(side: BorderSide(color: line)),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      TroclyHaptics.selection();
+                      _ctrl.togglePauseVoiceRecording();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(9),
+                      child: Icon(
+                        paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                        color: ink,
+                        size: 20,
+                      ),
                     ),
                   ),
-                  onPressed: () async {
-                    TroclyHaptics.medium();
-                    await _ctrl.stopAndSendVoice();
-                    _scrollToBottom();
-                  },
-                  icon: const Icon(Icons.send_rounded, size: 17),
-                  label: Text(
-                    isAr ? 'إرسال' : 'Envoyer',
-                    style: AppTypography.sans(
-                      size: 12.5,
-                      weight: FontWeight.w700,
-                      color: Colors.white,
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: AppColors.accent,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () async {
+                      TroclyHaptics.medium();
+                      await _ctrl.stopAndSendVoice();
+                      _scrollToBottom();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.send_rounded, size: 17, color: Colors.white),
+                          const SizedBox(width: 6),
+                          Text(
+                            isAr ? 'إرسال' : 'Envoyer',
+                            style: AppTypography.sans(
+                              size: 12.5,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -728,31 +761,47 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              // Voice mic button
+              // Voice mic button (tap for Pause/Send bar, or hold & release to send directly)
               Semantics(
                 button: true,
                 label: isAr
                     ? 'تسجيل رسالة صوتية بالدارجة أو العربية أو الفرنسية'
                     : 'Parler en vocal (Darija, Arabe ou Français)',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: _ctrl.isSending.value
+                child: GestureDetector(
+                  onLongPressStart: _ctrl.isSending.value
                       ? null
-                      : () {
+                      : (_) {
                           TroclyHaptics.medium();
                           _ctrl.startVoiceRecording();
                         },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.mic_rounded,
-                      color: AppColors.accent,
-                      size: 22,
+                  onLongPressEnd: _ctrl.isSending.value
+                      ? null
+                      : (_) async {
+                          if (_ctrl.isRecording.value) {
+                            await _ctrl.stopAndSendVoice();
+                            _scrollToBottom();
+                          }
+                        },
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: _ctrl.isSending.value
+                        ? null
+                        : () {
+                            TroclyHaptics.medium();
+                            _ctrl.startVoiceRecording();
+                          },
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.mic_rounded,
+                        color: AppColors.accent,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ),

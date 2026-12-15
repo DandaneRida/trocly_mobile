@@ -537,6 +537,12 @@ class _FakeVoiceRecorder implements VoiceRecorderGateway {
   }
 
   @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
   Future<RecordedVoiceClip?> stop() async {
     started = false;
     return RecordedVoiceClip(
