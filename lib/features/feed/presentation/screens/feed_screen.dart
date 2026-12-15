@@ -35,6 +35,10 @@ class _FeedScreenState extends State<FeedScreen> {
   ];
 
   void _onSelectStory(String key) {
+    if (key == 'swipe') {
+      Get.toNamed('/swipe');
+      return;
+    }
     setState(() {
       if (_activeStoryKey == key && key != 'all') {
         _activeStoryKey = 'all';

@@ -41,6 +41,13 @@ class FeedStoriesBar extends StatelessWidget {
       ringColors: [Color(0xFFEB764E), Color(0xFFF5A623)],
     ),
     FeedStoryItem(
+      key: 'swipe',
+      icon: Icons.style_rounded,
+      labelFr: 'Swipe ✨',
+      labelAr: 'سحب ✨',
+      ringColors: [Color(0xFFEC4899), Color(0xFFEB764E)],
+    ),
+    FeedStoryItem(
       key: 'femme',
       icon: Icons.checkroom_rounded,
       labelFr: 'Femme',
