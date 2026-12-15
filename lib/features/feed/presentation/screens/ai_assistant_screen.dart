@@ -20,6 +20,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   late final AiAssistantController _ctrl;
   final TextEditingController _textCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
+  Worker? _msgWorker;
 
   @override
   void initState() {
@@ -27,10 +28,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     _ctrl = Get.isRegistered<AiAssistantController>()
         ? Get.find<AiAssistantController>()
         : Get.put(AiAssistantController());
+    _msgWorker = ever(_ctrl.messages, (_) => _scrollToBottom());
   }
 
   @override
   void dispose() {
+    _msgWorker?.dispose();
     _textCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
@@ -120,7 +123,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     ),
                   ),
                   Text(
-                    'Darija • العربية • Français • 🎤',
+                    'Darija • العربية • Français • 🎤 • 📷 • 🔊',
                     style: AppTypography.sans(
                       size: 11,
                       weight: FontWeight.w600,
@@ -302,26 +305,50 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             borderRadius: BorderRadius.circular(18),
             boxShadow: AppColors.coralShadow,
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (msg.isVoice) ...[
-                const Icon(Icons.mic_rounded, size: 16, color: Colors.white),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: Directionality(
-                  textDirection: rtlText ? TextDirection.rtl : TextDirection.ltr,
-                  child: Text(
-                    msg.text,
-                    style: AppTypography.sans(
-                      size: 13.5,
-                      weight: FontWeight.w600,
+              if (msg.imageBytes != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(
+                    msg.imageBytes!,
+                    width: 150,
+                    height: 110,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.image_outlined,
                       color: Colors.white,
-                      height: 1.4,
+                      size: 36,
                     ),
                   ),
                 ),
+                const SizedBox(height: 6),
+              ],
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (msg.isVoice) ...[
+                    const Icon(Icons.mic_rounded, size: 16, color: Colors.white),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Directionality(
+                      textDirection:
+                          rtlText ? TextDirection.rtl : TextDirection.ltr,
+                      child: Text(
+                        msg.text,
+                        style: AppTypography.sans(
+                          size: 13.5,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -360,6 +387,59 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 8),
+                Obx(() {
+                  final speaking = _ctrl.speakingMessageId.value == msg.id;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      TroclyHaptics.selection();
+                      _ctrl.toggleSpeak(msg);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: speaking
+                            ? AppColors.accent.withValues(alpha: 0.16)
+                            : AppColors.bgOf(context),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: speaking ? AppColors.accent : line,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            speaking
+                                ? Icons.stop_circle_outlined
+                                : Icons.volume_up_rounded,
+                            size: 15,
+                            color: speaking
+                                ? AppColors.accentTextOf(context)
+                                : sub,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            speaking
+                                ? (isAr ? 'إيقاف الصوت' : 'Arrêter')
+                                : (isAr ? 'استماع 🔊' : 'Écouter 🔊'),
+                            style: AppTypography.sans(
+                              size: 11,
+                              weight: FontWeight.w700,
+                              color: speaking
+                                  ? AppColors.accentTextOf(context)
+                                  : sub,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
                 if (msg.hits.isEmpty && msg.detectedQuery.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -615,6 +695,35 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
           return Row(
             children: [
+              // Visual Photo Search button
+              Semantics(
+                button: true,
+                label: isAr ? 'البحث بصورة الغرض' : 'Recherche visuelle par photo',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: _ctrl.isSending.value
+                      ? null
+                      : () {
+                          TroclyHaptics.selection();
+                          _ctrl.pickAndSendPhoto();
+                        },
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.bgOf(context),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: line),
+                    ),
+                    child: Icon(
+                      Icons.camera_alt_outlined,
+                      color: ink,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               // Voice mic button
               Semantics(
                 button: true,

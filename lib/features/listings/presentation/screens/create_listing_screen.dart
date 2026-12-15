@@ -157,6 +157,44 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String _selectedCategory = 'Vêtements';
   String _selectedCondition = 'tres_bon';
   String _selectedCity = 'Meknès';
+  String _selectedGender = '';
+  String _selectedSize = '';
+  String _selectedCampus = '';
+
+  static const List<Map<String, String>> _genderOptions = [
+    {'key': 'femme', 'fr': '👗 Femme', 'ar': '👗 نساء'},
+    {'key': 'homme', 'fr': '👔 Homme', 'ar': '👔 رجال'},
+    {'key': 'enfant', 'fr': '🧸 Enfant', 'ar': '🧸 أطفال'},
+    {'key': 'unisexe', 'fr': '✨ Unisexe', 'ar': '✨ للجنسين'},
+  ];
+
+  static const List<String> _sizeOptions = [
+    'XS', 'S', 'M', 'L', 'XL', 'XXL',
+    '36', '37', '38', '39', '40', '41', '42', '43', '44', '45',
+  ];
+
+  List<String> _campusSuggestionsForCity(String city) {
+    final c = city.toLowerCase();
+    if (c.contains('mekn')) {
+      return const ['🎓 ENSAM Meknès', '🎓 UMI Faculté', 'Hamria', 'Marjane'];
+    }
+    if (c.contains('fès') || c.contains('fes')) {
+      return const ['🎓 USMBA Fès', '🎓 ENSA Fès', 'Saïss', 'Agdal Fès'];
+    }
+    if (c.contains('rabat')) {
+      return const ['🎓 UM5 Agdal', '🎓 ENSIAS', 'Agdal', 'Hay Riad'];
+    }
+    if (c.contains('casa')) {
+      return const ['🎓 UH2 Casa', '🎓 ENSEM', 'Maârif', 'Sidi Maarouf'];
+    }
+    if (c.contains('marrakech')) {
+      return const ['🎓 UCA Marrakech', 'Guéliz', 'Daoudiate'];
+    }
+    if (c.contains('tanger')) {
+      return const ['🎓 UAE Tanger', '🎓 FST Tanger', 'Malabata'];
+    }
+    return const ['🎓 Campus Universitaire', 'Centre-ville'];
+  }
 
   final List<String> _categories = const [
     'Vêtements',
@@ -220,6 +258,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final brand = item.attributes['marque']?.toString() ?? '';
       _brandController.text = brand;
       _neighborhoodController.text = item.neighborhood ?? '';
+      _selectedGender = item.gender ?? '';
+      _selectedSize = item.size ?? '';
+      _selectedCampus = item.campus ?? '';
       if (item.wishes.isNotEmpty &&
           item.wishSummary.toLowerCase() != 'échange ouvert' &&
           item.wishSummary.toLowerCase() != 'ouvert aux propositions') {
@@ -288,6 +329,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         }
         final city = decoded['city'];
         if (city is String && city.isNotEmpty) _selectedCity = city;
+        if (decoded['gender'] is String) _selectedGender = decoded['gender'] as String;
+        if (decoded['size'] is String) _selectedSize = decoded['size'] as String;
+        if (decoded['campus'] is String) _selectedCampus = decoded['campus'] as String;
 
         final step = decoded['step'];
         if (step is int) _step = step.clamp(1, _totalSteps).toInt();
@@ -328,6 +372,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       'category': _selectedCategory,
       'condition': _selectedCondition,
       'city': _selectedCity,
+      'gender': _selectedGender,
+      'size': _selectedSize,
+      'campus': _selectedCampus,
       'step': _step,
       'photos': _uploadedPhotoUrls,
     };
@@ -494,6 +541,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       }
       if (_neighborhoodController.text.trim().isNotEmpty) {
         attrs['neighborhood'] = _neighborhoodController.text.trim();
+      }
+      if (_selectedCategory == 'Vêtements') {
+        if (_selectedGender.isNotEmpty) attrs['gender'] = _selectedGender;
+        if (_selectedSize.isNotEmpty) attrs['size'] = _selectedSize;
+      }
+      if (_selectedCampus.isNotEmpty) {
+        attrs['campus'] = _selectedCampus;
       }
 
       final success = _isEditing
@@ -964,6 +1018,73 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             ),
           ),
         ),
+        if (_selectedCategory == 'Vêtements') ...[
+          const SizedBox(height: 16),
+          _fieldLabel(
+            context,
+            Get.locale?.languageCode == 'ar'
+                ? 'الفئة (نساء / رجال / أطفال)'
+                : 'Genre (Femme / Homme / Enfant)',
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _genderOptions.map((g) {
+              final key = g['key']!;
+              final isAr = Get.locale?.languageCode == 'ar';
+              final selected = _selectedGender == key;
+              return ChoiceChip(
+                label: Text(isAr ? g['ar']! : g['fr']!),
+                selected: selected,
+                selectedColor: AppColors.accent,
+                backgroundColor: AppColors.surfaceOf(context),
+                labelStyle: AppTypography.sans(
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.inkOf(context),
+                ),
+                onSelected: (val) {
+                  setState(() => _selectedGender = val ? key : '');
+                  _scheduleDraftSave();
+                },
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+          _fieldLabel(
+            context,
+            Get.locale?.languageCode == 'ar'
+                ? 'المقاس / النمرة (اختياري)'
+                : 'Taille / Pointure (optionnel)',
+          ),
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _sizeOptions.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (ctx, idx) {
+                final sz = _sizeOptions[idx];
+                final selected = _selectedSize == sz;
+                return ChoiceChip(
+                  label: Text(sz),
+                  selected: selected,
+                  selectedColor: AppColors.accent,
+                  backgroundColor: AppColors.surfaceOf(context),
+                  labelStyle: AppTypography.sans(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: selected ? Colors.white : AppColors.inkOf(context),
+                  ),
+                  onSelected: (val) {
+                    setState(() => _selectedSize = val ? sz : '');
+                    _scheduleDraftSave();
+                  },
+                );
+              },
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         _fieldLabel(context, 'listing_create_condition_label'.tr),
         Container(
@@ -1126,6 +1247,40 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             hintText: 'listing_create_neighborhood_hint'.tr,
             prefixIcon: Icon(Icons.location_on_outlined, size: 18),
           ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _campusSuggestionsForCity(_selectedCity).map((spot) {
+            final cleanSpot = spot.replaceFirst('🎓 ', '').trim();
+            final isCampusSpot = spot.startsWith('🎓');
+            final isSelected = _selectedCampus == cleanSpot ||
+                _neighborhoodController.text.trim() == cleanSpot;
+            return ActionChip(
+              backgroundColor: isSelected
+                  ? AppColors.accent
+                  : AppColors.surfaceOf(context),
+              side: BorderSide(
+                color: isSelected ? AppColors.accent : AppColors.lineOf(context),
+              ),
+              label: Text(
+                spot,
+                style: AppTypography.sans(
+                  size: 11.5,
+                  weight: FontWeight.w700,
+                  color: isSelected ? Colors.white : AppColors.inkOf(context),
+                ),
+              ),
+              onPressed: () {
+                setState(() {
+                  _neighborhoodController.text = cleanSpot;
+                  _selectedCampus = isCampusSpot ? cleanSpot : '';
+                });
+                _scheduleDraftSave();
+              },
+            );
+          }).toList(),
         ),
       ],
     );

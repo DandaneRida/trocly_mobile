@@ -13,6 +13,7 @@ import '../../../../core/widgets/state_page.dart';
 import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 import '../../../../core/widgets/trocly_image.dart';
+import '../../../../core/widgets/feed_stories_bar.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({Key? key}) : super(key: key);
@@ -27,6 +28,49 @@ class _FeedScreenState extends State<FeedScreen> {
   final NotificationsController _notifController = Get.find<NotificationsController>();
 
   int _selectedCategoryIndex = 0;
+  String _activeStoryKey = 'all';
+  static const List<String> _fashionSizes = [
+    'XS', 'S', 'M', 'L', 'XL', '37', '38', '39', '40', '41', '42', '43', '44',
+  ];
+
+  void _onSelectStory(String key) {
+    setState(() {
+      if (_activeStoryKey == key && key != 'all') {
+        _activeStoryKey = 'all';
+        _selectedCategoryIndex = 0;
+        _listingsController.clearSubFilters();
+        _listingsController.filterByCategory('Tous');
+        return;
+      }
+      _activeStoryKey = key;
+      _listingsController.clearSubFilters();
+      switch (key) {
+        case 'femme':
+        case 'homme':
+        case 'enfant':
+          _selectedCategoryIndex = 1; // Vêtements
+          _listingsController.selectedGenderFilter.value = key;
+          _listingsController.filterByCategory('Vêtements');
+          break;
+        case 'campus':
+          _selectedCategoryIndex = 0;
+          _listingsController.campusOnlyFilter.value = true;
+          _listingsController.filterByCategory('Tous');
+          break;
+        case 'tech':
+          _selectedCategoryIndex = 2; // Électronique
+          _listingsController.filterByCategory('Électronique');
+          break;
+        case 'sport':
+          _selectedCategoryIndex = 6; // Sport
+          _listingsController.filterByCategory('Sport');
+          break;
+        default:
+          _selectedCategoryIndex = 0;
+          _listingsController.filterByCategory('Tous');
+      }
+    });
+  }
   final List<String> _categories = const [
     'Tout',
     'Vêtements',
@@ -497,12 +541,23 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
 
+              // Stories visuelles (Pour vous, Femme, Homme, Enfant, Campus, Tech, Sport)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: FeedStoriesBar(
+                    activeStoryKey: _activeStoryKey,
+                    onSelectStory: _onSelectStory,
+                  ),
+                ),
+              ),
+
               // Pilules de catégories horizontales (Vêtements en 1ère catégorie)
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 62,
+                  height: 56,
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
                     scrollDirection: Axis.horizontal,
                     itemCount: _categories.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 9),
@@ -510,7 +565,15 @@ class _FeedScreenState extends State<FeedScreen> {
                       final isSelected = _selectedCategoryIndex == index;
                       return GestureDetector(
                         onTap: () {
-                          setState(() => _selectedCategoryIndex = index);
+                          setState(() {
+                            _selectedCategoryIndex = index;
+                            _activeStoryKey = index == 0 ? 'all' : '';
+                          });
+                          if (index != 1) {
+                            _listingsController.selectedGenderFilter.value = '';
+                            _listingsController.selectedSizeFilter.value = '';
+                          }
+                          _listingsController.campusOnlyFilter.value = false;
                           _listingsController.filterByCategory(
                             index == 0 ? 'Tous' : _categories[index],
                           );
@@ -542,6 +605,154 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 ),
               ),
+
+              // Sous-filtres Mode (Femme / Homme / Enfant + Taille / Pointure) & Campus
+              Obx(() {
+                final showFashionBar = _selectedCategoryIndex == 1 ||
+                    _listingsController.selectedGenderFilter.value.isNotEmpty;
+                final campusOnly = _listingsController.campusOnlyFilter.value;
+                if (!showFashionBar && !campusOnly) {
+                  return const SliverToBoxAdapter(child: SizedBox.shrink());
+                }
+                final isAr = ArabicContentHelper.isArabic;
+                final curGender = _listingsController.selectedGenderFilter.value;
+                final curSize = _listingsController.selectedSizeFilter.value;
+
+                if (campusOnly && !showFashionBar) {
+                  return SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.success.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.school_rounded,
+                                  size: 15,
+                                  color: AppColors.success,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isAr
+                                      ? 'تصفية: إعلانات الجامعات والحرم الجامعي'
+                                      : 'Filtre actif : Campus & Étudiants',
+                                  style: AppTypography.sans(
+                                    size: 12,
+                                    weight: FontWeight.w700,
+                                    color: AppColors.success,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() => _activeStoryKey = 'all');
+                                    _listingsController.clearSubFilters();
+                                  },
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 15,
+                                    color: AppColors.success,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                final genderItems = [
+                  {'k': '', 'label': isAr ? 'الكل' : 'Tous'},
+                  {'k': 'femme', 'label': isAr ? '👗 نساء' : '👗 Femme'},
+                  {'k': 'homme', 'label': isAr ? '👔 رجال' : '👔 Homme'},
+                  {'k': 'enfant', 'label': isAr ? '🧸 أطفال' : '🧸 Enfant'},
+                ];
+
+                return SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: genderItems.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 8),
+                            itemBuilder: (ctx, i) {
+                              final g = genderItems[i];
+                              final sel = curGender == g['k'];
+                              return ChoiceChip(
+                                label: Text(g['label']!),
+                                selected: sel,
+                                selectedColor: AppColors.accent,
+                                backgroundColor: AppColors.surfaceOf(ctx),
+                                labelStyle: AppTypography.sans(
+                                  size: 12,
+                                  weight: FontWeight.w700,
+                                  color: sel ? Colors.white : AppColors.inkOf(ctx),
+                                ),
+                                onSelected: (_) {
+                                  _listingsController.selectedGenderFilter.value = g['k']!;
+                                  setState(() {
+                                    _activeStoryKey = g['k']!.isEmpty ? '' : g['k']!;
+                                  });
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 32,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _fashionSizes.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 6),
+                            itemBuilder: (ctx, i) {
+                              final sz = _fashionSizes[i];
+                              final sel = curSize == sz;
+                              return ChoiceChip(
+                                label: Text(sz),
+                                selected: sel,
+                                visualDensity: VisualDensity.compact,
+                                selectedColor: AppColors.inkOf(ctx),
+                                backgroundColor: AppColors.surfaceOf(ctx),
+                                labelStyle: AppTypography.sans(
+                                  size: 11,
+                                  weight: FontWeight.w700,
+                                  color: sel
+                                      ? AppColors.bgOf(ctx)
+                                      : AppColors.subTextOf(ctx),
+                                ),
+                                onSelected: (v) {
+                                  _listingsController.selectedSizeFilter.value =
+                                      v ? sz : '';
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
 
               // Phase 2.1: Smart Matching horizontal carousel (« Double Coïncidence »)
               Obx(() {
@@ -800,7 +1011,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             style: AppTypography.serif(size: 19)),
                       ),
                       Obx(() {
-                        final n = _listingsController.listings.length;
+                        final n = _listingsController.visibleFeedListings.length;
                         return Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
@@ -834,13 +1045,27 @@ class _FeedScreenState extends State<FeedScreen> {
                   );
                 }
 
-                if (_listingsController.listings.isEmpty) {
+                final visible = _listingsController.visibleFeedListings;
+                if (visible.isEmpty) {
+                  final hasSubFilter = _listingsController
+                          .selectedGenderFilter.value.isNotEmpty ||
+                      _listingsController.selectedSizeFilter.value.isNotEmpty ||
+                      _listingsController.campusOnlyFilter.value;
                   return SliverFillRemaining(
                     hasScrollBody: false,
                     child: StatePage(
                       type: StatePageType.emptyCity,
-                      actionLabel: 'Changer de ville',
-                      onAction: _showCityPicker,
+                      actionLabel: hasSubFilter
+                          ? (ArabicContentHelper.isArabic
+                              ? 'إزالة الفلاتر'
+                              : 'Réinitialiser les filtres')
+                          : 'Changer de ville',
+                      onAction: hasSubFilter
+                          ? () {
+                              setState(() => _activeStoryKey = 'all');
+                              _listingsController.clearSubFilters();
+                            }
+                          : _showCityPicker,
                     ),
                   );
                 }
@@ -856,14 +1081,14 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                        if (index == _listingsController.listings.length - 4 &&
+                        if (index == visible.length - 4 &&
                             _listingsController.hasMore.value &&
                             !_listingsController.isLoadingMore.value) {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             _listingsController.fetchMoreListings();
                           });
                         }
-                        final item = _listingsController.listings[index];
+                        final item = visible[index];
                         return ListingCard(
                           id: item.id,
                           title: item.title,
@@ -876,7 +1101,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           onTap: () => Get.toNamed('/listing/${item.id}', arguments: item),
                         );
                       },
-                      childCount: _listingsController.listings.length,
+                      childCount: visible.length,
                     ),
                   ),
                 );

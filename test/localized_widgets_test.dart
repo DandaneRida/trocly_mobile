@@ -8,11 +8,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trocly_mobile/controllers/ai_assistant_controller.dart';
+import 'package:trocly_mobile/controllers/listings_controller.dart';
 import 'package:trocly_mobile/controllers/reviews_controller.dart';
 import 'package:trocly_mobile/core/i18n/app_translations.dart';
 import 'package:trocly_mobile/core/services/crash_reporter.dart';
 import 'package:trocly_mobile/core/services/referral_service.dart';
+import 'package:trocly_mobile/core/services/tts_service.dart';
 import 'package:trocly_mobile/core/services/voice_recorder_service.dart';
+import 'package:trocly_mobile/core/widgets/feed_stories_bar.dart';
+import 'package:trocly_mobile/core/widgets/listing_card.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/ai_assistant_screen.dart';
 import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
@@ -331,7 +335,13 @@ void main() {
       );
     });
 
-    Get.put(AiAssistantController(client: mockHttp, recorder: fakeRecorder));
+    Get.put(
+      AiAssistantController(
+        client: mockHttp,
+        recorder: fakeRecorder,
+        tts: _FakeTts(),
+      ),
+    );
 
     await tester.pumpWidget(_localizedApp(const AiAssistantScreen()));
     await tester.pump();
@@ -364,6 +374,127 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('AiAssistantScreen supports TTS read-aloud and visual photo search', (tester) async {
+    final fakeTts = _FakeTts();
+    final mockHttp = MockClient((req) async {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      expect(body['imageBase64'], isNotNull);
+      return http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'reply': 'Voici 1 veste femme taille M proche de vous !',
+            'transcript': '📷 Recherche visuelle : veste femme',
+            'language': 'fr',
+            'detectedQuery': 'veste',
+            'effectiveCity': 'Meknès',
+            'listings': <Map<String, dynamic>>[],
+          }),
+        ),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final ctrl = Get.put(
+      AiAssistantController(
+        client: mockHttp,
+        recorder: _FakeVoiceRecorder(),
+        tts: fakeTts,
+      ),
+    );
+
+    await tester.pumpWidget(_localizedApp(const AiAssistantScreen()));
+    await tester.pump();
+
+    // Tap TTS listen button on welcome message
+    await tester.tap(find.text('Écouter 🔊').first);
+    await tester.pump();
+    expect(fakeTts.lastSpoken, isNotEmpty);
+
+    // Send visual photo search (valid 1x1 transparent PNG)
+    final png1x1 = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    await ctrl.sendPhotoBytes(png1x1, mimeType: 'image/png');
+    await tester.pumpAndSettle();
+
+    expect(find.text('📷 Recherche visuelle : veste femme'), findsOneWidget);
+    expect(find.text('Voici 1 veste femme taille M proche de vous !'), findsOneWidget);
+  });
+
+  testWidgets('FeedStoriesBar and ListingCard render fashion Femme/Taille badge & multi-photo PageView', (tester) async {
+    String selectedStory = 'all';
+    final fashionItem = ListingModel(
+      id: 'f-1',
+      title: 'Robe Zara été',
+      description: 'Très propre',
+      category: 'Vêtements',
+      condition: 'comme_neuf',
+      estimatedValue: 0,
+      city: 'Meknès',
+      photos: const [],
+      status: 'active',
+      userId: 'u-1',
+      attributes: const {
+        'gender': 'femme',
+        'size': 'M',
+        'campus': 'ENSAM Meknès',
+      },
+    );
+
+    expect(fashionItem.fashionBadge, 'Femme · M');
+    expect(fashionItem.campus, 'ENSAM Meknès');
+
+    await tester.pumpWidget(
+      _localizedApp(
+        Scaffold(
+          body: Column(
+            children: [
+              FeedStoriesBar(
+                activeStoryKey: selectedStory,
+                onSelectStory: (k) => selectedStory = k,
+              ),
+              SizedBox(
+                width: 190,
+                height: 260,
+                child: ListingCard(
+                  id: fashionItem.id,
+                  title: fashionItem.title,
+                  condition: fashionItem.condition,
+                  cityName: fashionItem.city,
+                  listingModel: fashionItem,
+                  onTap: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Femme · M'), findsOneWidget);
+    await tester.tap(find.text('Femme'));
+    expect(selectedStory, 'femme');
+  });
+}
+
+class _FakeTts implements TtsGateway {
+  String lastSpoken = '';
+
+  @override
+  Future<void> speak(
+    String text, {
+    required String language,
+    VoidCallback? onComplete,
+  }) async {
+    lastSpoken = text;
+    onComplete?.call();
+  }
+
+  @override
+  Future<void> stop() async {}
 }
 
 class _FakeVoiceRecorder implements VoiceRecorderGateway {

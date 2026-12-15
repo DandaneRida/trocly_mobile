@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 import '../core/constants/api_constants.dart';
 import '../core/i18n/app_translations.dart';
+import '../core/services/tts_service.dart';
 import '../core/services/voice_recorder_service.dart';
 import 'auth_controller.dart';
 import 'listings_controller.dart';
@@ -41,6 +44,7 @@ class AiChatMessage {
   final bool isUser;
   final String text;
   final bool isVoice;
+  final Uint8List? imageBytes;
   final String language;
   final String detectedQuery;
   final List<AiAssistantListingHit> hits;
@@ -51,6 +55,7 @@ class AiChatMessage {
     required this.isUser,
     required this.text,
     this.isVoice = false,
+    this.imageBytes,
     this.language = 'fr',
     this.detectedQuery = '',
     this.hits = const [],
@@ -61,18 +66,25 @@ class AiChatMessage {
 class AiAssistantController extends GetxController {
   final http.Client client;
   final VoiceRecorderGateway recorder;
+  final TtsGateway tts;
+  final ImagePicker imagePicker;
 
   AiAssistantController({
     http.Client? client,
     VoiceRecorderGateway? recorder,
+    TtsGateway? tts,
+    ImagePicker? imagePicker,
   })  : client = client ?? http.Client(),
-        recorder = recorder ?? RealVoiceRecorderGateway();
+        recorder = recorder ?? RealVoiceRecorderGateway(),
+        tts = tts ?? RealTtsGateway(),
+        imagePicker = imagePicker ?? ImagePicker();
 
   final messages = <AiChatMessage>[].obs;
   final suggestions = <String>[].obs;
   final isSending = false.obs;
   final isRecording = false.obs;
   final recordingSeconds = 0.obs;
+  final speakingMessageId = ''.obs;
   final errorMessage = ''.obs;
 
   Timer? _recordTimer;
@@ -92,27 +104,47 @@ class AiAssistantController extends GetxController {
         isUser: false,
         language: isAr ? 'ar' : 'fr',
         text: isAr
-            ? 'مرحباً! أنا مساعد تروكلي الذكي (Gemini) 🇲🇦\nتحدث معي بالدارجة أو العربية أو الفرنسية (كتابةً أو بالصوت 🎤)، مثلاً: « بغيت نبدل مع شي كاسكيطة قريبة ليا » وسأعرض لك كل الإعلانات القريبة منك.'
-            : 'Bonjour ! Je suis l’assistant IA Trocly (Gemini) 🇲🇦\nÉcrivez-moi ou parlez-moi en vocal 🎤 en Darija, Arabe ou Français (ex. « Je veux troquer avec une casquette proche de moi ») et je vous liste les annonces près de vous.',
+            ? 'مرحباً! أنا مساعد تروكلي الذكي (Gemini) 🇲🇦\nتحدث معي بالدارجة أو العربية أو الفرنسية (كتابةً، بالصوت 🎤، أو أرسل صورة للغرض 📷)، ويمكنني أيضاً قراءة الرد صوتياً 🔊!'
+            : 'Bonjour ! Je suis l’assistant IA Trocly (Gemini) 🇲🇦\nÉcrivez-moi, parlez-moi en vocal 🎤 ou envoyez une photo 📷 en Darija, Arabe ou Français (ex. « veste femme taille M » ou « سبرديلة 42 ديال الرجال »), et écoutez mes réponses 🔊 !',
       ),
     ]);
     suggestions.assignAll(
       isAr
           ? [
-              'بغيت نبدل مع شي كاسكيطة قريبة ليا',
-              'أريد مقايضة دراجة في $city',
-              'شنو كاين للإلكترونيات قريب مني؟',
+              'بغيت سترة ديال النساء مقاس M فـ $city',
+              'واش كاين شي كاسك ولا طابليط قريب ليا؟',
+              'شنو كاين فـ ENSAM؟',
             ]
           : [
-              'Je veux troquer avec une casquette proche de moi',
-              'بغيت نبدل مع شي كاسكيطة قريبة ليا',
-              'Montre-moi les vélos disponibles à $city',
+              'Je cherche des vêtements femme taille M à $city',
+              'بغيت سبرديلة 42 ديال الرجال قريبة ليا',
+              'Montre-moi les casques ou vélos à $city',
             ],
     );
   }
 
   void resetConversation() {
+    tts.stop();
+    speakingMessageId.value = '';
     _seedWelcomeMessage();
+  }
+
+  Future<void> toggleSpeak(AiChatMessage msg) async {
+    if (speakingMessageId.value == msg.id) {
+      await tts.stop();
+      speakingMessageId.value = '';
+      return;
+    }
+    speakingMessageId.value = msg.id;
+    await tts.speak(
+      msg.text,
+      language: msg.language,
+      onComplete: () {
+        if (speakingMessageId.value == msg.id) {
+          speakingMessageId.value = '';
+        }
+      },
+    );
   }
 
   String _currentCityName() {
@@ -165,9 +197,67 @@ class AiAssistantController extends GetxController {
     );
   }
 
+  Future<void> pickAndSendPhoto({ImageSource source = ImageSource.gallery}) async {
+    if (isSending.value || isRecording.value) return;
+    try {
+      final picked = await imagePicker.pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 80,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final lower = picked.name.toLowerCase();
+      final mime = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg';
+      await sendPhotoBytes(bytes, mimeType: mime);
+    } catch (_) {
+      errorMessage.value = ArabicContentHelper.isArabic
+          ? 'تعذر فتح الصورة.'
+          : 'Impossible d’ouvrir la photo.';
+    }
+  }
+
+  Future<void> sendPhotoBytes(
+    Uint8List bytes, {
+    String mimeType = 'image/jpeg',
+    String? caption,
+  }) async {
+    if (bytes.isEmpty || isSending.value) return;
+    errorMessage.value = '';
+    final isAr = ArabicContentHelper.isArabic;
+    final label = (caption != null && caption.trim().isNotEmpty)
+        ? caption.trim()
+        : (isAr ? '📷 بحث بالصورة...' : '📷 Recherche par photo…');
+    final history = _recentHistory();
+    final msgId = 'img-${DateTime.now().microsecondsSinceEpoch}';
+    messages.add(
+      AiChatMessage(
+        id: msgId,
+        isUser: true,
+        text: label,
+        imageBytes: bytes,
+      ),
+    );
+
+    await _dispatchToBackend(
+      userMsgId: msgId,
+      message: caption?.trim().isNotEmpty == true ? caption!.trim() : null,
+      imageBase64: base64Encode(bytes),
+      imageMimeType: mimeType,
+      history: history,
+    );
+  }
+
   Future<void> startVoiceRecording() async {
     if (isRecording.value || isSending.value) return;
     errorMessage.value = '';
+    await tts.stop();
+    speakingMessageId.value = '';
     try {
       await recorder.start();
       isRecording.value = true;
@@ -249,18 +339,23 @@ class AiAssistantController extends GetxController {
     String? message,
     String? audioBase64,
     String? audioMimeType,
+    String? imageBase64,
+    String? imageMimeType,
     required List<Map<String, String>> history,
   }) async {
     isSending.value = true;
     try {
       final payload = <String, dynamic>{
-        if (message != null) 'message': message,
-        if (audioBase64 != null) 'audioBase64': audioBase64,
-        if (audioMimeType != null) 'audioMimeType': audioMimeType,
         'userCity': _currentCityName(),
-        if (_currentCityId() != null) 'userCityId': _currentCityId(),
         'history': history,
       };
+      if (message != null) payload['message'] = message;
+      if (audioBase64 != null) payload['audioBase64'] = audioBase64;
+      if (audioMimeType != null) payload['audioMimeType'] = audioMimeType;
+      if (imageBase64 != null) payload['imageBase64'] = imageBase64;
+      if (imageMimeType != null) payload['imageMimeType'] = imageMimeType;
+      final cid = _currentCityId();
+      if (cid != null) payload['userCityId'] = cid;
 
       final resp = await client.post(
         Uri.parse('${ApiConstants.baseUrl}/listings/ai-chat'),
@@ -271,14 +366,15 @@ class AiAssistantController extends GetxController {
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = Map<String, dynamic>.from(jsonDecode(resp.body));
         final transcript = (data['transcript'] ?? '').toString().trim();
-        if (audioBase64 != null && transcript.isNotEmpty) {
+        if ((audioBase64 != null || imageBase64 != null) && transcript.isNotEmpty) {
           final idx = messages.indexWhere((m) => m.id == userMsgId);
           if (idx != -1) {
             final prev = messages[idx];
             messages[idx] = AiChatMessage(
               id: prev.id,
               isUser: true,
-              isVoice: true,
+              isVoice: prev.isVoice,
+              imageBytes: prev.imageBytes,
               text: transcript,
               createdAt: prev.createdAt,
             );
@@ -351,16 +447,16 @@ class AiAssistantController extends GetxController {
       return false;
     }
     try {
+      final cid = _currentCityId();
+      final bodyMap = <String, dynamic>{'title': clean};
+      if (cid != null) bodyMap['cityId'] = cid;
       final resp = await client.post(
         Uri.parse('${ApiConstants.baseUrl}/wishlists'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-        body: jsonEncode({
-          'title': clean,
-          if (_currentCityId() != null) 'cityId': _currentCityId(),
-        }),
+        body: jsonEncode(bodyMap),
       );
       return resp.statusCode == 200 || resp.statusCode == 201;
     } catch (_) {
@@ -371,6 +467,7 @@ class AiAssistantController extends GetxController {
   @override
   void onClose() {
     _recordTimer?.cancel();
+    tts.stop();
     recorder.dispose();
     super.onClose();
   }

@@ -86,6 +86,47 @@ class ListingModel {
     return (s != null && s.isNotEmpty) ? s : null;
   }
 
+  String? get gender {
+    final g = attributes['gender']?.toString().trim().toLowerCase();
+    return (g != null && g.isNotEmpty) ? g : null;
+  }
+
+  String? get size {
+    final s = attributes['size']?.toString().trim().toUpperCase();
+    return (s != null && s.isNotEmpty) ? s : null;
+  }
+
+  String? get campus {
+    final c = attributes['campus']?.toString().trim();
+    return (c != null && c.isNotEmpty) ? c : null;
+  }
+
+  String? get localizedGender {
+    final g = gender;
+    if (g == null) return null;
+    final isAr = ArabicContentHelper.isArabic;
+    switch (g) {
+      case 'femme':
+        return isAr ? 'نساء' : 'Femme';
+      case 'homme':
+        return isAr ? 'رجال' : 'Homme';
+      case 'enfant':
+        return isAr ? 'أطفال' : 'Enfant';
+      case 'unisexe':
+        return isAr ? 'للجنسين' : 'Unisexe';
+      default:
+        return g;
+    }
+  }
+
+  String? get fashionBadge {
+    final parts = <String>[
+      if (localizedGender != null) localizedGender!,
+      if (size != null) size!,
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   double? get lat {
     final v = attributes['lat'];
     return v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
@@ -195,6 +236,51 @@ class ListingsController extends GetxController {
   var selectedCity = 'Meknès'.obs;
   var selectedCityId = Rxn<int>(1);
   var selectedCategory = ''.obs;
+  var selectedGenderFilter = ''.obs;
+  var selectedSizeFilter = ''.obs;
+  var campusOnlyFilter = false.obs;
+  var recent24hOnlyFilter = false.obs;
+
+  List<ListingModel> get visibleFeedListings {
+    final gFilter = selectedGenderFilter.value.trim().toLowerCase();
+    final sFilter = selectedSizeFilter.value.trim().toUpperCase();
+    final campusOnly = campusOnlyFilter.value;
+
+    if (gFilter.isEmpty && sFilter.isEmpty && !campusOnly) {
+      return listings;
+    }
+
+    return listings.where((item) {
+      if (gFilter.isNotEmpty) {
+        final itemG = item.gender ?? '';
+        final titleLow = item.title.toLowerCase();
+        final matchesG = itemG == gFilter ||
+            itemG == 'unisexe' ||
+            (itemG.isEmpty && titleLow.contains(gFilter));
+        if (!matchesG) return false;
+      }
+      if (sFilter.isNotEmpty) {
+        final itemS = item.size ?? '';
+        if (itemS != sFilter) return false;
+      }
+      if (campusOnly) {
+        final hasCampus = (item.campus != null && item.campus!.isNotEmpty) ||
+            (item.neighborhood != null &&
+                RegExp(r'ensam|umi|usmba|um5|uh2|uca|encg|ensa|fst|campus|fac',
+                        caseSensitive: false)
+                    .hasMatch(item.neighborhood!));
+        if (!hasCampus) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  void clearSubFilters() {
+    selectedGenderFilter.value = '';
+    selectedSizeFilter.value = '';
+    campusOnlyFilter.value = false;
+    recent24hOnlyFilter.value = false;
+  }
   var categories = <String>[].obs;
   var conditions = <String>[].obs;
   var cities = <CityModel>[].obs;
