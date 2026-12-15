@@ -289,7 +289,18 @@ class _FeedScreenState extends State<FeedScreen> {
                             size: 27,
                             color: AppColors.inkOf(context),
                           ),
-                          Obx(() {
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TroclyCircleIconBtn(
+                                icon: Icons.style_rounded,
+                                tooltip: ArabicContentHelper.isArabic
+                                    ? 'تصفح بالسحب'
+                                    : 'Swipe & Match',
+                                onTap: () => Get.toNamed('/swipe'),
+                              ),
+                              const SizedBox(width: 8),
+                              Obx(() {
                             final loggedIn = _authController.authToken.value.isNotEmpty;
                             if (!loggedIn) {
                               return Row(
@@ -348,6 +359,8 @@ class _FeedScreenState extends State<FeedScreen> {
                               ],
                             );
                           }),
+                            ],
+                          ),
                         ],
                       ),
                       const SizedBox(height: 16),

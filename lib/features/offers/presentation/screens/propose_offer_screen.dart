@@ -232,6 +232,81 @@ class _ProposeOfferScreenState extends State<ProposeOfferScreen> {
               color: AppColors.inkOf(context),
             ),
           ),
+          const SizedBox(height: 10),
+          _buildAiAdvisorTip(
+            context,
+            selectedItems: selectedItems,
+            ratio: ratio,
+            isAr: isAr,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiAdvisorTip(
+    BuildContext context, {
+    required List<ListingModel> selectedItems,
+    required double ratio,
+    required bool isAr,
+  }) {
+    final targetWishes = _targetListing?.wishes
+            .map((w) => w.toLowerCase())
+            .join(' ') ??
+        '';
+    final wishlistHit = selectedItems.any((item) {
+      final t = item.title.toLowerCase();
+      final c = item.category.toLowerCase();
+      return targetWishes.isNotEmpty &&
+          (t.split(' ').any((w) => w.length > 3 && targetWishes.contains(w)) ||
+              targetWishes.contains(c));
+    });
+
+    final String tip;
+    if (wishlistHit) {
+      tip = isAr
+          ? '✨ نصيحة الذكاء الاصطناعي: غرضك يطابق تماماً ما يبحث عنه المالك — فرصة القبول عالية جداً!'
+          : '✨ Avis IA (Trocomètre) : votre objet correspond directement aux souhaits du propriétaire — très forte chance d’acceptation !';
+    } else if (ratio < 0.8 && !_soultePossible) {
+      tip = isAr
+          ? '✨ نصيحة الذكاء الاصطناعي: أضف غرضاً ثانياً أو فعّل «فرق مالي ممكن» لمضاعفة فرص القبول.'
+          : '✨ Avis IA (Trocomètre) : ajoutez un 2ᵉ objet ou activez « Soulte possible » ci-dessous pour augmenter vos chances d’acceptation.';
+    } else if (selectedItems.length >= 2) {
+      tip = isAr
+          ? '✨ نصيحة الذكاء الاصطناعي: عرض متعدد الأغراض جذّاب ومتوازن بدون الحاجة لذكر أي سعر.'
+          : '✨ Avis IA (Trocomètre) : offre multi-objets attractive et équilibrée, prête à être envoyée !';
+    } else {
+      tip = isAr
+          ? '✨ نصيحة الذكاء الاصطناعي: اذكر في رسالتك مكان التقاء آمن في ${_targetListing?.localizedCity ?? 'المدينة'} لتسريع الموافقة.'
+          : '✨ Avis IA (Trocomètre) : proposez un lieu public sûr à ${_targetListing?.localizedCity ?? 'votre ville'} dans le message pour conclure plus vite.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 14,
+            color: AppColors.accent,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              tip,
+              style: AppTypography.sans(
+                size: 11,
+                weight: FontWeight.w700,
+                color: AppColors.ink,
+                height: 1.35,
+              ),
+            ),
+          ),
         ],
       ),
     );

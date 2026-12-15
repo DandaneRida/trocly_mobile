@@ -18,6 +18,7 @@ import 'package:trocly_mobile/core/services/voice_recorder_service.dart';
 import 'package:trocly_mobile/core/widgets/feed_stories_bar.dart';
 import 'package:trocly_mobile/core/widgets/listing_card.dart';
 import 'package:trocly_mobile/features/feed/presentation/screens/ai_assistant_screen.dart';
+import 'package:trocly_mobile/features/feed/presentation/screens/swipe_match_screen.dart';
 import 'package:trocly_mobile/core/theme/app_colors.dart';
 import 'package:trocly_mobile/core/theme/app_theme.dart';
 import 'package:trocly_mobile/core/widgets/swap_celebration.dart';
@@ -477,6 +478,33 @@ void main() {
     expect(find.text('Femme · M'), findsOneWidget);
     await tester.tap(find.text('Femme'));
     expect(selectedStory, 'femme');
+  });
+
+  testWidgets('SwipeMatchScreen displays cards and advances on pass button tap', (tester) async {
+    final listingsCtrl = Get.put(ListingsController());
+    listingsCtrl.listings.assignAll([
+      ListingModel(
+        id: 'sw-1',
+        title: 'Montre Casio Vintage',
+        description: 'Très bon état',
+        category: 'Vêtements',
+        condition: 'tres_bon',
+        estimatedValue: 0,
+        city: 'Meknès',
+        photos: const [],
+        status: 'active',
+        userId: 'other-user',
+      ),
+    ]);
+
+    await tester.pumpWidget(_localizedApp(const SwipeMatchScreen()));
+    await tester.pump();
+
+    expect(find.text('Montre Casio Vintage'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vous avez tout parcouru !'), findsOneWidget);
   });
 }
 
