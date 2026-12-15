@@ -4,6 +4,7 @@ import '../../../../controllers/auth_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/zellige_pattern.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -14,7 +15,16 @@ class SplashScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bgOf(context),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ZelligePatternOverlay(
+              color: AppColors.accent,
+              opacity: AppColors.isDark(context) ? 0.05 : 0.04,
+              tileSize: 52,
+            ),
+          ),
+          SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
           child: Center(
@@ -178,6 +188,8 @@ class SplashScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+        ],
       ),
     );
   }

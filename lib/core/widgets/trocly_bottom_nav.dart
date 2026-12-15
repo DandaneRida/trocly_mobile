@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../utils/haptics.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/chat_controller.dart';
 
-/// Adaptive bottom navigation bar with an expandable coral pill on the active tab.
-/// Uses sibling replacement (`Get.offNamed`) across top-level tabs to prevent unbounded route stacking.
+/// Floating Pill Dock navigation bar with an elevated glowing coral `+` publish CTA
+/// and an expandable active pill. Uses sibling replacement (`Get.offNamed`) across top-level tabs.
 class TroclyBottomNav extends StatelessWidget {
   final int currentIndex;
 
@@ -17,6 +18,7 @@ class TroclyBottomNav extends StatelessWidget {
 
   void _onTap(int index) {
     if (index == currentIndex) return;
+    TroclyHaptics.selection();
     final auth =
         Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
     final isLoggedIn = auth != null && auth.authToken.value.isNotEmpty;
@@ -56,64 +58,117 @@ class TroclyBottomNav extends StatelessWidget {
         ? Get.find<ChatController>()
         : null;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: AppColors.navShadow,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceOf(context).withValues(alpha: 0.97),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: AppColors.lineOf(context),
+                  width: 1,
+                ),
+                boxShadow: AppColors.navShadow,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _PillNavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: _t('nav_home', 'Accueil'),
+                    isActive: currentIndex == 0,
+                    onTap: () => _onTap(0),
+                  ),
+                  _PillNavItem(
+                    icon: Icons.search_rounded,
+                    activeIcon: Icons.search_rounded,
+                    label: _t('nav_explore', 'Explorer'),
+                    isActive: currentIndex == 1,
+                    onTap: () => _onTap(1),
+                  ),
+                  _CenterPublishButton(
+                    tooltip: _t('nav_publish', 'Publier'),
+                    isActive: currentIndex == 2,
+                    onTap: () => _onTap(2),
+                  ),
+                  chatCtrl != null
+                      ? Obx(() => _PillNavItem(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            activeIcon: Icons.chat_bubble_rounded,
+                            label: _t('nav_messages', 'Messages'),
+                            isActive: currentIndex == 3,
+                            badgeCount: chatCtrl.unreadCount.value,
+                            onTap: () => _onTap(3),
+                          ))
+                      : _PillNavItem(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          activeIcon: Icons.chat_bubble_rounded,
+                          label: _t('nav_messages', 'Messages'),
+                          isActive: currentIndex == 3,
+                          onTap: () => _onTap(3),
+                        ),
+                  _PillNavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: _t('nav_profile', 'Profil'),
+                    isActive: currentIndex == 4,
+                    onTap: () => _onTap(4),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _PillNavItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
-                label: _t('nav_home', 'Accueil'),
-                isActive: currentIndex == 0,
-                onTap: () => _onTap(0),
-              ),
-              _PillNavItem(
-                icon: Icons.search_rounded,
-                activeIcon: Icons.search_rounded,
-                label: _t('nav_explore', 'Explorer'),
-                isActive: currentIndex == 1,
-                onTap: () => _onTap(1),
-              ),
-              _PillNavItem(
-                icon: Icons.add_circle_outline_rounded,
-                activeIcon: Icons.add_circle_rounded,
-                label: _t('nav_publish', 'Publier'),
-                isActive: currentIndex == 2,
-                onTap: () => _onTap(2),
-              ),
-              chatCtrl != null
-                  ? Obx(() => _PillNavItem(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        activeIcon: Icons.chat_bubble_rounded,
-                        label: _t('nav_messages', 'Messages'),
-                        isActive: currentIndex == 3,
-                        badgeCount: chatCtrl.unreadCount.value,
-                        onTap: () => _onTap(3),
-                      ))
-                  : _PillNavItem(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      activeIcon: Icons.chat_bubble_rounded,
-                      label: _t('nav_messages', 'Messages'),
-                      isActive: currentIndex == 3,
-                      onTap: () => _onTap(3),
-                    ),
-              _PillNavItem(
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
-                label: _t('nav_profile', 'Profil'),
-                isActive: currentIndex == 4,
-                onTap: () => _onTap(4),
-              ),
-            ],
+    );
+  }
+}
+
+class _CenterPublishButton extends StatelessWidget {
+  final String tooltip;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _CenterPublishButton({
+    required this.tooltip,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFEB764E), Color(0xFFD95B34)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            shape: BoxShape.circle,
+            boxShadow: AppColors.coralShadow,
+            border: isActive
+                ? Border.all(color: Colors.white, width: 2)
+                : null,
+          ),
+          child: const Icon(
+            Icons.add_rounded,
+            size: 25,
+            color: Colors.white,
           ),
         ),
       ),
@@ -147,7 +202,7 @@ class _PillNavItem extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         padding: EdgeInsets.symmetric(
-          horizontal: isActive ? 14 : 10,
+          horizontal: isActive ? 13 : 10,
           vertical: 9,
         ),
         decoration: BoxDecoration(
@@ -216,7 +271,7 @@ class _PillNavItem extends StatelessWidget {
               Text(
                 label,
                 style: AppTypography.sans(
-                  size: 12.5,
+                  size: 12,
                   weight: FontWeight.w700,
                   color: AppColors.onAccent,
                 ),

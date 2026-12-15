@@ -43,9 +43,23 @@ class ListingCard extends StatefulWidget {
 
 class _ListingCardState extends State<ListingCard> {
   int _photoIndex = 0;
+  bool _pressed = false;
 
   String _formatCondition(String? raw) {
     return ArabicContentHelper.translateCondition(raw);
+  }
+
+  Color _conditionAccentColor(String? raw) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'neuf':
+      case 'comme_neuf':
+        return AppColors.success;
+      case 'bon':
+      case 'use':
+        return AppColors.warning;
+      default:
+        return AppColors.accent;
+    }
   }
 
   List<String> _resolvedPhotos() {
@@ -93,27 +107,40 @@ class _ListingCardState extends State<ListingCard> {
       button: true,
       label: '$displayTitle, $displayCity, $displayWish',
       child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
         onTap: () {
           TroclyHaptics.selection();
           widget.onTap();
         },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    height: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.isDark(context)
-                          ? const Color(0xFF2A2522)
-                          : AppColors.imagePlaceholder,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: AppColors.cardShadow,
-                    ),
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.isDark(context)
+                            ? const Color(0xFF2A2522)
+                            : AppColors.imagePlaceholder,
+                        borderRadius: BorderRadius.circular(20),
+                        border: AppColors.isDark(context)
+                            ? Border.all(
+                                color: AppColors.lineOf(context),
+                                width: 1,
+                              )
+                            : null,
+                        boxShadow: AppColors.cardShadow,
+                      ),
                     child: photos.length > 1
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(20),
@@ -273,14 +300,14 @@ class _ListingCardState extends State<ListingCard> {
                                 Container(
                                   width: 20,
                                   height: 20,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.accent,
+                                  decoration: BoxDecoration(
+                                    color: _conditionAccentColor(widget.condition),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
                                     Icons.swap_horiz_rounded,
                                     size: 13,
-                                    color: AppColors.onAccent,
+                                    color: Colors.white,
                                   ),
                                 ),
                                 const SizedBox(width: 5),
@@ -373,6 +400,7 @@ class _ListingCardState extends State<ListingCard> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

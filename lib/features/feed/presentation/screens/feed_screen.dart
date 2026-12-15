@@ -14,6 +14,7 @@ import '../../../../core/widgets/trocly_bottom_nav.dart';
 import '../../../../core/widgets/trocly_brand_header.dart';
 import '../../../../core/widgets/trocly_image.dart';
 import '../../../../core/widgets/feed_stories_bar.dart';
+import '../../../../core/widgets/zellige_pattern.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({Key? key}) : super(key: key);
@@ -259,9 +260,20 @@ class _FeedScreenState extends State<FeedScreen> {
               await _listingsController.fetchSmartMatches();
             },
             color: AppColors.accentTextOf(context),
-            child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxW = constraints.maxWidth;
+                final crossAxisCount = maxW >= 960
+                    ? 4
+                    : maxW >= 640
+                        ? 3
+                        : 2;
+                final sidePad = maxW > 1120 ? (maxW - 1120) / 2 + 20 : 20.0;
+                final isDark = AppColors.isDark(context);
+
+                return CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
               // Top header + pill search + hero banner
               SliverToBoxAdapter(
                 child: Padding(
@@ -443,94 +455,130 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Bannière héro moderne bleu-ciel doux + photo d'échange
+                      // Bannière héro Terracotta & Zellige marocain moderne
                       Container(
-                        height: 138,
+                        height: 142,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          gradient: const LinearGradient(
-                            colors: [AppColors.bannerStart, AppColors.bannerEnd],
+                          borderRadius: BorderRadius.circular(24),
+                          gradient: LinearGradient(
+                            colors: isDark
+                                ? const [Color(0xFF3E2218), Color(0xFF251813)]
+                                : const [Color(0xFFEB764E), Color(0xFFC8522B)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          boxShadow: AppColors.cardShadow,
+                          border: isDark
+                              ? Border.all(
+                                  color: AppColors.lineOf(context),
+                                  width: 1,
+                                )
+                              : null,
+                          boxShadow: AppColors.coralShadow,
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
-                          child: Row(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Stack(
                             children: [
-                              Expanded(
-                                flex: 6,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                              const Positioned.fill(
+                                child: ZelligePatternOverlay(
+                                  color: Colors.white,
+                                  opacity: 0.08,
+                                  tileSize: 42,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 6,
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        18,
+                                        16,
+                                        8,
+                                        16,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(
-                                            'hero_title'.tr,
-                                            style: AppTypography.serif(
-                                              size: 18,
-                                              color: AppColors.ink,
-                                              height: 1.18,
-                                            ),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'hero_title'.tr,
+                                                style: AppTypography.serif(
+                                                  size: 18,
+                                                  color: Colors.white,
+                                                  height: 1.18,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'hero_sub'.tr,
+                                                style: AppTypography.sans(
+                                                  size: 11.5,
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.9),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            'hero_sub'.tr,
-                                            style: AppTypography.sans(
-                                              size: 11.5,
-                                              color: AppColors.ink.withValues(alpha: 0.9),
+                                          GestureDetector(
+                                            onTap: () {
+                                              if (_authController
+                                                  .authToken.value.isEmpty) {
+                                                _authController
+                                                    .setPendingRedirect(
+                                                        '/publish');
+                                                Get.toNamed('/login');
+                                              } else {
+                                                Get.toNamed('/publish');
+                                              }
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 14,
+                                                      vertical: 7),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.surfaceOf(
+                                                    context),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                'publish_item'.tr,
+                                                style: AppTypography.sans(
+                                                  size: 11.5,
+                                                  weight: FontWeight.w700,
+                                                  color:
+                                                      AppColors.inkOf(context),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          if (_authController.authToken.value.isEmpty) {
-                                            _authController.setPendingRedirect('/publish');
-                                            Get.toNamed('/login');
-                                          } else {
-                                            Get.toNamed('/publish');
-                                          }
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 14, vertical: 7),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.surfaceOf(context),
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Text(
-                                            'publish_item'.tr,
-                                            style: AppTypography.sans(
-                                              size: 11.5,
-                                              weight: FontWeight.w700,
-                                              color: AppColors.inkOf(context),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 4,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: Image.asset(
-                                      'assets/images/welcome_exchange.jpg',
-                                      height: double.infinity,
-                                      fit: BoxFit.cover,
                                     ),
                                   ),
-                                ),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Image.asset(
+                                          'assets/images/welcome_exchange.jpg',
+                                          height: double.infinity,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -1071,11 +1119,11 @@ class _FeedScreenState extends State<FeedScreen> {
                 }
 
                 return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 28),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.68,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      childAspectRatio: crossAxisCount >= 3 ? 0.72 : 0.68,
                       crossAxisSpacing: 14,
                       mainAxisSpacing: 20,
                     ),
@@ -1127,7 +1175,9 @@ class _FeedScreenState extends State<FeedScreen> {
                 );
               }),
             ],
-          ),
+          );
+              },
+            ),
         ),
         ),
       ),
