@@ -531,7 +531,7 @@ class ListingsController extends GetxController {
     try {
       final resp = await client.post(
         Uri.parse('$apiUrl/listings/ai-suggest'),
-        headers: {'Content-Type': 'application/json'},
+        headers: _getAuthHeaders(),
         body: jsonEncode({
           'title': title.trim(),
           if (category != null && category.isNotEmpty) 'category': category,
