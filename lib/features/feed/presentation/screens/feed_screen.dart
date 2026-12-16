@@ -171,15 +171,27 @@ class _FeedScreenState extends State<FeedScreen> {
                     Flexible(
                       child: ListView.separated(
                         shrinkWrap: true,
-                        itemCount: cities.length,
+                        itemCount: cities.length + 1,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (context, idx) {
-                          final city = cities[idx];
-                          final isSelected = city.name == _listingsController.selectedCity.value;
+                          final isAll = idx == 0;
+                          final city = isAll ? null : cities[idx - 1];
+                          final isSelected = isAll
+                              ? _listingsController.selectedCityId.value == null
+                              : (city!.name == _listingsController.selectedCity.value &&
+                                  _listingsController.selectedCityId.value != null);
+                          final label = isAll
+                              ? (ArabicContentHelper.isArabic ? 'كل المدن' : 'Toutes les villes')
+                              : city!.localizedName;
                           return InkWell(
                             onTap: () {
-                              _authController.selectedCity.value = city.name;
-                              _listingsController.changeCity(city.name);
+                              if (isAll) {
+                                _authController.selectedCity.value = 'Toutes les villes';
+                                _listingsController.changeCity('Toutes les villes');
+                              } else {
+                                _authController.selectedCity.value = city!.name;
+                                _listingsController.changeCity(city.name);
+                              }
                               Navigator.pop(ctx);
                             },
                             borderRadius: BorderRadius.circular(16),
@@ -198,7 +210,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    city.localizedName,
+                                    label,
                                     style: AppTypography.sans(
                                       size: 14.5,
                                       weight: isSelected ? FontWeight.w700 : FontWeight.w500,

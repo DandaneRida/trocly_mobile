@@ -663,6 +663,14 @@ class ListingsController extends GetxController {
 
   /// Story B5 - Changer de ville
   void changeCity(String cityName) {
+    if (cityName == 'Toutes les villes' ||
+        cityName == 'كل المدن' ||
+        cityName == 'all') {
+      selectedCity.value = 'Toutes les villes';
+      selectedCityId.value = null;
+      fetchListings(cityId: null);
+      return;
+    }
     selectedCity.value = cityName;
     final found = cities.firstWhereOrNull((c) => c.name == cityName);
     if (found != null) {
