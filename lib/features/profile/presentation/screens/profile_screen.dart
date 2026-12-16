@@ -426,8 +426,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: _menuCardTile(
                       icon: Icons.translate_rounded,
                       title: isAr
-                          ? 'اللغة : Français (LTR)'
-                          : 'Langue : العربية (RTL)',
+                          ? 'Français (LTR)'
+                          : 'Langue : Arabe (RTL)',
                       onTap: localeCtrl.toggleLanguage,
                     ),
                   );
