@@ -1,0 +1,23 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build Unsigned iOS IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build unsigned iOS app
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define=API_URL=https://troclyapi-production.up.railway.app
+      - name: Package Runner.app into app-unsigned.ipa
+        script: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r -y app-unsigned.ipa Payload
+    artifacts:
+      - app-unsigned.ipa
